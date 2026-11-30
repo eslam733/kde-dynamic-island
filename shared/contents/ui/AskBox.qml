@@ -10,7 +10,7 @@ Rectangle {
     property var island
 
     width: 440
-    height: 98
+    height: island.claudeFollowUp ? 98 : 128   // one-click requests don't apply to a follow-up
     radius: 26
     color: "#000000"
     border.width: 1
@@ -72,6 +72,54 @@ Rectangle {
                 icon.name: "document-send"
                 enabled: prompt.text.trim().length > 0
                 onClicked: box.send()
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            visible: !box.island.claudeFollowUp
+
+            Repeater {
+                model: [
+                    { kind: "review", text: box.island.tr("Review changes") },
+                    { kind: "pr", text: box.island.tr("PR description") },
+                    { kind: "explain", text: box.island.tr("Explain copied") },
+                    { kind: "standup", text: box.island.tr("Standup") }
+                ]
+                delegate: Rectangle {
+                    visible: modelData.kind !== "explain" || box.island.lastCopied.length > 0
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: lbl.implicitWidth + 20
+                    implicitHeight: 24
+                    radius: 12
+                    color: activeFocus ? "#48484a" : ma.pressed ? "#48484a" : ma.containsMouse ? "#3a3a3c" : "#2c2c2e"
+                    activeFocusOnTab: true
+                    
+                    PC3.Label {
+                        id: lbl
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        color: "white"
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        text: modelData.text
+                    }
+                    MouseArea {
+                        id: ma
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: box.island.claudeQuickPrompt(modelData.kind, folder.text)
+                    }
+                    Keys.onEnterPressed: box.island.claudeQuickPrompt(modelData.kind, folder.text)
+                    Keys.onReturnPressed: box.island.claudeQuickPrompt(modelData.kind, folder.text)
+                    Keys.onEscapePressed: box.close()
+                }
             }
         }
 

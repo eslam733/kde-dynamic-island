@@ -3,6 +3,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -160,6 +161,78 @@ class IslandClaudeTest(unittest.TestCase):
         with open(os.path.join(self.module.APPROVALS, "known.answer")) as answer:
             self.assertEqual(answer.read(), "allow")
 
+    def permission(self, decision=None, wait=1, data=None):
+        data = data or {"session_id": "session-1", "cwd": "/tmp/project",
+                        "tool_name": "Write", "tool_input": {"file_path": "/tmp/a.txt"}}
+        self.module.ensure_dirs()
+        responder = None
+        if decision is not None:
+            def answerer():
+                deadline = time.time() + 2
+                while time.time() < deadline:
+                    names = [n for n in os.listdir(self.module.APPROVALS)
+                             if n.endswith(".json")]
+                    if names:
+                        self.module.write_answer(names[0][:-5], decision)
+                        return
+                    time.sleep(0.01)
+            responder = threading.Thread(target=answerer)
+        output = io.StringIO()
+        with mock.patch.object(sys, "stdin", io.StringIO(json.dumps(data))), \
+                contextlib.redirect_stdout(output):
+            if responder:
+                responder.start()
+            self.module.cmd_permission(["--wait", str(wait)])
+        if responder:
+            responder.join(2)
+        return output.getvalue(), data
+
+    def test_permission_outputs_decisions_and_cleans_request_files(self):
+        output, data = self.permission("allow")
+        self.assertEqual(json.loads(output)["hookSpecificOutput"]["decision"],
+                         {"behavior": "allow"})
+        self.assertEqual(os.listdir(self.module.APPROVALS), [])
+
+        output, _ = self.permission("deny")
+        denied = json.loads(output)["hookSpecificOutput"]["decision"]
+        self.assertEqual(denied["behavior"], "deny")
+        self.assertIn("Denied", denied["message"])
+        self.assertEqual(os.listdir(self.module.APPROVALS), [])
+
+        output, _ = self.permission("app")
+        self.assertEqual(output, "")
+        self.assertEqual(os.listdir(self.module.APPROVALS), [])
+
+        self.permission(wait=0)
+        self.assertEqual(os.listdir(self.module.APPROVALS), [])
+
+        captured = {}
+        original = self.module.write_json
+        def capture(path, value):
+            if path.endswith(".json") and path.startswith(self.module.APPROVALS):
+                captured.update(value)
+            original(path, value)
+        with mock.patch.object(self.module, "write_json", side_effect=capture):
+            self.permission("allow", data=data)
+        self.assertEqual(captured["source"], "session")
+        self.assertEqual(captured["session"], "session-1")
+        self.assertEqual(captured["project"], "project")
+        self.assertEqual(captured["folder"], "/tmp/project")
+
+    def test_permission_is_quiet_for_ask_env_and_invalid_json(self):
+        with mock.patch.dict(os.environ, {"DYNAMIC_ISLAND_ASK": "1"}):
+            output = self.call_with_stdin(lambda: self.module.cmd_permission([]), "not json")
+        self.assertEqual(output, "")
+        self.assertFalse(os.path.exists(self.module.APPROVALS))
+        self.assertEqual(self.call_with_stdin(lambda: self.module.cmd_permission([]), "not json"), "")
+
+    def test_answer_accepts_app(self):
+        self.module.ensure_dirs()
+        self.module.write_json(os.path.join(self.module.APPROVALS, "app.json"), {"id": "app"})
+        self.module.cmd_answer(["app", "app"])
+        with open(os.path.join(self.module.APPROVALS, "app.answer")) as answer:
+            self.assertEqual(answer.read(), "app")
+
     def settings_file(self):
         return self.module.SETTINGS
 
@@ -200,6 +273,43 @@ class IslandClaudeTest(unittest.TestCase):
             self.module.cmd_install()
         with open(self.settings_file()) as f:
             self.assertEqual(f.read(), before)
+
+    def test_install_permission_approval_hook_is_clamped_idempotent_and_uninstallable(self):
+        user_hook = {"matcher": "User", "hooks": [{"type": "command", "command": "echo user"}]}
+        settings = {"hooks": {"PermissionRequest": [user_hook]}}
+        os.makedirs(os.path.dirname(self.settings_file()))
+        with open(self.settings_file(), "w") as f:
+            json.dump(settings, f)
+
+        self.module.cmd_install(["--approvals", "25"])
+        installed = self.module.load_settings()["hooks"]["PermissionRequest"]
+        ours = [e for e in installed if self.module.ours(e)]
+        self.assertEqual(len(ours), 1)
+        self.assertEqual(ours[0]["matcher"], "*")
+        self.assertEqual(ours[0]["hooks"][0]["timeout"], 40)
+        self.assertFalse(ours[0]["hooks"][0].get("async", False))
+        self.assertTrue(ours[0]["hooks"][0]["command"].endswith("permission --wait 25"))
+
+        self.module.cmd_install(["--approvals", "1"])
+        installed = self.module.load_settings()["hooks"]["PermissionRequest"]
+        self.assertEqual(len([e for e in installed if self.module.ours(e)]), 1)
+        self.assertTrue(self.module.load_settings()["statusLine"])
+        self.module.cmd_install(["--approvals", "999"])
+        command = [e for e in self.module.load_settings()["hooks"]["PermissionRequest"]
+                   if self.module.ours(e)][0]["hooks"][0]
+        self.assertTrue(command["command"].endswith("permission --wait 120"))
+        self.assertEqual(command["timeout"], 135)
+        self.module.cmd_install(["--approvals", "0"])
+        command = [e for e in self.module.load_settings()["hooks"]["PermissionRequest"]
+                   if self.module.ours(e)][0]["hooks"][0]
+        self.assertTrue(command["command"].endswith("permission --wait 5"))
+        with self.assertRaises(SystemExit):
+            self.module.cmd_install(["--bad"])
+        self.module.cmd_install([])
+        remaining = self.module.load_settings()["hooks"]["PermissionRequest"]
+        self.assertEqual(remaining, [user_hook])
+        self.module.cmd_uninstall()
+        self.assertEqual(self.module.load_settings()["hooks"]["PermissionRequest"], [user_hook])
 
     def run_mcp(self, decision=None, timeout=None):
         self.module.ensure_dirs()
@@ -253,6 +363,101 @@ class IslandClaudeTest(unittest.TestCase):
         replies = self.run_mcp(timeout=0.01)
         denied = json.loads(replies[3]["result"]["content"][0]["text"])
         self.assertEqual(denied["behavior"], "deny")
+
+    def test_main_routes_new_commands_with_arguments(self):
+        cases = [("install", ["--approvals", "30"]), ("find-repo", ["X"]),
+                 ("focus", ["X"]), ("permission", ["--wait", "1"])]
+        for command, expected in cases:
+            with self.subTest(command=command):
+                target = getattr(self.module, {"find-repo": "cmd_find_repo"}.get(command,
+                                                                     "cmd_" + command.replace("-", "_")))
+                with mock.patch.object(self.module, target.__name__) as handler, \
+                        mock.patch.object(sys, "argv", [SCRIPT, command] + expected):
+                    self.module.main()
+                handler.assert_called_once_with(expected)
+
+    def test_find_repo_matches_https_and_ssh_but_skips_hidden_and_node_modules(self):
+        for path, remote in [("github/a", "https://github.com/Owner/Name.git"),
+                             ("code/b", "git@github.com:other/thing")]:
+            repo = os.path.join(self.home, path)
+            os.makedirs(os.path.join(repo, ".git"))
+            with open(os.path.join(repo, ".git", "config"), "w") as f:
+                f.write("url = %s\n" % remote)
+        for path in ("github/node_modules/skip", "github/.hidden/skip"):
+            repo = os.path.join(self.home, path)
+            os.makedirs(os.path.join(repo, ".git"))
+            with open(os.path.join(repo, ".git", "config"), "w") as f:
+                f.write("url = https://github.com/Owner/Name.git\n")
+        self.assertEqual(self.module.find_repo("owner/name"),
+                         os.path.join(self.home, "github", "a"))
+        self.assertEqual(self.module.find_repo("OTHER/THING"),
+                         os.path.join(self.home, "code", "b"))
+        self.assertIsNone(self.module.find_repo("owner/name-extra"))
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.module.cmd_find_repo(["OWNER/NAME"])
+        self.assertEqual(output.getvalue(), os.path.join(self.home, "github", "a") + "\n")
+        with self.assertRaises(SystemExit) as missing:
+            self.module.cmd_find_repo(["missing/name"])
+        self.assertEqual(missing.exception.code, 1)
+
+    def test_usage_forecast_and_statusline_history_rules(self):
+        forecast = self.module.usage_forecast
+        rising = {"five_hour": {"used": 50, "resets": 5000},
+                  "history": [[0, 10], [900, 30], [1800, 50]]}
+        self.assertIsInstance(forecast(rising, 1800), int)
+        for history in ([[0, 10], [900, 10], [1800, 10]], [[0, 30], [900, 20], [1800, 10]]):
+            self.assertIsNone(forecast({"five_hour": {"used": 50, "resets": 5000},
+                                        "history": history}, 1800))
+        self.assertIsNone(forecast({"five_hour": {"used": 50, "resets": 5000},
+                                    "history": [[0, 10], [100, 20]]}, 100))
+        self.assertIsNone(forecast({"five_hour": {"used": 50, "resets": 1000},
+                                    "history": [[0, 10], [900, 30], [1800, 50]]}, 1800))
+        self.assertIsNone(forecast({"five_hour": {"used": 100, "resets": 5000},
+                                    "history": [[0, 10], [900, 30], [1800, 50]]}, 1800))
+
+        now = [1000]
+        limits = {"rate_limits": {"five_hour": {"used_percentage": 10, "resets_at": 2000}}}
+        with mock.patch.object(self.module.time, "time", side_effect=lambda: now[0]):
+            self.call_with_stdin(self.module.cmd_statusline, json.dumps(limits))
+            now[0] += 30
+            self.call_with_stdin(self.module.cmd_statusline, json.dumps(limits))
+            self.assertEqual(len(self.module.read_json(self.module.USAGE)["history"]), 1)
+            now[0] += 31
+            changed = {"rate_limits": {"five_hour": {"used_percentage": 20, "resets_at": 3000}}}
+            self.call_with_stdin(self.module.cmd_statusline, json.dumps(changed))
+        self.assertEqual(self.module.read_json(self.module.USAGE)["history"], [[1061, 20]])
+
+    def test_parse_stat_ppid_and_hook_stores_ancestor_pids_once(self):
+        self.assertEqual(self.module.parse_stat_ppid("123 (my (odd) name) S 456 ..."), 456)
+        self.assertIsNone(self.module.parse_stat_ppid("garbage"))
+        with mock.patch.object(self.module, "ancestor_pids", side_effect=[[123], [456]]):
+            self.hook({"session_id": "p", "hook_event_name": "UserPromptSubmit"})
+            self.hook({"session_id": "p", "hook_event_name": "PreToolUse"})
+        self.assertEqual(self.session("p")["pids"], [123])
+
+    def test_focus_runs_script_and_fallback_then_removes_temp_file(self):
+        self.module.ensure_dirs()
+        self.module.write_json(os.path.join(self.module.SESSIONS, "focus.json"), {"pids": [7]})
+        with self.assertRaises(SystemExit):
+            self.module.cmd_focus(["missing"])
+        self.module.write_json(os.path.join(self.module.SESSIONS, "empty.json"), {})
+        with self.assertRaises(SystemExit):
+            self.module.cmd_focus(["empty"])
+        calls = []
+        def dbus(command):
+            calls.append(command)
+            if any("loadScript" in part for part in command):
+                return subprocess.CompletedProcess(command, 0, "int32 7", "")
+            if any("/Scripting/Script7" in part for part in command):
+                return subprocess.CompletedProcess(command, 1, "", "")
+            return subprocess.CompletedProcess(command, 0, "", "")
+        with mock.patch.object(self.module, "run_dbus", side_effect=dbus):
+            self.module.cmd_focus(["focus"])
+        self.assertEqual(len(calls), 5)
+        self.assertIn("/Scripting/Script7", calls[2])
+        self.assertIn("/7", calls[3])
+        self.assertFalse(os.path.exists(os.path.join(self.module.STATE, "dynamic-island-focus.js")))
 
 
 if __name__ == "__main__":

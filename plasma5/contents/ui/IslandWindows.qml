@@ -54,13 +54,25 @@ QtObject {
         location: PlasmaCore.Types.Floating
         backgroundHints: PlasmaCore.Dialog.NoBackground
         flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-        hideOnWindowDeactivate: true
+        // Closes when you click elsewhere. Not hideOnWindowDeactivate: right after a global
+        // shortcut the focus moves around once, so a loss in the first moment takes it back.
+        hideOnWindowDeactivate: false
         x: islandWindows.drawWindow.x + Math.round((islandWindows.drawWindow.width - askBox.width) / 2)
         y: islandWindows.drawWindow.y + view.target.height + 10
         visible: islandWindows.drawWindow.armed && islandWindows.primary && islandWindows.island.claudeAskOpen
+        property double shownAt: 0
         onVisibleChanged: {
             if (visible) {
+                shownAt = Date.now();
                 askBox.reset();
+                requestActivate();
+            }
+        }
+        onActiveChanged: {
+            if (active || !visible) {
+                return;
+            }
+            if (Date.now() - shownAt < 800) {
                 requestActivate();
             } else {
                 islandWindows.island.claudeAskOpen = false;

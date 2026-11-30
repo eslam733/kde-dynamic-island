@@ -95,7 +95,7 @@ Item {
         : 134 + island.agenda.length * 36 + 42 + (island.clipHistory.length ? 38 : 0)) + 46
         + (island.claudeOn ? 38 : 0)
     // The Claude page: header, question, answer, a row of buttons, and Allow / Deny when asked.
-    readonly property int claudePanelHeight: 320 + (island.claude.approvals.length ? 78 : 0)
+    readonly property int claudePanelHeight: 320 + (island.claudeAskApprovals.length ? 78 : 0)
 
     // The Claude pill: what the busiest session is doing, or that one waits for you.
     readonly property var claudeSession: island.claude.waitingSession
@@ -264,7 +264,7 @@ Item {
         }
         // From the Claude pill, a question asked here opens on its answer.
         island.claudePanel = mode === "claude" && !!island.claude.ask
-            && (island.claude.askBusy || island.claude.approvals.length > 0);
+            && (island.claude.askBusy || island.claudeAskApprovals.length > 0);
         island.osdActive = false;
         island.expanded = true;
     }
@@ -1290,32 +1290,65 @@ Item {
                     Item { Layout.fillWidth: true }
                 }
 
-                // Claude Code: what it is doing or your usage, and asking it something
+                // Claude Code: a session waiting for your OK, what a session is doing (tap to go to its
+                // window) or your usage, and buttons to ask Claude or fix a failing pull request.
                 RowLayout {
                     Layout.fillWidth: true
                     visible: win.island.claudeOn
                     spacing: 8
+                    readonly property var approval: win.island.claudeSessionApprovals.length
+                        ? win.island.claudeSessionApprovals[0] : null
+                    readonly property var failingPr: win.island.github.failingCount > 0 ? win.island.github.failing[0] : null
                     Kirigami.Icon {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         source: win.island.claudeIcon
                     }
                     PC3.Label {
+                        id: claudeRowLabel
                         Layout.fillWidth: true
-                        text: win.claudeSession
+                        readonly property bool tappable: !parent.approval && !!win.claudeSession
+                        property bool hovered: false
+                        function tap(x, y) { win.island.claude.focus(win.claudeSession.id); }
+                        text: parent.approval
+                            ? win.island.tr("%1 wants to: %2", parent.approval.project || "Claude", parent.approval.what)
+                            : win.claudeSession
                             ? (win.claudeSession.project || "Claude") + " · " + (win.claudeSession.state === "waiting"
                                 ? win.island.tr("needs your OK") : (win.claudeSession.step || win.island.tr("Thinking")))
                             : win.island.claudeUsageText || "Claude"
-                        color: win.claudeSession && win.claudeSession.state === "waiting" ? win.orange : win.subtleColor
+                        color: parent.approval || (win.claudeSession && win.claudeSession.state === "waiting")
+                            ? win.orange : (hovered ? "white" : win.subtleColor)
                         font.pixelSize: 12
+                        font.underline: hovered && tappable
                         elide: Text.ElideRight
                     }
+                    // Another session's permission question.
                     Chip {
-                        visible: !!win.island.claude.ask && !!win.island.claude.ask.prompt
+                        visible: !!parent.approval
+                        text: win.island.tr("Deny")
+                        textColor: "#ff6961"
+                        onClicked: win.island.claude.answer(parent.approval.id, false)
+                    }
+                    Chip {
+                        visible: !!parent.approval
+                        text: win.island.tr("Allow")
+                        textColor: "#30d158"
+                        onClicked: win.island.claude.answer(parent.approval.id, true)
+                    }
+                    Chip {
+                        visible: !parent.approval && !!parent.failingPr
+                        text: parent.failingPr ? win.island.tr("Fix #%1", parent.failingPr.number) : ""
+                        textColor: "#ff6961"
+                        maxWidth: 80
+                        onClicked: win.island.claudeFixPr(parent.failingPr.repo, parent.failingPr.number)
+                    }
+                    Chip {
+                        visible: !parent.approval && !!win.island.claude.ask && !!win.island.claude.ask.prompt
                         text: win.island.claude.askBusy ? win.island.tr("Working…") : win.island.tr("Last answer")
                         onClicked: win.island.claudePanel = true
                     }
                     Chip {
+                        visible: !parent.approval
                         text: win.island.tr("Ask Claude")
                         textColor: win.island.claudeColor
                         onClicked: win.island.claudeOpenAsk(false)

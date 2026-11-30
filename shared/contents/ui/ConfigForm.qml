@@ -24,6 +24,8 @@ Kirigami.FormLayout {
     property alias cfg_calendarUrl: calendarUrl.text
     property alias cfg_claudeEnabled: claudeEnabled.checked
     property alias cfg_claudeFolder: claudeFolder.text
+    property alias cfg_claudeApprovals: claudeApprovals.checked
+    property alias cfg_claudeApprovalWait: claudeApprovalWait.value
     property alias cfg_meetingMinutes: meetingMinutes.value
     property alias cfg_keyboardChips: keyboardChips.checked
     property alias cfg_privacyIndicators: privacyIndicators.checked
@@ -143,6 +145,18 @@ Kirigami.FormLayout {
         font: Kirigami.Theme.smallFont
         opacity: 0.7
         text: t("Adds hooks and a status line to ~/.claude/settings.json (a backup is kept); turning this off removes them. Questions asked from the island use your Claude login, and Claude asks you in the island before it edits files or runs commands.")
+    }
+    QQC2.CheckBox {
+        id: claudeApprovals
+        enabled: claudeEnabled.checked
+        text: t("Answer every session's permission questions in the island")
+    }
+    QQC2.SpinBox {
+        id: claudeApprovalWait
+        Kirigami.FormData.label: t("Then ask in Claude after (seconds):")
+        enabled: claudeEnabled.checked && claudeApprovals.checked
+        from: 5
+        to: 120
     }
     QQC2.TextField {
         id: claudeFolder

@@ -204,8 +204,10 @@ Item {
         }
     }
 
-    function answer(id, allow) {
-        var cmd = "python3 " + quote(bridge.scriptPath) + " answer " + quote(id) + " " + (allow ? "allow" : "deny")
+    // decision: true/"allow", false/"deny", or "app" (hand a session's question back to Claude Code).
+    function answer(id, decision) {
+        var d = decision === true ? "allow" : decision === false ? "deny" : String(decision)
+        var cmd = "python3 " + quote(bridge.scriptPath) + " answer " + quote(id) + " " + quote(d)
         if (typeof bridge.run === "function") {
             bridge.run(cmd, function() {
                 refreshTimer.start()
@@ -213,8 +215,10 @@ Item {
         }
     }
 
-    function install() {
+    // approvals: also answer every session's permission questions in the island, waiting `wait` seconds.
+    function install(approvals, wait) {
         var cmd = "python3 " + quote(bridge.scriptPath) + " install"
+            + (approvals ? " --approvals " + Math.max(5, Math.min(120, parseInt(wait) || 25)) : "")
         if (typeof bridge.run === "function") {
             bridge.run(cmd, function() {
                 refreshTimer.start()
@@ -228,6 +232,24 @@ Item {
             bridge.run(cmd, function() {
                 refreshTimer.start()
             })
+        }
+    }
+
+    // Calls back with the path of a local clone of owner/name, or "" when there is none.
+    function findRepo(repo, callback) {
+        if (typeof bridge.run !== "function") {
+            callback("")
+            return
+        }
+        bridge.run("python3 " + quote(bridge.scriptPath) + " find-repo " + quote(repo), function(stdout) {
+            callback(String(stdout || "").trim())
+        })
+    }
+
+    // Brings the window a session runs in (terminal or desktop app) to the front.
+    function focus(sessionId) {
+        if (typeof bridge.run === "function") {
+            bridge.run("python3 " + quote(bridge.scriptPath) + " focus " + quote(sessionId), null)
         }
     }
 

@@ -199,6 +199,22 @@ Item {
             if (!isImage && root.cfg.clipboardHistory) {
                 root.clipHistory = [text].concat(root.clipHistory.filter(function (t) { return t !== text; })).slice(0, 5);
             }
+            if (!isImage) {
+                root.lastCopied = text;
+            }
+            // A copied error message: offer to ask Claude about it instead of the plain chip.
+            if (!isImage && root.claudeOn && root.looksLikeError(text)) {
+                root.pushToast({
+                    icon: root.claudeIcon,
+                    caption: root.tr("You copied an error"),
+                    title: root.claudeFirstLine(text),
+                    body: "",
+                    accent: root.claudeColor,
+                    duration: 8000,
+                    actions: [{ name: "local:claude-explain", label: root.tr("Ask Claude why") }],
+                });
+                return;
+            }
             if (!root.cfg.clipboardChips) {
                 return;
             }
@@ -1418,8 +1434,16 @@ Item {
             showChip("edit-paste", tr("Water: %1 of %2", dailyLog.water, dailyLog.waterGoal));
         } else if (name.indexOf("prayed:") === 0) {
             dailyLog.setPrayed(name.slice(7), true);
-        } else if (name.indexOf("claude-allow:") === 0 || name.indexOf("claude-deny:") === 0) {
-            claudeBridge.answer(name.slice(name.indexOf(":") + 1), name.indexOf("claude-allow:") === 0);
+        } else if (/^claude-(allow|deny|app):/.test(name)) {
+            const colon = name.indexOf(":");
+            claudeBridge.answer(name.slice(colon + 1), name.slice(7, colon));
+        } else if (name.indexOf("claude-focus:") === 0) {
+            claudeBridge.focus(name.slice(13));
+        } else if (name.indexOf("claude-fix:") === 0) {
+            const what = name.slice(11);   // owner/name#number
+            claudeFixPr(what.split("#")[0], parseInt(what.split("#")[1]));
+        } else if (name === "claude-explain") {
+            claudeQuickPrompt("explain", cfg.claudeFolder || "~");
         } else if (name === "claude-open") {
             claudePanel = true;
             expanded = true;
@@ -1463,6 +1487,8 @@ Item {
                 accent: passed ? "#30d158" : "#ff453a",
                 duration: 10000,
                 url: url,
+                actions: !passed && root.claudeOn
+                    ? [{ name: "local:claude-fix:" + repo + "#" + number, label: root.tr("Fix with Claude") }] : [],
             });
         }
     }
@@ -1489,11 +1515,20 @@ Item {
     // Adds the hooks and the status line to ~/.claude/settings.json when turned on (and at each
     // start, in case the widget moved); removes them when turned off.
     onClaudeOnChanged: if (!claudeOn) claudeBridge.uninstall()
+    readonly property string claudeInstallKey: claudeOn + "/" + !!cfg.claudeApprovals + "/" + cfg.claudeApprovalWait
+    onClaudeInstallKeyChanged: if (claudeOn) claudeInstallTimer.restart()
     Timer {
+        id: claudeInstallTimer
         interval: 4000
         running: root.claudeOn
-        onTriggered: claudeBridge.install()
+        onTriggered: claudeBridge.install(!!root.cfg.claudeApprovals, root.cfg.claudeApprovalWait || 25)
     }
+
+    // Approvals from the island's own questions (shown on the Claude page) and from other
+    // Claude Code sessions (shown as messages and in the Claude row).
+    readonly property var claudeAskApprovals: claudeBridge.approvals.filter(function (a) { return a.source !== "session"; })
+    readonly property var claudeSessionApprovals: claudeBridge.approvals.filter(function (a) { return a.source === "session"; })
+    property string lastCopied: ""
 
     ClaudeBridge {
         id: claudeBridge
@@ -1508,6 +1543,7 @@ Item {
                 body: session.message || session.step || "",
                 accent: "#ff9f0a",
                 duration: 12000,
+                local: "claude-focus:" + session.id,
             });
         }
         onSessionFinished: function (session) {
@@ -1522,6 +1558,7 @@ Item {
                 body: session.message || "",
                 accent: root.claudeColor,
                 duration: 8000,
+                local: "claude-focus:" + session.id,
             });
         }
         onSessionFailed: function (session) {
@@ -1532,23 +1569,33 @@ Item {
                 body: session.message || "",
                 accent: "#ff453a",
                 duration: 8000,
+                local: "claude-focus:" + session.id,
             });
         }
         onApprovalRequested: function (approval) {
-            if (root.expanded && root.claudePanel) {
+            const fromSession = approval.source === "session";
+            if (!fromSession && root.expanded && root.claudePanel) {
                 return;   // the open island already shows Allow / Deny
+            }
+            const actions = [
+                { name: "local:claude-allow:" + approval.id, label: root.tr("Allow") },
+                { name: "local:claude-deny:" + approval.id, label: root.tr("Deny") },
+            ];
+            if (fromSession) {
+                // Hands the question back to Claude Code's own dialog at once.
+                actions.push({ name: "local:claude-app:" + approval.id, label: root.tr("In app") });
             }
             root.pushToast({
                 icon: root.claudeIcon,
-                caption: root.tr("Claude wants to"),
+                caption: fromSession ? root.tr("Claude in %1 wants to", approval.project || "Claude")
+                    : root.tr("Claude wants to"),
                 title: approval.what,
                 body: approval.detail || "",
                 accent: "#ff9f0a",
-                duration: 60000,
-                actions: [
-                    { name: "local:claude-allow:" + approval.id, label: root.tr("Allow") },
-                    { name: "local:claude-deny:" + approval.id, label: root.tr("Deny") },
-                ],
+                // A session's question goes back to Claude Code after the wait, so the message goes too.
+                duration: fromSession ? (root.cfg.claudeApprovalWait || 25) * 1000 : 60000,
+                actions: actions,
+                approvalId: approval.id,
             });
         }
         onAskFinished: function (ask) {
@@ -1566,6 +1613,21 @@ Item {
                 duration: 10000,
                 local: "claude-open",
             });
+        }
+    }
+
+    // A question answered elsewhere (the island's panel, Claude's own dialog) or given up on:
+    // its message goes, so a click can't answer a question that no longer exists.
+    Connections {
+        target: claudeBridge
+        function onApprovalsChanged() {
+            const open = {};
+            claudeBridge.approvals.forEach(function (a) { open[a.id] = true; });
+            const stale = function (t) { return !!t && !!t.approvalId && !open[t.approvalId]; };
+            root.toastQueue = root.toastQueue.filter(function (t) { return !stale(t); });
+            if (stale(root.currentToast)) {
+                root.nextToast();
+            }
         }
     }
 
@@ -1594,6 +1656,16 @@ Item {
                 });
             }
         }
+    }
+
+    // Error messages and stack traces (Laravel/PHP, Python, JavaScript, shells, SQL).
+    function looksLikeError(text) {
+        text = String(text || "");
+        if (text.length < 15 || text.length > 20000) {
+            return false;
+        }
+        return /(Exception\b|Traceback \(most recent call last\)|\bError:|\bERROR\b|Fatal error|SQLSTATE\[|Stack trace:|panicked at|Segmentation fault|Uncaught |npm ERR!|failed with exit code|command not found)/.test(text)
+            || /^\s+at .+[:(]\d+/m.test(text) || /\.php(:| on line )\d+/.test(text) || /File ".+", line \d+/.test(text);
     }
 
     function claudeFirstLine(text) {
@@ -1626,6 +1698,10 @@ Item {
         if (u.seven_day && typeof u.seven_day.used === "number") {
             parts.push(tr("week %1%", Math.round(u.seven_day.used)));
         }
+        // At the current pace, when the 5-hour limit runs out.
+        if (u.forecast) {
+            parts.push(tr("limit ~%1", Qt.formatTime(new Date(u.forecast * 1000), Qt.locale().timeFormat(Locale.ShortFormat))));
+        }
         return parts.join(" · ");
     }
 
@@ -1648,6 +1724,60 @@ Item {
         claudeAskOpen = false;
         claudePanel = true;
         expanded = true;
+    }
+
+    // The global shortcut: Ask Claude when Claude is on (pressing it again closes the box),
+    // otherwise open or close the island.
+    function shortcutPressed() {
+        if (claudeOn) {
+            if (claudeAskOpen) {
+                claudeAskOpen = false;
+            } else {
+                claudeOpenAsk(false);
+            }
+        } else {
+            expanded = !expanded;
+        }
+    }
+
+    // One-click requests from the Ask box, and "Ask Claude why" on a copied error.
+    function claudeQuickPrompt(kind, folder) {
+        const prompts = {
+            review: "Review the uncommitted changes and the commits on this branch that are not on the default branch. "
+                + "List real problems first (bugs, security, missing cases), then smaller notes. Do not edit files.",
+            pr: "Write a pull request title and description for the changes on this branch compared with the default "
+                + "branch: what changed and why, and how to test it. Do not edit files or change git state.",
+            explain: "Explain this. If it is an error, give the likely cause and how to fix it:\n\n" + lastCopied,
+            standup: "From git log in this folder (and in git repositories one level below it), list what I did "
+                + "yesterday and today as a short standup: Yesterday, Today, Blockers. Do not change anything.",
+        };
+        if (!prompts[kind] || (kind === "explain" && !lastCopied)) {
+            return;
+        }
+        claudeFollowUp = false;
+        claudeSend(prompts[kind], folder);
+    }
+
+    // "Fix with Claude" on failing checks: Claude works in your local copy of the repository.
+    function claudeFixPr(repo, number) {
+        claudeBridge.findRepo(repo, function (path) {
+            if (!path) {
+                pushToast({
+                    icon: claudeIcon,
+                    caption: tr("No local copy found"),
+                    title: repo,
+                    body: tr("Clone it under ~/github or ~/projects, then try again."),
+                    accent: "#ff453a",
+                    duration: 8000,
+                });
+                return;
+            }
+            claudeFollowUp = false;
+            claudeSend("The CI checks on pull request #" + number + " in " + repo + " are failing. Find out why with "
+                + "`gh pr checks " + number + "` and `gh run view <run id> --log-failed`, then fix the cause. Work on the "
+                + "pull request's branch: if it is not checked out, check it out with `gh pr checkout " + number + "` "
+                + "only when the working tree is clean; otherwise stop and tell me. Do not commit or push.", path);
+        });
     }
 
     // Continues the island's conversation in a terminal, where everything Claude did is visible.

@@ -16,6 +16,7 @@ Only the standard library is used.
 """
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -39,6 +40,9 @@ HOOK_EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", 
                "Stop", "StopFailure", "SessionEnd"]
 STALE_SECONDS = 6 * 3600            # a session file untouched this long is dropped
 APPROVAL_TIMEOUT = 10 * 60          # unanswered approvals are denied after this
+USAGE_HISTORY_SECONDS = 90 * 60
+USAGE_SAMPLE_SECONDS = 60
+MAX_USAGE_SAMPLES = 60
 
 
 # ---------------------------------------------------------------- files
@@ -75,6 +79,34 @@ def first_line(text, limit=160):
         if line:
             return line if len(line) <= limit else line[:limit - 1] + "…"
     return ""
+
+
+def parse_stat_ppid(line):
+    """Reads ppid after the last closing parenthesis in /proc/<pid>/stat."""
+    try:
+        fields = line.rsplit(")", 1)[1].split()
+        return int(fields[1])
+    except (IndexError, ValueError):
+        return None
+
+
+def read_proc_stat(pid):
+    try:
+        with open("/proc/%d/stat" % pid, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def ancestor_pids():
+    pids = []
+    stat = read_proc_stat(os.getppid())
+    pid = parse_stat_ppid(stat) if stat else None
+    while pid and pid != 1 and len(pids) < 30:
+        pids.append(pid)
+        stat = read_proc_stat(pid)
+        pid = parse_stat_ppid(stat) if stat else None
+    return pids
 
 
 # ---------------------------------------------------------------- describing a step
@@ -133,6 +165,8 @@ def cmd_hook():
     if data.get("session_title"):
         s["title"] = data["session_title"]
     s.setdefault("state", "idle")
+    if "pids" not in s:
+        s["pids"] = ancestor_pids()
 
     if event == "UserPromptSubmit":
         s.update(state="working", started=now, step="Thinking", message="",
@@ -166,11 +200,21 @@ def cmd_statusline():
     limits = data.get("rate_limits") or {}
     if limits:
         ensure_dirs()
-        usage = {"updated": time.time()}
+        now = time.time()
+        old = read_json(USAGE, {}) or {}
+        usage = {"updated": now}
         for key in ("five_hour", "seven_day"):
             window = limits.get(key) or {}
             if "used_percentage" in window:
                 usage[key] = {"used": window.get("used_percentage"), "resets": window.get("resets_at")}
+        window = usage.get("five_hour")
+        if window:
+            history = old.get("history", [])
+            if (old.get("five_hour") or {}).get("resets") != window.get("resets"):
+                history = []
+            if not history or now - history[-1][0] >= USAGE_SAMPLE_SECONDS:
+                history = (history + [[now, window["used"]]])[-MAX_USAGE_SAMPLES:]
+            usage["history"] = history
         write_json(USAGE, usage)
 
     previous = read_json(OLD_STATUSLINE)
@@ -219,8 +263,33 @@ def cmd_status():
     ask = read_json(ASK)
     if ask and ask.get("state") in ("starting", "working") and not pid_alive(ask.get("pid")):
         ask.update(state="error", message="Claude stopped unexpectedly.")
-    json.dump({"now": now, "sessions": sessions, "usage": read_json(USAGE), "ask": ask,
+    usage = read_json(USAGE)
+    if usage:
+        usage["forecast"] = usage_forecast(usage, now)
+    json.dump({"now": now, "sessions": sessions, "usage": usage, "ask": ask,
                "approvals": approvals, "claude": bool(find_claude())}, sys.stdout, ensure_ascii=False)
+
+
+def usage_forecast(usage, now):
+    window = usage.get("five_hour") or {}
+    used = window.get("used")
+    reset = window.get("resets")
+    if used is None or reset is None or used >= 100:
+        return None
+    samples = [(float(t), float(value)) for t, value in usage.get("history", [])
+               if now - USAGE_HISTORY_SECONDS <= t <= now]
+    if len(samples) < 3 or samples[-1][0] - samples[0][0] < 10 * 60:
+        return None
+    mean_t = sum(t for t, _ in samples) / len(samples)
+    mean_y = sum(value for _, value in samples) / len(samples)
+    denominator = sum((t - mean_t) ** 2 for t, _ in samples)
+    if not denominator:
+        return None
+    slope = sum((t - mean_t) * (value - mean_y) for t, value in samples) / denominator
+    if slope <= 0:
+        return None
+    projected = (100 - mean_y) / slope + mean_t
+    return int(projected) if projected <= reset else None
 
 
 def pid_alive(pid):
@@ -358,41 +427,81 @@ def write_answer(approval_id, decision):
 
 
 def cmd_answer(args):
-    if len(args) != 2 or args[1] not in ("allow", "deny"):
-        sys.exit("usage: answer ID allow|deny")
+    if len(args) != 2 or args[1] not in ("allow", "deny", "app"):
+        sys.exit("usage: answer ID allow|deny|app")
     ensure_dirs()
     if not os.path.exists(os.path.join(APPROVALS, safe_name(args[0]) + ".json")):
         sys.exit("No such request.")
     write_answer(args[0], args[1])
 
 
-def wait_for_approval(tool_name, tool_input):
+def wait_for_approval(tool_name, tool_input, timeout=None, extra=None):
     """Shows the request in the island and blocks until the user answers (or it times out)."""
+    ask = read_json(ASK, {}) or {}
+    timeout = APPROVAL_TIMEOUT if timeout is None else timeout
+    request_extra = {"folder": ask.get("folder", "")}
+    request_extra.update(extra or {})
+    return wait_for_decision(tool_name, tool_input, timeout, request_extra) == "allow"
+
+
+def wait_for_decision(tool_name, tool_input, timeout, extra):
+    """Waits for an approval while retaining the actual answer for hook output."""
     ensure_dirs()
+    tool_input = tool_input if isinstance(tool_input, dict) else {}
+    extra = extra or {}
     approval_id = uuid.uuid4().hex[:12]
     request = os.path.join(APPROVALS, approval_id + ".json")
     answer = os.path.join(APPROVALS, approval_id + ".answer")
-    detail = ""
-    if isinstance(tool_input, dict):
-        detail = tool_input.get("command") or tool_input.get("file_path") or tool_input.get("url") or ""
-    ask = read_json(ASK, {}) or {}
-    write_json(request, {"id": approval_id, "tool": tool_name, "what": describe_tool(tool_name, tool_input),
-                         "detail": first_line(detail, 200), "folder": ask.get("folder", ""),
-                         "created": time.time()})
-    decision = "deny"
-    deadline = time.time() + APPROVAL_TIMEOUT
-    while time.time() < deadline:
-        if os.path.exists(answer):
-            with open(answer) as f:
-                decision = f.read().strip()
-            break
-        time.sleep(0.25)
-    for path in (request, answer):
+    detail = tool_input.get("command") or tool_input.get("file_path") or tool_input.get("url") or ""
+    request_data = {"id": approval_id, "tool": tool_name, "what": describe_tool(tool_name, tool_input),
+                    "detail": first_line(detail, 200), "folder": extra.get("folder", ""),
+                    "created": time.time()}
+    request_data.update(extra)
+    decision = "timeout"
+    try:
+        write_json(request, request_data)
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if os.path.exists(answer):
+                with open(answer, encoding="utf-8") as f:
+                    decision = f.read().strip()
+                break
+            time.sleep(0.25)
+    finally:
+        for path in (request, answer):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    return decision
+
+
+def cmd_permission(args):
+    if os.environ.get(ASK_ENV):
+        return
+    wait = 25
+    if args:
+        if len(args) != 2 or args[0] != "--wait":
+            sys.exit("usage: permission --wait N")
         try:
-            os.remove(path)
-        except OSError:
-            pass
-    return decision == "allow"
+            wait = max(0, int(args[1]))
+        except ValueError:
+            sys.exit("usage: permission --wait N")
+    try:
+        data = json.load(sys.stdin)
+    except ValueError:
+        return
+    session = safe_name(data.get("session_id"))
+    cwd = data.get("cwd") or ""
+    decision = wait_for_decision(data.get("tool_name", ""), data.get("tool_input") or {}, wait,
+                                 {"source": "session", "session": session,
+                                  "project": os.path.basename(cwd.rstrip("/")) or cwd, "folder": cwd})
+    if decision == "allow":
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest",
+              "decision": {"behavior": "allow"}}}))
+    elif decision == "deny":
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest",
+              "decision": {"behavior": "deny", "message": "Denied in the Dynamic Island."}}}))
 
 
 def cmd_mcp():
@@ -436,6 +545,89 @@ def cmd_mcp():
         sys.stdout.flush()
 
 
+# ---------------------------------------------------------------- repository and focus
+
+def find_repo(owner_name):
+    pattern = re.compile(r"github\.com(?::|/)" + re.escape(owner_name) + r"(?:\.git)?(?:[^A-Za-z0-9_./-]|$)", re.I)
+    roots = [os.path.expanduser(p) for p in ("~/github", "~/code", "~/projects", "~/src",
+                                             "~/dev", "~/work", "~/repos", "~/git", "~")]
+    for root in roots:
+        if os.path.islink(root) or not os.path.isdir(root):
+            continue
+        for current, dirs, _ in os.walk(root, followlinks=False):
+            depth = os.path.relpath(current, root).count(os.sep) + 1
+            if os.path.abspath(current) == os.path.abspath(root):
+                depth = 0
+            dirs[:] = [d for d in dirs if d not in ("node_modules", "vendor", "venv", ".venv", ".git")
+                       and not d.startswith(".")]
+            if depth > 3:
+                dirs[:] = []
+                continue
+            config = os.path.join(current, ".git", "config")
+            if os.path.isfile(config):
+                try:
+                    with open(config, encoding="utf-8") as f:
+                        if any(pattern.search(line) for line in f):
+                            return os.path.abspath(current)
+                except OSError:
+                    pass
+    return None
+
+
+def cmd_find_repo(args):
+    if len(args) != 1:
+        sys.exit("usage: find-repo OWNER/NAME")
+    path = find_repo(args[0])
+    if path:
+        print(path)
+        return
+    sys.exit(1)
+
+
+def cmd_focus(args):
+    if len(args) != 1:
+        sys.exit("usage: focus SESSION_ID")
+    session = read_json(os.path.join(SESSIONS, safe_name(args[0]) + ".json"))
+    pids = session.get("pids") if session else None
+    if not pids:
+        sys.exit(1)
+    ensure_dirs()
+    path = os.path.join(STATE, "dynamic-island-focus.js")
+    script = "const pids = %s;\nconst wins = workspace.windowList ? workspace.windowList() : workspace.clientList();\nfor (const pid of pids) { const w = wins.find(c => c.pid === pid && !c.skipTaskbar); if (w) { if (workspace.windowList) workspace.activeWindow = w; else workspace.activeClient = w; break; } }\n" % json.dumps(pids)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.chmod(path, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(script)
+    try:
+        run_dbus(["dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin",
+                  "/Scripting", "org.kde.kwin.Scripting.unloadScript", "string:dynamic-island-focus"])
+        result = run_dbus(["dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin",
+                           "/Scripting", "org.kde.kwin.Scripting.loadScript", "string:" + path,
+                           "string:dynamic-island-focus"])
+        match = re.search(r"int32\s+(-?\d+)", result.stdout)
+        if match:
+            script_id = match.group(1)
+            result = run_dbus(["dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin",
+                               "/Scripting/Script" + script_id, "org.kde.kwin.Script.run"])
+            if result.returncode:
+                run_dbus(["dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin",
+                          "/" + script_id, "org.kde.kwin.Script.run"])
+            run_dbus(["dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin",
+                      "/Scripting", "org.kde.kwin.Scripting.unloadScript", "string:dynamic-island-focus"])
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def run_dbus(command):
+    try:
+        return subprocess.run(command, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return subprocess.CompletedProcess(command, 1, "", "")
+
+
 # ---------------------------------------------------------------- install / uninstall
 
 def ours(entry):
@@ -462,7 +654,7 @@ def save_settings(settings):
     os.replace(tmp, SETTINGS)
 
 
-def cmd_install():
+def cmd_install(args=None):
     try:
         settings = load_settings()
     except ValueError:
@@ -477,6 +669,24 @@ def cmd_install():
         if event in ("PreToolUse", "PostToolUse"):
             entry["matcher"] = "*"
         hooks[event] = entries + [entry]
+    approvals = None
+    args = args or []
+    if args:
+        if len(args) != 2 or args[0] != "--approvals":
+            sys.exit("usage: install [--approvals N]")
+        try:
+            approvals = min(120, max(5, int(args[1])))
+        except ValueError:
+            sys.exit("usage: install [--approvals N]")
+    permission_entries = [e for e in hooks.get("PermissionRequest", []) if not ours(e)]
+    if approvals is not None:
+        permission_entries.append({"matcher": "*", "hooks": [{"type": "command",
+            "command": command + " permission --wait %d" % approvals,
+            "timeout": approvals + 15}]})
+    if permission_entries:
+        hooks["PermissionRequest"] = permission_entries
+    else:
+        hooks.pop("PermissionRequest", None)
     current = settings.get("statusLine") or {}
     if current and MARK not in str(current.get("command", "")):
         write_json(OLD_STATUSLINE, current)   # wrapped: it keeps showing through ours
@@ -519,14 +729,18 @@ def main():
     command = args[0] if args else ""
     handlers = {
         "hook": cmd_hook, "statusline": cmd_statusline, "status": cmd_status, "_run": cmd_run,
-        "stop": cmd_stop, "mcp": cmd_mcp, "install": cmd_install, "uninstall": cmd_uninstall,
+        "stop": cmd_stop, "mcp": cmd_mcp, "uninstall": cmd_uninstall,
     }
-    if command in handlers:
+    with_args = {"install": cmd_install, "permission": cmd_permission, "find-repo": cmd_find_repo,
+                 "focus": cmd_focus}
+    if command in with_args:
+        with_args[command](args[1:])
+    elif command in handlers:
         handlers[command]()
-    elif command == "ask":
-        cmd_ask(args[1:])
     elif command == "answer":
         cmd_answer(args[1:])
+    elif command == "ask":
+        cmd_ask(args[1:])
     else:
         sys.exit(__doc__)
 

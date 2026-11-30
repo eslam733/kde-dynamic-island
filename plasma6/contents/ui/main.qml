@@ -20,6 +20,8 @@ PlasmoidItem {
     id: root
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    // The global shortcut opens Ask Claude (below), not the widget's own popup.
+    activationTogglesExpanded: false
     preferredRepresentation: compactRepresentation
     compactRepresentation: Item {
         Layout.preferredWidth: 1
@@ -31,6 +33,21 @@ PlasmoidItem {
         src: sys
         cfg: Plasmoid.configuration
         screenGeometry: root.screenGeometry
+    }
+
+    // The widget's global shortcut (Settings → Keyboard Shortcuts) opens Ask Claude, or the island.
+    // Meta+C is set once by default; Meta+Space is the usual keyboard-layout switch.
+    Connections {
+        target: Plasmoid
+        function onActivated() { logic.shortcutPressed(); }
+    }
+    Timer {
+        interval: 2000
+        running: !Plasmoid.configuration.shortcutSet
+        onTriggered: {
+            Plasmoid.globalShortcut = "Meta+C";
+            Plasmoid.configuration.shortcutSet = true;
+        }
     }
 
     Item {

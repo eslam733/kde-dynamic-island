@@ -20,6 +20,8 @@ KCM.SimpleKCM {
     property alias cfg_calendarUrl: form.cfg_calendarUrl
     property alias cfg_claudeEnabled: form.cfg_claudeEnabled
     property alias cfg_claudeFolder: form.cfg_claudeFolder
+    property alias cfg_claudeApprovals: form.cfg_claudeApprovals
+    property alias cfg_claudeApprovalWait: form.cfg_claudeApprovalWait
     property alias cfg_meetingMinutes: form.cfg_meetingMinutes
     property alias cfg_keyboardChips: form.cfg_keyboardChips
     property alias cfg_privacyIndicators: form.cfg_privacyIndicators

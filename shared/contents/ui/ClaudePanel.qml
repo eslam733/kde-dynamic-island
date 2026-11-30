@@ -11,7 +11,8 @@ Layer {
     property var win
     readonly property var island: win.island
     readonly property var ask: island.claude.ask || ({})
-    readonly property var approval: island.claude.approvals.length ? island.claude.approvals[0] : null
+    // Only the island's own question; other sessions' questions show in the Claude row and messages.
+    readonly property var approval: island.claudeAskApprovals.length ? island.claudeAskApprovals[0] : null
     readonly property bool busy: island.claude.askBusy
     readonly property string folderName: String(ask.folder || "").replace(/\/+$/, "").split("/").pop() || "~"
 
