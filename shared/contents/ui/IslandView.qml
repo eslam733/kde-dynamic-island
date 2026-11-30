@@ -40,7 +40,7 @@ Item {
         case "rec": return Qt.size(150 + mic, 32);
         case "focus": return Qt.size(210 + mic, 32);
         case "osd": return island.osdText ? Qt.size(Math.min(320, chipMetrics.width + 70), 34) : Qt.size(300, 38);
-        case "toast": return Qt.size(400, 78);
+        case "toast": return Qt.size(400, toastHasActions ? 108 : 78);
         case "expanded": return Qt.size(440, expandedHeight);
         default: return hiddenWhenIdle ? Qt.size(60, 8) : Qt.size(idleWidth + mic, 30);
         }
@@ -117,6 +117,9 @@ Item {
         NumberAnimation { id: slide; target: win; property: "toastShift"; duration: 180; easing.type: Easing.InCubic }
         ScriptAction { script: { win.island.dismissToast(); win.toastShift = 0; } }
     }
+
+    readonly property bool toastHasActions: !!island.currentToast && !!island.currentToast.actions
+        && island.currentToast.actions.length > 0
 
     readonly property real targetRadius: mode === "expanded" ? 32 : mode === "toast" ? 28 : target.height / 2
 
@@ -611,15 +614,26 @@ Item {
             anchors.horizontalCenterOffset: win.toastShift
             opacity: shown ? 1 - Math.min(1, Math.abs(win.toastShift) / 140) : 0
             width: 400
-            height: 78
+            height: shownActions.length ? 108 : 78
+            readonly property var shownActions: win.shownToast.actions || []
 
             Item {
                 id: toastIcon
                 anchors.left: parent.left
                 anchors.leftMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                width: 46
+                anchors.top: parent.top
+                anchors.topMargin: 16
+                width: win.shownToast.thumbnail ? 72 : 46
                 height: 46
+
+                // A screenshot's own picture.
+                RoundedImage {
+                    anchors.fill: parent
+                    radius: 8
+                    visible: !!win.shownToast.thumbnail
+                    source: win.shownToast.thumbnail || ""
+                    fallbackIcon: "spectacle"
+                }
 
                 // Notifications may carry a picture (e.g. a chat avatar) instead of an icon.
                 Loader {
@@ -653,7 +667,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 3
                     source: win.shownToast.icon || ""
-                    visible: !toastImage.active && !win.shownToast.emoji
+                    visible: !toastImage.active && !win.shownToast.emoji && !win.shownToast.thumbnail
                 }
                 // Health reminders use an emoji on a tinted circle instead of an icon.
                 Rectangle {
@@ -671,12 +685,30 @@ Item {
                 }
             }
 
+            // The app's own buttons (e.g. "Mute", "Reply"), under the text.
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 12
+                spacing: 8
+                visible: parent.shownActions.length > 0
+                Repeater {
+                    model: parent.parent.shownActions
+                    Chip {
+                        text: modelData.label
+                        onClicked: win.island.invokeToastAction(modelData.name)
+                    }
+                }
+            }
+
             ColumnLayout {
                 anchors.left: toastIcon.right
                 anchors.leftMargin: 14
                 anchors.right: parent.right
                 anchors.rightMargin: 22
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.top: toastIcon.top
+                anchors.topMargin: parent.shownActions.length ? -2 : (46 - height) / 2
                 spacing: 1
 
                 RowLayout {

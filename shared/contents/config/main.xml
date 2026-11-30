@@ -120,6 +120,10 @@
       <label>Audio file to play at prayer time instead of the chime</label>
       <default></default>
     </entry>
+    <entry name="clipboardChips" type="Bool">
+      <label>Show a short preview of what you copy</label>
+      <default>true</default>
+    </entry>
     <entry name="openSettingsRequest" type="String">
       <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
       <default></default>

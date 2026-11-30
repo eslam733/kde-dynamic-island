@@ -91,6 +91,7 @@ PlasmoidItem {
                 readonly property int row: index
                 readonly property var notificationId: model.notificationId
                 readonly property bool hasDefaultAction: model.hasDefaultAction || false
+                readonly property var actionNames: model.actionNames || []
                 Component.onCompleted: sys.onNotificationAdded(this, model)
             }
         }
@@ -103,8 +104,21 @@ PlasmoidItem {
             if (!logic.ready || model.type !== NotificationManager.Notifications.NotificationType) {
                 return;
             }
+            // Up to two buttons from the app (e.g. "Mute", "Reply"), not counting the default action.
+            const names = model.actionNames || [];
+            const labels = model.actionLabels || [];
+            const actions = [];
+            for (let i = 0; i < names.length && actions.length < 2; ++i) {
+                if (names[i] && names[i] !== "default" && labels[i]) {
+                    actions.push({ name: names[i], label: labels[i] });
+                }
+            }
+            const urls = (model.urls || []).map(function (u) { return u.toString(); });
             notificationArrived({
                 image: model.image || null,
+                desktopEntry: model.desktopEntry || "",
+                urls: urls,
+                actions: actions,
                 icon: model.iconName || model.applicationIconName || "preferences-desktop-notification",
                 caption: model.applicationName || "",
                 title: model.summary || model.applicationName || "",
@@ -136,6 +150,12 @@ PlasmoidItem {
                 notifications.invokeDefaultAction(idx, NotificationManager.Notifications.Close);
             } else {
                 notifications.expire(idx);
+            }
+        }
+        function invokeNotificationAction(entry, actionName) {
+            const idx = notificationIndex(entry);
+            if (idx) {
+                notifications.invokeAction(idx, actionName, NotificationManager.Notifications.Close);
             }
         }
         function setKdePopupsHidden(hidden) {
@@ -325,6 +345,14 @@ PlasmoidItem {
         // Caps Lock: Plasma 6's keyboard-indicator module, loaded so a missing module can't break the widget.
         Loader { id: capsLoader; source: "CapsLock6.qml" }
         readonly property bool capsLock: capsLoader.item ? capsLoader.item.locked : false
+
+        // ---------------------------------------------------------- clipboard
+        signal copied(string text, bool isImage)
+        Loader { id: clipLoader; source: "Clipboard6.qml" }
+        Connections {
+            target: clipLoader.item
+            function onCopied(text, isImage) { sys.copied(text, isImage); }
+        }
 
         // ---------------------------------------------------------- shell commands
         P5Support.DataSource {

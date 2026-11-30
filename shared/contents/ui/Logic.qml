@@ -155,9 +155,42 @@ Item {
         finishToast();
     }
 
+    // One of the app's own buttons on a notification (e.g. "Mute", "Reply").
+    function invokeToastAction(name) {
+        const toast = currentToast;
+        if (toast && toast.notification) {
+            src.invokeNotificationAction(toast.notification, name);
+            toast.notification = null;
+        }
+        nextToast();
+    }
+
+    // "Copied" chip (password managers' secrets are skipped by the sources).
+    Connections {
+        target: root.src
+        ignoreUnknownSignals: true
+        function onCopied(text, isImage) {
+            if (!root.cfg.clipboardChips) {
+                return;
+            }
+            const line = (text || "").replace(/\s+/g, " ").trim();
+            if (!isImage && !line) {
+                return;
+            }
+            root.showChip("edit-paste", isImage ? i18n("Image copied")
+                          : i18n("Copied: %1", line.length > 40 ? line.slice(0, 40) + "…" : line));
+        }
+    }
+
     Connections {
         target: root.src
         function onNotificationArrived(toast) {
+            // Spectacle's "screenshot saved" gets a thumbnail of the picture.
+            const file = (toast.urls || [])[0] || "";
+            if (/spectacle/i.test(toast.desktopEntry || "") && /\.(png|jpe?g|webp)$/i.test(file)) {
+                toast.thumbnail = file;
+                toast.caption = i18n("Screenshot");
+            }
             // While focusing, everyday notifications wait for the break (urgent ones still show).
             if (root.focusPhase === "work" && toast.accent !== "#ff453a") {
                 root.heldNotifications.push(toast);

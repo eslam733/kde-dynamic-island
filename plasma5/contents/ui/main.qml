@@ -13,6 +13,7 @@ import org.kde.plasma.private.volume 0.1 as Vol
 import org.kde.bluezqt 1.0 as BluezQt
 import org.kde.plasma.networkmanagement 0.2 as PlasmaNM
 import org.kde.plasma.workspace.keyboardlayout 1.0 as KbLayout
+import org.kde.kquickcontrolsaddons 2.0 as KQCA
 
 Item {
     id: root
@@ -103,6 +104,7 @@ Item {
                 readonly property int row: index
                 readonly property var notificationId: model.notificationId
                 readonly property bool hasDefaultAction: model.hasDefaultAction || false
+                readonly property var actionNames: model.actionNames || []
                 Component.onCompleted: sys.onNotificationAdded(this, model)
             }
         }
@@ -115,8 +117,21 @@ Item {
             if (!logic.ready || model.type !== NotificationManager.Notifications.NotificationType) {
                 return;
             }
+            // Up to two buttons from the app (e.g. "Mute", "Reply"), not counting the default action.
+            const names = model.actionNames || [];
+            const labels = model.actionLabels || [];
+            const actions = [];
+            for (let i = 0; i < names.length && actions.length < 2; ++i) {
+                if (names[i] && names[i] !== "default" && labels[i]) {
+                    actions.push({ name: names[i], label: labels[i] });
+                }
+            }
+            const urls = (model.urls || []).map(function (u) { return u.toString(); });
             notificationArrived({
                 image: model.image || null,
+                desktopEntry: model.desktopEntry || "",
+                urls: urls,
+                actions: actions,
                 icon: model.iconName || model.applicationIconName || "preferences-desktop-notification",
                 caption: model.applicationName || "",
                 title: model.summary || model.applicationName || "",
@@ -148,6 +163,12 @@ Item {
                 notifications.invokeDefaultAction(idx, NotificationManager.Notifications.Close);
             } else {
                 notifications.expire(idx);
+            }
+        }
+        function invokeNotificationAction(entry, actionName) {
+            const idx = notificationIndex(entry);
+            if (idx) {
+                notifications.invokeAction(idx, actionName, NotificationManager.Notifications.Close);
             }
         }
         function setKdePopupsHidden(hidden) {
@@ -351,6 +372,28 @@ Item {
         }
         PlasmaCore.DataSource { id: keystate; engine: "keystate"; connectedSources: ["Caps Lock"] }
         readonly property bool capsLock: !!(keystate.data["Caps Lock"] && keystate.data["Caps Lock"].Locked)
+
+        // ---------------------------------------------------------- clipboard
+        signal copied(string text, bool isImage)
+        KQCA.Clipboard {
+            id: clipboard
+            property string last: ""
+            onContentChanged: {
+                const formats = clipboard.formats || [];
+                // Password managers mark secrets; never show those.
+                if (formats.indexOf("x-kde-passwordManagerHint") !== -1) {
+                    return;
+                }
+                const isImage = formats.some(function (f) { return f.indexOf("image/") === 0; });
+                const text = isImage ? "" : String(clipboard.contentFormat("text/plain") || "");
+                const key = isImage ? "image:" + formats.join(",") : text;
+                if (key === last) {
+                    return;
+                }
+                last = key;
+                sys.copied(text, isImage);
+            }
+        }
 
         // ---------------------------------------------------------- shell commands
         PlasmaCore.DataSource {
