@@ -3,6 +3,12 @@
 Texts for the KDE Store (store.kde.org) and GNOME Extensions (extensions.gnome.org).
 Packages come from `tools/build-packages.sh` (in `dist/`).
 
+Published (1 December 2026): KDE Store [Plasma 6](https://store.kde.org/p/2383205/) and
+[Plasma 5](https://store.kde.org/p/2383207/) (account eslam-sprints); GNOME
+[extension 12102](https://extensions.gnome.org/extension/12102/dynamic-island/) (account eslam73333, in review).
+To release an update: bump "Version" in plasma5/6 metadata.json and "version-name" in the GNOME
+metadata.json, run the build script, then upload the new file on each listing's Edit → Files page.
+
 ## KDE Store
 
 - **Title:** Dynamic Island

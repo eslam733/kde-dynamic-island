@@ -258,6 +258,10 @@ Everything else stays local. It turns off KDE's volume/brightness OSD and turns 
 
 ## Install
 
+**From the KDE Store:** right-click the desktop → Add Widgets → Get New Widgets → search for "Dynamic Island". Store pages: [Plasma 6](https://store.kde.org/p/2383205/), [Plasma 5](https://store.kde.org/p/2383207/).
+
+**From source:**
+
 Requirements: Plasma 5.27 (X11, tested on Ubuntu 24.04) or Plasma 6.0+ (X11 + Wayland; tested on Plasma 6.8.1 on KDE neon Wayland in a virtual machine; music, battery, and Bluetooth are still untested on real Plasma 6 hardware); `pw-play` or `paplay` for sounds; `nmcli` for VPN alerts; `pkcon` for update alerts; `gh` for GitHub checks; `kdeconnect` for phone features; Claude Code for the optional Claude Code feature.
 
 ```bash
@@ -294,7 +298,7 @@ Open the start menu and search for **Dynamic Island Settings**.
 
 ## GNOME
 
-The `gnome/` folder is a GNOME Shell extension version of the island, for GNOME Shell 46 to 48 (Ubuntu 24.04 to 25.04). It looks and behaves like the KDE widget and sits just under GNOME's top bar. It lacks the newest KDE-only features (weather, quick toggles, KDE Connect, etc.).
+On extensions.gnome.org: [Dynamic Island](https://extensions.gnome.org/extension/12102/dynamic-island/) (waiting for review). The `gnome/` folder is a GNOME Shell extension version of the island, for GNOME Shell 46 to 48 (Ubuntu 24.04 to 25.04). It looks and behaves like the KDE widget and sits just under GNOME's top bar. It lacks the newest KDE-only features (weather, quick toggles, KDE Connect, etc.).
 
 <p align="center">
   <img src="screenshots/gnome/idle.png" alt="GNOME: idle" width="400">
