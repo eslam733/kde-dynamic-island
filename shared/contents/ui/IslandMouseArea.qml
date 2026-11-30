@@ -69,8 +69,8 @@ MouseArea {
     }
 
     function gesture(direction) {
-        if (direction === "down" && view.compactMode) {
-            view.island.expanded = true;
+        if (direction === "down") {
+            view.openIsland();
         } else if (direction === "up" && view.mode === "toast") {
             view.island.dismissToast();
         } else if (direction === "up" && view.mode === "expanded") {

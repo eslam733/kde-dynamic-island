@@ -231,9 +231,19 @@ Item {
             }
         } else if (mode === "toast") {
             island.activateToast();
-        } else if (compactMode) {
-            island.expanded = true;
+        } else {
+            openIsland();
         }
+    }
+
+    // Any small pill opens the panel: idle, music, call, timers, downloads, recording, chips.
+    // A message keeps its own click (open the app), and an open panel stays open.
+    function openIsland() {
+        if (mode === "toast" || mode === "expanded") {
+            return;
+        }
+        island.osdActive = false;
+        island.expanded = true;
     }
 
     Rectangle {
@@ -1153,6 +1163,7 @@ Item {
                         visible: win.island.github.failingCount > 0
                         text: win.island.trp("%1 PR failing", "%1 PRs failing", win.island.github.failingCount)
                         textColor: "#ff453a"
+                        maxWidth: 110
                         onClicked: Qt.openUrlExternally(win.island.github.failing[0].url)
                     }
                 }
@@ -1170,10 +1181,10 @@ Item {
                         color: win.subtleColor
                     }
                     Repeater {
-                        model: win.island.clipHistory.slice(0, 4)
+                        model: win.island.clipHistory.slice(0, 3)
                         Chip {
-                            readonly property string oneLine: modelData.replace(/\s+/g, " ").trim()
-                            text: oneLine.length > 16 ? oneLine.slice(0, 16) + "…" : oneLine
+                            text: modelData.replace(/\s+/g, " ").trim()
+                            maxWidth: 112
                             onClicked: win.island.recopy(modelData)
                         }
                     }
