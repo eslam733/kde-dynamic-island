@@ -261,12 +261,6 @@ main {
   }
 }
 
-.arabic-sample {
-  font-family: "Noto Sans Arabic", sans-serif;
-  font-size: 18px;
-  margin-top: 24px;
-  color: var(--ink);
-}
 
 /* GALLERY */
 .gallery {
