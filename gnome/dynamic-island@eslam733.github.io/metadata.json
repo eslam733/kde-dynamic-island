@@ -1,0 +1,10 @@
+{
+  "uuid": "dynamic-island@eslam733.github.io",
+  "name": "Dynamic Island",
+  "description": "An iPhone-style Dynamic Island: a black pill at the top centre of the screen that shows the time and battery, music, notifications, volume and brightness, a timer, health reminders and prayer times.",
+  "shell-version": ["46", "47", "48"],
+  "session-modes": ["user", "unlock-dialog"],
+  "settings-schema": "org.gnome.shell.extensions.dynamic-island",
+  "url": "https://github.com/eslam733/kde-dynamic-island",
+  "version-name": "1.0"
+}

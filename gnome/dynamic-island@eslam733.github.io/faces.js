@@ -1,0 +1,356 @@
+/*
+ * The island's faces, one per mode (idle, music, timer, osd, toast, expanded). Each keeps its
+ * own fixed size and fades in at the top centre of the pill, so the content doesn't squash
+ * while the pill changes shape. Sizes and colours follow the KDE build (IslandView.qml).
+ */
+import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
+import St from 'gi://St';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+import {COLORS} from './logic.js';
+import {formatDate} from './util.js';
+import {
+    AlbumArt, EqBars, LevelBar, Marquee, MiniBattery, ProgressRing, makeChip, makeIconButton,
+} from './widgets.js';
+
+const TIMER_MINUTES = [1, 5, 15, 25];
+
+const Face = GObject.registerClass(
+class Face extends St.Widget {
+    _init(mode, width, height, params = {}) {
+        super._init({width, height, opacity: 0, visible: false, ...params});
+        this.mode = mode;
+        this.shown = false;
+    }
+
+    setShown(shown) {
+        if (shown === this.shown)
+            return;
+        this.shown = shown;
+        this.set_pivot_point(0.5, 0);
+        this.remove_all_transitions();
+        if (shown)
+            this.visible = true;
+        this.ease({opacity: shown ? 255 : 0, duration: shown ? 260 : 140, mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+            onComplete: () => {
+                if (!this.shown)
+                    this.visible = false;
+            }});
+        this.ease({scale_x: shown ? 1 : 0.9, scale_y: shown ? 1 : 0.9, duration: 320,
+            mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+    }
+});
+
+function label(styleClass, params = {}) {
+    return new St.Label({style_class: styleClass, y_align: Clutter.ActorAlign.CENTER, ...params});
+}
+
+function spacer() {
+    return new St.Widget({x_expand: true});
+}
+
+function setText(actor, text) {
+    if (actor.text !== text)
+        actor.text = text;
+}
+
+// ------------------------------------------------------------ idle: clock + battery (+ prayer)
+export const IdleFace = GObject.registerClass(
+class IdleFace extends Face {
+    _init(view) {
+        super._init('idle', 150, 30, {layout_manager: new Clutter.BinLayout()});
+        this._view = view;
+        const box = new St.BoxLayout({style_class: 'island-idle', x_expand: true});
+        this._clock = label('island-clock');
+        this._prayer = new St.BoxLayout({style: 'spacing: 4px;'});
+        this._prayer.add_child(label('island-emoji-small', {text: '🕌'}));
+        this._prayerText = label('island-prayer-text');
+        this._prayer.add_child(this._prayerText);
+        this._battery = new St.BoxLayout({style: 'spacing: 5px;'});
+        this._percent = label('island-battery-text');
+        this._icon = new MiniBattery();
+        this._battery.add_child(this._percent);
+        this._battery.add_child(this._icon);
+        for (const child of [this._clock, spacer(), this._prayer, spacer(), this._battery])
+            box.add_child(child);
+        this.add_child(box);
+    }
+
+    update(logic) {
+        setText(this._clock, logic.formatClock(new Date(logic.now)));
+        const prayerText = this._view.prayerIdleText;
+        this._prayer.visible = !!prayerText;
+        setText(this._prayerText, prayerText);
+        this.width = prayerText ? 250 : 150;
+        const percent = logic.batteryPercent;
+        this._battery.visible = percent >= 0;
+        setText(this._percent, `${percent}%`);
+        this._percent.style = `color: ${logic.pluggedIn ? COLORS.green : '#a1a1a6'};`;
+        this._icon.setState(percent, !!logic.pluggedIn);
+    }
+});
+
+// ------------------------------------------------------------ music (compact)
+export const MusicFace = GObject.registerClass(
+class MusicFace extends Face {
+    _init() {
+        super._init('music', 320, 32, {layout_manager: new Clutter.BinLayout()});
+        const box = new St.BoxLayout({style_class: 'island-music', x_expand: true});
+        this._art = new AlbumArt(22, 6);
+        this._marquee = new Marquee({x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+            margin_left: 10, margin_right: 12});
+        this._bars = new EqBars();
+        for (const child of [this._art, this._marquee, this._bars])
+            box.add_child(child);
+        this.add_child(box);
+    }
+
+    update(logic, view) {
+        const {music} = logic;
+        this._art.setArt(music.artPath, music.playerGicon);
+        this._marquee.setText(music.title, music.artist);
+        this._marquee.setRunning(this.shown);
+        this._bars.setActive(music.isPlaying && this.shown);
+        this._bars.setColor(view.musicAccent);
+    }
+});
+
+// ------------------------------------------------------------ timer (compact)
+export const TimerFace = GObject.registerClass(
+class TimerFace extends Face {
+    _init() {
+        super._init('timer', 196, 32, {layout_manager: new Clutter.BinLayout()});
+        const box = new St.BoxLayout({style_class: 'island-timer', x_expand: true});
+        this._ring = new ProgressRing(COLORS.orange);
+        this._label = label('island-timer-text');
+        for (const child of [this._ring, spacer(), this._label])
+            box.add_child(child);
+        this.add_child(box);
+    }
+
+    update(logic) {
+        this._ring.setValue(logic.timerTotal > 0 ? logic.timerRemaining / logic.timerTotal : 0);
+        setText(this._label, logic.formatSeconds(logic.timerRemaining));
+    }
+});
+
+// ------------------------------------------------------------ volume / brightness
+export const OsdFace = GObject.registerClass(
+class OsdFace extends Face {
+    _init() {
+        super._init('osd', 300, 38, {layout_manager: new Clutter.BinLayout()});
+        const box = new St.BoxLayout({style_class: 'island-osd', x_expand: true});
+        this._icon = new St.Icon({icon_size: 20, style_class: 'island-osd-icon', y_align: Clutter.ActorAlign.CENTER});
+        this._bar = new LevelBar(6, {x_expand: true});
+        this._bar.setColor('#ffffff');
+        this._value = label('island-osd-value', {x_align: Clutter.ActorAlign.END});
+        const valueBox = new St.Bin({width: 28, child: this._value, x_align: Clutter.ActorAlign.END});
+        for (const child of [this._icon, this._bar, valueBox])
+            box.add_child(child);
+        this.add_child(box);
+    }
+
+    update(logic) {
+        if (logic.osdIcon)
+            this._icon.gicon = logic.osdIcon;
+        setText(this._value, String(logic.osdValue));
+        this._bar.setFraction(logic.osdValue / 100);
+    }
+});
+
+// ------------------------------------------------------------ toast (notifications & messages)
+export const ToastFace = GObject.registerClass(
+class ToastFace extends Face {
+    _init() {
+        super._init('toast', 400, 78, {layout_manager: new Clutter.BinLayout()});
+        const box = new St.BoxLayout({style_class: 'island-toast', x_expand: true});
+        const iconHolder = new St.Widget({width: 46, height: 46, y_align: Clutter.ActorAlign.CENTER,
+            layout_manager: new Clutter.BinLayout()});
+        this._icon = new St.Icon({icon_size: 40, style_class: 'island-toast-icon'});
+        this._emoji = new St.Bin({style_class: 'island-toast-emoji', width: 46, height: 46,
+            child: label('island-emoji', {x_align: Clutter.ActorAlign.CENTER})});
+        iconHolder.add_child(this._icon);
+        iconHolder.add_child(this._emoji);
+
+        const column = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'island-toast-text'});
+        const captionRow = new St.BoxLayout({style: 'spacing: 6px;'});
+        this._dot = new St.Widget({width: 6, height: 6, y_align: Clutter.ActorAlign.CENTER});
+        this._caption = label('island-toast-caption', {x_expand: true});
+        captionRow.add_child(this._dot);
+        captionRow.add_child(this._caption);
+        this._title = label('island-toast-title');
+        this._body = label('island-toast-body');
+        for (const child of [captionRow, this._title, this._body])
+            column.add_child(child);
+        box.add_child(iconHolder);
+        box.add_child(column);
+        this.add_child(box);
+    }
+
+    // Keeps showing the last toast while it fades out.
+    update(logic) {
+        const toast = logic.currentToast;
+        if (!toast || toast === this._toast)
+            return;
+        this._toast = toast;
+        this._emoji.visible = !!toast.emoji;
+        this._icon.visible = !toast.emoji;
+        this._emoji.child.text = toast.emoji ?? '';
+        if (toast.gicon)
+            this._icon.gicon = toast.gicon;
+        else
+            this._icon.icon_name = toast.iconName ?? 'preferences-system-notifications-symbolic';
+        const accent = toast.accent || '';
+        this._dot.visible = !!accent;
+        this._dot.style = `background-color: ${accent || '#a1a1a6'}; border-radius: 3px;`;
+        this._caption.style = `color: ${accent || '#a1a1a6'};`;
+        this._caption.text = toast.caption ?? '';
+        this._caption.visible = !!toast.caption;
+        this._title.text = toast.title ?? '';
+        this._body.text = toast.body ?? '';
+        this._body.visible = !!toast.body;
+    }
+});
+
+// ------------------------------------------------------------ expanded
+export const ExpandedFace = GObject.registerClass(
+class ExpandedFace extends Face {
+    _init(logic) {
+        super._init('expanded', 440, 232, {layout_manager: new Clutter.BinLayout()});
+        this._logic = logic;
+        const column = new St.BoxLayout({vertical: true, x_expand: true, y_expand: true,
+            style_class: 'island-expanded'});
+        column.add_child(this._buildMusic());
+        column.add_child(this._buildClock());
+        column.add_child(this._buildBottomRow());
+        this.add_child(column);
+    }
+
+    _buildMusic() {
+        const logic = this._logic;
+        this._music = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
+
+        const top = new St.BoxLayout({style: 'spacing: 14px;'});
+        this._art = new AlbumArt(64, 14);
+        const artButton = new St.Button({child: this._art});
+        artButton.connect('clicked', () => logic.music.raise());
+        const names = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        this._title = label('island-expanded-title');
+        this._artist = label('island-expanded-artist');
+        names.add_child(this._title);
+        names.add_child(this._artist);
+        this._bars = new EqBars();
+        this._bars.y_align = Clutter.ActorAlign.START;
+        for (const child of [artButton, names, this._bars])
+            top.add_child(child);
+
+        this._lyric = label('island-lyric', {x_align: Clutter.ActorAlign.CENTER});
+
+        const progress = new St.BoxLayout({style_class: 'island-progress-row'});
+        this._elapsed = label('island-time-small');
+        this._seekBar = new LevelBar(5, {x_expand: true});
+        this._seek = new St.Bin({x_expand: true, height: 14, reactive: true, child: this._seekBar,
+            y_align: Clutter.ActorAlign.CENTER});
+        this._seek.connect('button-release-event', (actor, event) => {
+            const [x] = actor.transform_stage_point(...event.get_coords());
+            logic.seekTo(Math.max(0, Math.min(1, x / actor.width)));
+            return Clutter.EVENT_STOP;
+        });
+        this._remaining = label('island-time-small');
+        for (const child of [this._elapsed, this._seek, this._remaining])
+            progress.add_child(child);
+
+        const controls = new St.BoxLayout({style: 'spacing: 22px;', x_align: Clutter.ActorAlign.CENTER});
+        this._playButton = makeIconButton('media-playback-start-symbolic', 26, true, () => logic.playPause());
+        controls.add_child(makeIconButton('media-skip-backward-symbolic', 22, false, () => logic.music.previous()));
+        controls.add_child(this._playButton);
+        controls.add_child(makeIconButton('media-skip-forward-symbolic', 22, false, () => logic.music.next()));
+
+        for (const child of [top, this._lyric, progress, controls])
+            this._music.add_child(child);
+        return this._music;
+    }
+
+    _buildClock() {
+        this._clockRow = new St.BoxLayout({style: 'spacing: 12px;'});
+        this._bigClock = label('island-big-clock');
+        this._date = label('island-date');
+        this._clockRow.add_child(this._bigClock);
+        this._clockRow.add_child(this._date);
+        return this._clockRow;
+    }
+
+    _buildBottomRow() {
+        const logic = this._logic;
+        const row = new St.BoxLayout({style: 'spacing: 8px;'});
+        this._battery = new MiniBattery();
+        this._batteryText = label('island-expanded-battery');
+        row.add_child(this._battery);
+        row.add_child(this._batteryText);
+        row.add_child(spacer());
+        this._timerChips = TIMER_MINUTES.map(minutes => {
+            const chip = makeChip(_('%d min').format(minutes), () => logic.startTimer(minutes));
+            row.add_child(chip);
+            return chip;
+        });
+        this._cancelChip = makeChip('', () => logic.cancelTimer());
+        this._cancelChip.add_style_class_name('island-chip-timer');
+        row.add_child(this._cancelChip);
+        return row;
+    }
+
+    update(logic, view) {
+        const {music} = logic;
+        this.height = view.expandedHeight;
+        this._music.visible = music.hasPlayer;
+        this._clockRow.visible = !music.hasPlayer;
+        if (music.hasPlayer)
+            this._updateMusic(logic, view);
+        else
+            this._updateClock(logic);
+
+        const percent = logic.batteryPercent;
+        this._battery.visible = percent >= 0;
+        this._battery.setState(percent, !!logic.pluggedIn);
+        setText(this._batteryText, percent >= 0 ? `${percent}%` : '');
+        this._batteryText.style = `color: ${logic.pluggedIn ? COLORS.green : '#ffffff'};`;
+        for (const chip of this._timerChips)
+            chip.visible = !logic.timerRunning;
+        this._cancelChip.visible = logic.timerRunning;
+        this._cancelChip.label = _('Cancel timer · %s').format(logic.formatSeconds(logic.timerRemaining));
+    }
+
+    _updateMusic(logic, view) {
+        const {music} = logic;
+        const accent = view.musicAccent;
+        this._art.setArt(music.artPath, music.playerGicon);
+        setText(this._title, music.title);
+        setText(this._artist, music.artist);
+        this._bars.setActive(music.isPlaying && this.shown);
+        this._bars.setColor(accent);
+        const lyric = view.currentLyric;
+        this._lyric.visible = view.hasLyrics;
+        if (this._lyric.text !== (lyric || '♪')) {
+            this._lyric.text = lyric || '♪';
+            this._lyric.opacity = 50;
+            this._lyric.ease({opacity: 255, duration: 150});
+        }
+        this._lyric.style = `color: ${accent};`;
+
+        const position = logic.position;
+        setText(this._elapsed, logic.formatSeconds(position / 1e6));
+        setText(this._remaining, music.length > 0 ? `-${logic.formatSeconds((music.length - position) / 1e6)}` : '');
+        this._seek.reactive = music.canSeek;
+        this._seekBar.setFraction(music.length > 0 ? position / music.length : 0);
+        this._seekBar.setColor(accent);
+        this._playButton.child.icon_name = music.isPlaying ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
+    }
+
+    _updateClock(logic) {
+        const now = new Date(logic.now);
+        setText(this._bigClock, logic.formatClock(now));
+        setText(this._date, formatDate(now, '%A\n%-d %B'));
+    }
+});

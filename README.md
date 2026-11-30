@@ -4,6 +4,8 @@
 
 An iPhone-style Dynamic Island for KDE Plasma 5 and Plasma 6 (X11 and Wayland). It's a black pill at the top centre of the screen that changes shape to show what's going on: the time and battery, music, notifications, volume and brightness, timers, and health reminders.
 
+There is also a version for GNOME (Ubuntu's default desktop): see [GNOME](#gnome-ubuntus-default-desktop).
+
 <p align="center">
   <img src="screenshots/idle.png" alt="Idle: clock and battery" height="28">
   &nbsp;
@@ -118,6 +120,61 @@ The widget opens two small always-on-top windows:
 - **A click window.** It's invisible and sits exactly over the pill to catch clicks, hover and scrolling.
 
 The island gets its data from KDE's own modules: MPRIS (music), `org.kde.notificationmanager` (notifications), `org.kde.plasma.private.volume` (volume and microphone), PowerDevil (battery and brightness), BluezQt (Bluetooth) and plasma-nm (network).
+
+## GNOME (Ubuntu's default desktop)
+
+The `gnome/` folder is a GNOME Shell extension version of the island, for **GNOME Shell 46 to 48** (Ubuntu 24.04 to 25.04). It looks and behaves like the KDE widget and sits just under GNOME's top bar.
+
+<p align="center">
+  <img src="screenshots/gnome/idle.png" alt="GNOME: idle" width="400">
+  <img src="screenshots/gnome/idle-prayer.png" alt="GNOME: idle with next prayer" width="400">
+</p>
+<p align="center">
+  <img src="screenshots/gnome/notification.png" alt="GNOME: notification" width="400">
+  <img src="screenshots/gnome/music.png" alt="GNOME: music" width="400">
+</p>
+<p align="center"><img src="screenshots/gnome/music-panel.png" alt="GNOME: music panel with synced lyrics" width="400"></p>
+<p align="center"><img src="screenshots/gnome/prefs.png" alt="GNOME: settings window" width="400"></p>
+
+### Install / update / remove
+
+```bash
+git clone https://github.com/eslam733/kde-dynamic-island.git
+cd kde-dynamic-island
+./gnome/install.sh
+```
+
+Then log out and back in: GNOME only loads new or updated extensions at login. `install.sh` turns the extension on.
+
+- **Settings:** open the **Extensions** app and click the gear next to Dynamic Island, or run `gnome-extensions prefs dynamic-island@eslam733.github.io`. They are the same settings as on KDE.
+- **Remove:** `gnome-extensions uninstall dynamic-island@eslam733.github.io`
+
+### What's the same
+
+Everything in [What it shows](#what-it-shows) works the same way, except download progress and the live sound level (see below): the clock and battery, the prayer countdown, notifications (click to open, right-click or swipe to dismiss, hover to keep), volume and brightness, music with album colours, sliding titles, the open panel with synced lyrics, progress and seeking, the timer, health reminders, prayer times, charger and battery alerts, Bluetooth, network and VPN messages, the microphone dot, scrolling for volume, middle-click and dragging.
+
+### What's different on GNOME
+
+- **It sits under the top bar**, because GNOME's own clock is in the middle of it. Like on KDE it floats over windows, so it covers the middle of a maximised window's title bar. Turn on "Hide when nothing is happening" if that's in the way.
+- **It hides** in the Activities overview, on the lock screen and while a full-screen app is in front.
+- **Notifications:** the island takes each notification at the moment GNOME would show its banner, so Do Not Disturb, per-app notification settings and low-priority notifications behave as usual, and every notification stays in GNOME's notification list. No GNOME setting is changed: turning the extension off brings GNOME's banners back.
+- **Volume and brightness:** GNOME's pop-up is replaced while the extension is on. Pop-ups without a level (such as "Airplane mode") stay GNOME's.
+- **The music bars** dance to a loop instead of following the real sound level.
+
+### Not available on GNOME
+
+- **Download and file-copy progress.** GNOME has no shared progress service like KDE's, so the island can't see downloads or copies.
+- **Live sound level** for the music bars.
+- **GNOME 45.** GNOME 46 rewrote its notification system, and the island hooks into the new one.
+- **The "Dynamic Island Settings" start-menu entry.** On GNOME the Extensions app opens the settings.
+
+### How the GNOME version works
+
+It's an ES-module GNOME Shell extension (`dynamic-island@eslam733.github.io`) drawn with St and Clutter. It gets its data from MPRIS (music), UPower (battery), GNOME Shell's own sound connection (volume and microphone), GnomeBluetooth, NetworkManager, and ipinfo.io and lrclib.net (location and lyrics, as on KDE). While it is on, it hooks into GNOME's notification banners and volume/brightness pop-up, and it undoes both when it's turned off.
+
+The prayer-time math is shared with the KDE version: `install.sh` builds the extension's `prayer.js` from `shared/contents/ui/prayer.js`.
+
+It was tested in a nested GNOME Shell 46 (Ubuntu session) on Ubuntu 24.04, but not yet on a real GNOME login.
 
 ## Thanks
 
