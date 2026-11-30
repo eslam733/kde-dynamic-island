@@ -76,6 +76,14 @@
       <label>Show synced lyrics from lrclib.net in the music panel</label>
       <default>true</default>
     </entry>
+    <entry name="calendarUrl" type="String">
+      <label>Private iCal link of the calendar to read meetings from (e.g. Google Calendar's secret address)</label>
+      <default></default>
+    </entry>
+    <entry name="meetingMinutes" type="Int">
+      <label>Minutes before a meeting to show a heads-up (0 = off)</label>
+      <default>10</default>
+    </entry>
     <entry name="openSettingsRequest" type="String">
       <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
       <default></default>

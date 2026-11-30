@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15 as QQC2
+import QtQuick.Layouts 1.15
 import org.kde.kirigami 2.5 as Kirigami
 import "prayer.js" as Prayer
 
@@ -18,6 +19,8 @@ Kirigami.FormLayout {
     property alias cfg_prayerHeadsUpMinutes: prayerHeadsUp.value
     property alias cfg_prayerChime: prayerChime.checked
     property alias cfg_lyricsEnabled: lyricsEnabled.checked
+    property alias cfg_calendarUrl: calendarUrl.text
+    property alias cfg_meetingMinutes: meetingMinutes.value
     // Filled in by Plasma from the saved settings; only shown here, never edited.
     property string cfg_locationCity
     property string cfg_locationCountry
@@ -44,6 +47,34 @@ Kirigami.FormLayout {
         id: lyricsEnabled
         Kirigami.FormData.label: i18n("Music:")
         text: i18n("Show synced lyrics (looks songs up on lrclib.net)")
+    }
+
+    Kirigami.Separator {
+        Kirigami.FormData.isSection: true
+        Kirigami.FormData.label: i18n("Meetings")
+    }
+    QQC2.TextField {
+        id: calendarUrl
+        Kirigami.FormData.label: i18n("Calendar link:")
+        Layout.fillWidth: true
+        Layout.minimumWidth: 320
+        placeholderText: i18n("Paste your calendar's secret iCal address")
+        // It's a private link: show dots unless you're editing it.
+        echoMode: activeFocus ? TextInput.Normal : TextInput.Password
+    }
+    QQC2.Label {
+        Layout.fillWidth: true
+        Layout.maximumWidth: 420
+        wrapMode: Text.WordWrap
+        font: Kirigami.Theme.smallFont
+        opacity: 0.8
+        text: i18n("Google Calendar: Settings → your calendar → Integrate calendar → copy \"Secret address in iCal format\". The link stays on this computer.")
+    }
+    MinutesBox {
+        id: meetingMinutes
+        Kirigami.FormData.label: i18n("Heads-up before meetings:")
+        enabled: calendarUrl.text.length > 0
+        to: 60
     }
 
     Kirigami.Separator {

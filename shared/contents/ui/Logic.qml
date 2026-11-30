@@ -6,6 +6,7 @@
  */
 import QtQuick 2.15
 import "prayer.js" as Prayer
+import "calendar.js" as Calendar
 
 Item {
     id: root
@@ -120,6 +121,9 @@ Item {
 
     function activateToast() {
         const toast = currentToast;
+        if (toast && toast.url) {
+            Qt.openUrlExternally(toast.url);
+        }
         if (toast && toast.notification) {
             src.invokeNotification(toast.notification);
             toast.notification = null;
@@ -735,6 +739,116 @@ Item {
                 accent: "#34c759",
                 duration: 10000,
             });
+        }
+    }
+
+    // ---------------------------------------------------------------- meetings (calendar link)
+    // The calendar is read from a private iCal link (e.g. Google Calendar's "Secret address in
+    // iCal format"), every 10 minutes; it's parsed once per download into the next day's meetings.
+    readonly property string calendarUrl: (cfg.calendarUrl || "").trim()
+    readonly property int meetingMinutes: cfg.meetingMinutes
+    property var upcomingMeetings: []      // [{ uid, title, start, end, link }] for the next 24 h
+    property var meetingAnnounced: ({})    // "<uid>|<start>|soon" / "|now" already shown
+    property string calendarError: ""
+
+    function fetchCalendar() {
+        if (!calendarUrl) {
+            upcomingMeetings = [];
+            return;
+        }
+        // Google shows the link as https; webcal:// links are the same thing.
+        const url = calendarUrl.replace(/^webcals?:\/\//i, "https://");
+        const xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE) {
+                return;
+            }
+            if (xhr.status !== 200 || xhr.responseText.indexOf("BEGIN:VCALENDAR") === -1) {
+                root.calendarError = xhr.status ? i18n("The calendar link returned an error (%1)", xhr.status)
+                                                : i18n("Couldn't reach the calendar link");
+                return; // keep the meetings we already know about
+            }
+            root.calendarError = "";
+            const now = Date.now();
+            try {
+                root.upcomingMeetings = Calendar.meetings(xhr.responseText, new Date(now - 5 * 60000),
+                                                          new Date(now + 24 * 3600000), root.calendarUrl);
+            } catch (e) {
+                root.calendarError = i18n("Couldn't read the calendar");
+            }
+            root.checkMeetings();
+        };
+        xhr.open("GET", url);
+        xhr.send();
+    }
+    onCalendarUrlChanged: fetchCalendar()
+
+    Timer {
+        interval: 10 * 60 * 1000
+        repeat: true
+        running: root.calendarUrl !== ""
+        triggeredOnStart: true
+        onTriggered: root.fetchCalendar()
+    }
+    Timer {
+        interval: 15000
+        repeat: true
+        running: root.upcomingMeetings.length > 0
+        onTriggered: root.checkMeetings()
+    }
+
+    // The first meeting starting within the heads-up window (for the idle island's countdown).
+    readonly property var nextMeeting: {
+        const t = now; // re-evaluate as the clock ticks
+        if (meetingMinutes <= 0) {
+            return null;
+        }
+        for (const m of upcomingMeetings) {
+            const left = m.start.getTime() - t;
+            if (left > 0 && left <= meetingMinutes * 60000) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    function checkMeetings() {
+        // Messages are dropped until the island is ready, so don't mark anything as shown before then.
+        if (!ready) {
+            return;
+        }
+        const nowMs = Date.now();
+        for (const m of upcomingMeetings) {
+            const left = m.start.getTime() - nowMs;
+            const key = m.uid + "|" + m.start.getTime();
+            const time = formatClock(m.start);
+            if (meetingMinutes > 0 && left > 60000 && left <= meetingMinutes * 60000 && !meetingAnnounced[key + "|soon"]) {
+                meetingAnnounced[key + "|soon"] = true;
+                const minutes = Math.ceil(left / 60000);
+                pushToast({
+                    emoji: "📅",
+                    caption: i18np("Meeting in %1 minute", "Meeting in %1 minutes", minutes),
+                    title: m.title,
+                    body: m.link ? i18n("%1 · Click to join", time) : time,
+                    accent: "#5ac8fa",
+                    duration: 60000,
+                    url: m.link,
+                });
+            } else if (left <= 0 && left > -3 * 60000 && !meetingAnnounced[key + "|now"]) {
+                meetingAnnounced[key + "|now"] = true;
+                if (cfg.prayerChime) {
+                    playSound("/usr/share/sounds/freedesktop/stereo/message.oga");
+                }
+                pushToast({
+                    emoji: "📅",
+                    caption: i18n("Starting now"),
+                    title: m.title,
+                    body: m.link ? i18n("Click to join") : time,
+                    accent: "#5ac8fa",
+                    duration: 60000,
+                    url: m.link,
+                });
+            }
         }
     }
 }

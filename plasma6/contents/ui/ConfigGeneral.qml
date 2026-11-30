@@ -16,6 +16,8 @@ KCM.SimpleKCM {
     property alias cfg_prayerHeadsUpMinutes: form.cfg_prayerHeadsUpMinutes
     property alias cfg_prayerChime: form.cfg_prayerChime
     property alias cfg_lyricsEnabled: form.cfg_lyricsEnabled
+    property alias cfg_calendarUrl: form.cfg_calendarUrl
+    property alias cfg_meetingMinutes: form.cfg_meetingMinutes
     property alias cfg_locationCity: form.cfg_locationCity
     property alias cfg_locationCountry: form.cfg_locationCountry
     property alias cfg_locationUpdated: form.cfg_locationUpdated

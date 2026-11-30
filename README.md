@@ -31,6 +31,7 @@ An iPhone-style Dynamic Island for KDE Plasma 5 and Plasma 6 (X11 and Wayland). 
 | A Bluetooth device connects or disconnects | A short message (with its battery level if it reports one) |
 | The network or a VPN connects or drops | A short message |
 | It's time to drink water, stand up, rest your eyes or check your posture | A health reminder |
+| A meeting is coming up (Google Calendar or any calendar with an iCal link) | 📅 A heads-up 10 minutes before and "Starting now" when it begins. Click either to join the Google Meet, Zoom or Teams call. The idle island counts down ("Standup in 4m") |
 | A prayer is coming up or its time has come | 🕌 A heads-up 10 minutes before, then "It's time for Asr" with a soft chime |
 
 You can also:
@@ -39,6 +40,13 @@ You can also:
 - **Middle-click** it to play or pause.
 - **Swipe sideways** on a notification (touchpad or sideways scroll) to slide it away.
 - **Drag down** on the small island to open it; **drag up** to close it or dismiss a notification.
+
+### Meetings
+
+1. In Google Calendar on the web, open **Settings**, choose your calendar on the left, scroll to **Integrate calendar**, and copy **Secret address in iCal format**.
+2. Open **Dynamic Island Settings** and paste it into **Calendar link** under **Meetings**.
+
+The island downloads the calendar every 10 minutes. It handles recurring meetings, time zones, cancelled meetings and meetings you've declined. The link stays on your computer, but anyone who has it can read your calendar, so don't share it. Other calendars that offer an iCal (.ics) link work too.
 
 ### Synced lyrics
 
@@ -87,6 +95,7 @@ Open the start menu and search for **Dynamic Island Settings** (it's in the Sett
 - Hide KDE's own notification pop-ups
 - Hide the island when nothing is happening
 - Distance from the top of the screen
+- Meetings: your calendar link and how many minutes before a meeting the heads-up appears
 - Synced lyrics on or off
 - Turn the health reminders on or off and set each interval (0 = off)
 - Prayer times on or off, how long before a prayer the countdown appears, heads-up minutes, chime (and the detected location and calculation method)

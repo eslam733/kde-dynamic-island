@@ -45,7 +45,22 @@ Item {
         ? Math.max(0, Math.ceil((island.nextPrayer.time.getTime() - island.now) / 60000)) : -1
     readonly property bool showPrayerInIdle: island.prayerOn && prayerMinutesLeft >= 0
         && prayerMinutesLeft <= island.prayerIdleMinutes
-    readonly property int idleWidth: showPrayerInIdle ? 250 : 150
+    // A meeting coming up soon takes the idle countdown slot before the next prayer.
+    readonly property var idleMeeting: island.nextMeeting
+    readonly property bool showUpcoming: !!idleMeeting || showPrayerInIdle
+    readonly property string upcomingEmoji: idleMeeting ? "📅" : "🕌"
+    readonly property color upcomingColor: idleMeeting ? "#7fd3ff" : "#8ee6a3"
+    // Shown as "<name> <when>": the name may be shortened, the "in 4m" part never is.
+    readonly property string upcomingName: idleMeeting ? idleMeeting.title : (showPrayerInIdle ? island.nextPrayer.name : "")
+    readonly property string upcomingWhen: {
+        const target = idleMeeting ? idleMeeting.start : (showPrayerInIdle ? island.nextPrayer.time : null);
+        if (!target) {
+            return "";
+        }
+        const m = Math.max(0, Math.ceil((target.getTime() - island.now) / 60000));
+        return m >= 60 ? i18n("in %1h %2m", Math.floor(m / 60), m % 60) : i18n("in %1m", m);
+    }
+    readonly property int idleWidth: showUpcoming ? 270 : 150
     readonly property string prayerIdleText: {
         if (!showPrayerInIdle) {
             return "";
@@ -235,54 +250,62 @@ Item {
             height: 30
             anchors.horizontalCenterOffset: win.showMicDot ? -9 : 0
 
-            PC3.Label {
-                anchors.left: parent.left
+            // Clock | upcoming meeting or prayer (shortened if long) | battery
+            RowLayout {
+                anchors.fill: parent
                 anchors.leftMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatTime(new Date(win.island.now), Qt.locale().timeFormat(Locale.ShortFormat))
-                color: win.textColor
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-            }
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.horizontalCenterOffset: -6
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
-                visible: win.showPrayerInIdle
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "🕌"
-                    font.family: "Noto Color Emoji"
-                    font.pixelSize: 11
-                }
-                PC3.Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: win.prayerIdleText
-                    color: "#8ee6a3"
-                    font.pixelSize: 11
-                    font.weight: Font.Medium
-                }
-            }
-            Row {
-                anchors.right: parent.right
                 anchors.rightMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 5
-                visible: win.island.batteryPercent >= 0
+                spacing: 10
 
                 PC3.Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: win.island.batteryPercent + "%"
-                    color: win.island.pluggedIn ? win.green : win.subtleColor
-                    font.pixelSize: 11
-                    font.weight: Font.Medium
+                    text: Qt.formatTime(new Date(win.island.now), Qt.locale().timeFormat(Locale.ShortFormat))
+                    color: win.textColor
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
                 }
-                MiniBattery {
-                    anchors.verticalCenter: parent.verticalCenter
-                    percent: win.island.batteryPercent
-                    charging: !!win.island.pluggedIn
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    visible: win.showUpcoming
+
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: win.upcomingEmoji
+                        font.family: "Noto Color Emoji"
+                        font.pixelSize: 11
+                    }
+                    PC3.Label {
+                        Layout.maximumWidth: implicitWidth
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: win.upcomingName
+                        color: win.upcomingColor
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                    }
+                    PC3.Label {
+                        text: win.upcomingWhen
+                        color: win.upcomingColor
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+                Item { Layout.fillWidth: true; visible: !win.showUpcoming }
+                RowLayout {
+                    spacing: 5
+                    visible: win.island.batteryPercent >= 0
+
+                    PC3.Label {
+                        text: win.island.batteryPercent + "%"
+                        color: win.island.pluggedIn ? win.green : win.subtleColor
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                    }
+                    MiniBattery {
+                        percent: win.island.batteryPercent
+                        charging: !!win.island.pluggedIn
+                    }
                 }
             }
         }
