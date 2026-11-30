@@ -8,6 +8,8 @@ qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
 desktops().forEach(function (d) { d.widgets().forEach(function (w) { if (w.type == '$ID') w.remove(); }); });
 " >/dev/null
 kpackagetool5 -t Plasma/Applet -r "$ID"
+rm -f "$HOME/.local/bin/dynamic-island-settings" "$HOME/.local/share/applications/dynamic-island-settings.desktop"
+kbuildsycoca5 >/dev/null 2>&1 || true
 kwriteconfig5 --file plasmarc --group OSD --key Enabled --delete
 # Turn off the Do Not Disturb the island switched on (only if it is the island's "until 2100").
 if kreadconfig5 --file plasmanotifyrc --group DoNotDisturb --key Until | grep -q '^2100'; then

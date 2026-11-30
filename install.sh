@@ -37,4 +37,19 @@ var found = false;
 desktops().forEach(function (d) { d.widgets().forEach(function (w) { if (w.type == '$ID') found = true; }); });
 if (!found) { desktops()[0].addWidget('$ID', 0, 0, 16, 16); }
 " >/dev/null
+# Start-menu entry that opens the island's settings.
+mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
+install -m 755 "$(dirname "$PKG")/dynamic-island-settings" "$HOME/.local/bin/dynamic-island-settings"
+cat > "$HOME/.local/share/applications/dynamic-island-settings.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Dynamic Island Settings
+Comment=Health reminders and other options for the Dynamic Island
+Icon=configure
+Exec=$HOME/.local/bin/dynamic-island-settings
+Categories=Settings;DesktopSettings;
+Keywords=island;reminder;water;stand;eyes;posture;
+DESKTOP
+kbuildsycoca5 >/dev/null 2>&1 || true
+
 echo "Dynamic Island installed."

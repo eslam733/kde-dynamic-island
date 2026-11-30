@@ -36,5 +36,9 @@
       <label>Minutes between posture reminders (0 = off)</label>
       <default>0</default>
     </entry>
+    <entry name="openSettingsRequest" type="String">
+      <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
+      <default></default>
+    </entry>
   </group>
 </kcfg>

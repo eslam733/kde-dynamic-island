@@ -54,13 +54,13 @@ Reminders pause while you're away (5 minutes without keyboard or mouse input, or
 ```bash
 git clone https://github.com/eslam733/kde-dynamic-island.git
 cd kde-dynamic-island
-./install.sh     # installs or updates the widget, adds it to the desktop and restarts the Plasma shell
+./install.sh     # installs or updates the widget, adds it to the desktop and the start menu, restarts the Plasma shell
 ./uninstall.sh   # removes it and gives KDE its own pop-ups back
 ```
 
 ## Settings
 
-Right-click the desktop → **Enter Edit Mode** → hover the Dynamic Island widget → **Configure**.
+Open the start menu and search for **Dynamic Island Settings** (it's in the Settings category).
 
 - Hide KDE's own notification pop-ups
 - Hide the island when nothing is happening
@@ -70,7 +70,7 @@ Right-click the desktop → **Enter Edit Mode** → hover the Dynamic Island wid
 ## What it changes in KDE
 
 - **KDE's own volume and brightness pop-up is turned off** (`plasmarc` → `[OSD] Enabled=false`) so you don't see both. `uninstall.sh` turns it back on.
-- **Do Not Disturb is switched on "until 2100".** Plasma has no setting that hides only its notification pop-ups, so this is how they're hidden while the island shows each notification. Notifications still go to the bell's history. Untick "Hide KDE's own popups" in the island's settings to get KDE's pop-ups back.
+- **Do Not Disturb is switched on "until 2100".** Plasma has no setting that hides only its notification pop-ups, so this is how they're hidden while the island shows each notification. Notifications still go to the bell's history. Untick "Hide KDE's own popups" in Dynamic Island Settings to get KDE's pop-ups back.
 
 ## How it works
 

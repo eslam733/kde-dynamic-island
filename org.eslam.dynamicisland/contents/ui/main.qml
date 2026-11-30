@@ -304,6 +304,8 @@ Item {
     Connections {
         target: Plasmoid.configuration
         function onHideKdePopupsChanged() { root.applyKdePopupSetting(); }
+        // The start-menu launcher writes this key; opening the dialog is all it means.
+        function onOpenSettingsRequestChanged() { Plasmoid.action("configure").trigger(); }
     }
 
     // ---------------------------------------------------------------- volume
