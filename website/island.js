@@ -7,6 +7,15 @@
 
   const clock = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
+  // Small one-colour icons for the quick toggles.
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const icon = {
+    wifi: svg("M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5.6 13.6l1.6 1.6a6.8 6.8 0 0 1 9.6 0l1.6-1.6a9 9 0 0 0-12.8 0zM2.4 10.4 4 12a11.3 11.3 0 0 1 16 0l1.6-1.6a13.6 13.6 0 0 0-19.2 0z"),
+    bt: svg("M11 2v7.6L6.7 5.3 5.3 6.7 10.6 12l-5.3 5.3 1.4 1.4 4.3-4.3V22h1l5.7-5.7-4.3-4.3 4.3-4.3L12 2h-1zm2 4.8 1.9 1.9L13 10.6V6.8zm0 6.6 1.9 1.9L13 17.2v-3.8z"),
+    mic: svg("M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"),
+    bell: svg("M12 22a2.2 2.2 0 0 0 2.2-2.2H9.8A2.2 2.2 0 0 0 12 22zm6.5-6V11a6.5 6.5 0 0 0-5.2-6.4V3.5a1.3 1.3 0 1 0-2.6 0v1.1A6.5 6.5 0 0 0 5.5 11v5L3.5 18v1h17v-1l-2-2z"),
+  };
+
   // Each face: its size, corner radius and content. `start` runs when it appears.
   const faces = {
     idle: {
@@ -96,6 +105,39 @@
         <div class="toast-text"><span class="cap" style="color:#64d2ff">Hydrate</span>
         <span class="title">Time for a glass of water</span><span class="body">Staying hydrated keeps you focused</span></div></div>`,
     },
+    meeting: {
+      size: [400, 78, 28],
+      html: () => `<div class="row f-toast"><div class="badge round">📅</div>
+        <div class="toast-text"><span class="cap" style="color:#5ac8fa">Meeting in 10 minutes</span>
+        <span class="title">Sprint planning</span><span class="body">3:00 PM · Click to join</span></div></div>`,
+    },
+    focus: {
+      size: [210, 32, 16],
+      html: () => `<div class="row f-focus"><span class="ring js-ring" style="--p:100"></span>
+        <span class="label">Focus</span><span class="js-time">25:00</span></div>`,
+      start(face) {
+        let s = 1500;
+        const ring = face.querySelector(".js-ring");
+        const time = face.querySelector(".js-time");
+        return setInterval(() => {
+          s = Math.max(0, s - 7);
+          time.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+          ring.style.setProperty("--p", (s / 1500) * 100);
+        }, 120);
+      },
+    },
+    panel: {
+      size: [440, 180, 32],
+      html: () => `<div class="f-panel">
+        <div class="panel-top"><span class="big js-clock">${clock()}</span>
+          <span class="dates">Monday, 30 November<br>20 Jumada al-Akhirah 1448</span>
+          <span class="weather">☁️ 18°</span></div>
+        <div class="toggles"><span class="on">${icon.wifi}</span><span class="on">${icon.bt}</span>
+          <span>${icon.mic}</span><span>${icon.bell}</span></div>
+        <div class="exp-bottom"><span class="battery">78% <i></i></span>
+          <span class="chips"><span class="focus-chip">Focus</span><span>5 min</span><span>15 min</span><span>25 min</span></span></div>
+      </div>`,
+    },
     timer: {
       size: [196, 32, 16],
       html: () => `<div class="row f-timer"><span class="ring js-ring" style="--p:100"></span><span class="js-time">5:00</span></div>`,
@@ -153,8 +195,9 @@
   }, 10000);
 
   // The tour: something happens, then the island settles back to idle.
-  const tour = ["idle", "toast", "idle", "music", "expanded", "music", "prayer", "idle", "job", "osd", "idle", "reminder", "idle"];
-  const hold = { idle: 2400, expanded: 6200, job: 3000, osd: 2200 };
+  const tour = ["idle", "toast", "idle", "music", "expanded", "music", "meeting", "idle", "focus", "panel",
+                "idle", "prayer", "idle", "job", "osd", "idle", "reminder", "idle"];
+  const hold = { idle: 2400, expanded: 6200, job: 3000, osd: 2200, focus: 3200, panel: 4200 };
   let step = 0;
   let tourTimer = null;
   function next() {

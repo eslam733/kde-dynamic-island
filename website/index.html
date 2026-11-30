@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <header class="top">
@@ -49,6 +49,9 @@
         <button data-show="toast">Notification</button>
         <button data-show="music">Music</button>
         <button data-show="expanded">Music panel</button>
+        <button data-show="meeting">Meeting</button>
+        <button data-show="panel">Quick toggles</button>
+        <button data-show="focus">Focus</button>
         <button data-show="prayer">Prayer</button>
         <button data-show="job">Download</button>
         <button data-show="osd">Volume</button>
@@ -79,14 +82,33 @@
 
     <section class="proof" aria-labelledby="proof-title">
       <h2 id="proof-title">Real screenshots, not mock-ups</h2>
-      <p class="lede">Taken on KDE Plasma 5 on Ubuntu 24.04.</p>
+      <p class="lede">Taken on KDE Plasma 5 on Ubuntu 24.04 while testing each feature.</p>
+      <h3 class="shots-title">Small pills</h3>
       <div class="shots">
-        <figure><img src="screenshots/idle-prayer.png" alt="Idle island showing 2:51 PM, Maghrib at 4:55 PM and 78% battery" loading="lazy"><figcaption>Idle, with the next prayer</figcaption></figure>
-        <figure><img src="screenshots/notification.png" alt="A notification inside the island" loading="lazy"><figcaption>A notification</figcaption></figure>
-        <figure><img src="screenshots/prayer.png" alt="Prayer heads-up: Maghrib in 124 minutes, at 4:55 PM" loading="lazy"><figcaption>Prayer heads-up</figcaption></figure>
-        <figure><img src="screenshots/reminder.png" alt="Health reminder: stand up and stretch" loading="lazy"><figcaption>Health reminder</figcaption></figure>
-        <figure><img src="screenshots/timer.png" alt="Timer running with an orange countdown ring at 0:58" loading="lazy"><figcaption>Timer</figcaption></figure>
+        <figure><img src="screenshots/idle-prayer.png" alt="Idle island: 2:51 PM, Maghrib at 4:55 PM, 78% battery" loading="lazy"><figcaption>Idle, with the next prayer</figcaption></figure>
+        <figure><img src="screenshots/focus.png" alt="Focus timer pill: Focus, 24:57 left" loading="lazy"><figcaption>Focus timer</figcaption></figure>
+        <figure><img src="screenshots/timer.png" alt="Timer with an orange ring at 0:58" loading="lazy"><figcaption>Timer</figcaption></figure>
+        <figure><img src="screenshots/download.png" alt="Download pill: Copying holiday-photos.zip, 55%" loading="lazy"><figcaption>Download or file copy</figcaption></figure>
+        <figure><img src="screenshots/recording.png" alt="Red REC pill while the screen is recorded" loading="lazy"><figcaption>Screen recording</figcaption></figure>
+        <figure><img src="screenshots/keyboard-layout.png" alt="Keyboard layout chip: Arabic" loading="lazy"><figcaption>Keyboard layout</figcaption></figure>
+        <figure><img src="screenshots/caps-lock.png" alt="Caps Lock on chip" loading="lazy"><figcaption>Caps Lock</figcaption></figure>
+        <figure><img src="screenshots/copied.png" alt="Copied chip with the start of the copied text" loading="lazy"><figcaption>Copied</figcaption></figure>
         <figure><img src="screenshots/volume.png" alt="Volume level bar at 100" loading="lazy"><figcaption>Volume</figcaption></figure>
+      </div>
+      <h3 class="shots-title">Messages</h3>
+      <div class="shots">
+        <figure><img src="screenshots/notification.png" alt="A notification inside the island" loading="lazy"><figcaption>Notification</figcaption></figure>
+        <figure><img src="screenshots/call-buttons.png" alt="Incoming call with Mute and Reply buttons" loading="lazy"><figcaption>Notification buttons</figcaption></figure>
+        <figure><img src="screenshots/screenshot-preview.png" alt="Screenshot saved, with a thumbnail and an Annotate button" loading="lazy"><figcaption>Screenshot preview</figcaption></figure>
+        <figure><img src="screenshots/meeting.png" alt="Meeting in 3 minutes, click to join" loading="lazy"><figcaption>Meeting heads-up</figcaption></figure>
+        <figure><img src="screenshots/meeting-now.png" alt="Team standup starting now, click to join" loading="lazy"><figcaption>Meeting starting</figcaption></figure>
+        <figure><img src="screenshots/prayer.png" alt="Prayer heads-up: Maghrib in 124 minutes" loading="lazy"><figcaption>Prayer heads-up</figcaption></figure>
+        <figure><img src="screenshots/reminder.png" alt="Health reminder: stand up and stretch" loading="lazy"><figcaption>Health reminder</figcaption></figure>
+      </div>
+      <h3 class="shots-title">The open island</h3>
+      <div class="shots shots-wide">
+        <figure><img src="screenshots/quick-toggles.png" alt="Open island: clock, date, Hijri date, weather, quick toggles, focus and timer buttons" loading="lazy"><figcaption>Open island with quick toggles</figcaption></figure>
+        <figure><img src="screenshots/arabic.png" alt="The open island in Arabic, laid out right to left" loading="lazy"><figcaption>Arabic interface</figcaption></figure>
       </div>
     </section>
 
@@ -127,6 +149,6 @@
     <p>Free and open source under the GPL. Made by <a href="https://github.com/eslam733">Eslam Mohamed</a>.</p>
   </footer>
 
-  <script src="island.js"></script>
+  <script src="island.js?v=2"></script>
 </body>
 </html>
