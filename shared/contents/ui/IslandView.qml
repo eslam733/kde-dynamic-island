@@ -53,8 +53,8 @@ Item {
     readonly property bool ramadanMeal: island.isRamadan && !!island.nextPrayer
         && (island.nextPrayer.key === "maghrib" || island.nextPrayer.key === "fajr")
     readonly property string prayerLabel: !island.nextPrayer ? ""
-        : ramadanMeal ? (island.nextPrayer.key === "maghrib" ? i18n("Iftar") : i18n("Suhoor ends"))
-        : island.nextPrayer.name
+        : ramadanMeal ? (island.nextPrayer.key === "maghrib" ? island.tr("Iftar") : island.tr("Suhoor ends"))
+        : island.tr(island.nextPrayer.name)
     readonly property bool showPrayerInIdle: island.prayerOn && prayerMinutesLeft >= 0
         && prayerMinutesLeft <= (ramadanMeal ? Math.max(60, island.prayerIdleMinutes) : island.prayerIdleMinutes)
     // A meeting coming up soon takes the idle countdown slot before the next prayer.
@@ -70,7 +70,7 @@ Item {
             return "";
         }
         const m = Math.max(0, Math.ceil((target.getTime() - island.now) / 60000));
-        return m >= 60 ? i18n("in %1h %2m", Math.floor(m / 60), m % 60) : i18n("in %1m", m);
+        return m >= 60 ? island.tr("in %1h %2m", Math.floor(m / 60), m % 60) : island.tr("in %1m", m);
     }
     readonly property int idleWidth: showUpcoming ? 270 : 150
     readonly property string prayerIdleText: {
@@ -78,8 +78,8 @@ Item {
             return "";
         }
         const m = prayerMinutesLeft;
-        const left = m >= 60 ? i18n("%1h %2m", Math.floor(m / 60), m % 60) : i18n("%1m", m);
-        return i18n("%1 in %2", island.nextPrayer.name, left);
+        const left = m >= 60 ? island.tr("%1h %2m", Math.floor(m / 60), m % 60) : island.tr("%1m", m);
+        return island.tr("%1 in %2", island.tr(island.nextPrayer.name), left);
     }
 
     // The music panel grows a line when the song has synced lyrics.
@@ -235,6 +235,9 @@ Item {
 
     Rectangle {
         id: pill
+
+        LayoutMirroring.enabled: win.island.isArabic
+        LayoutMirroring.childrenInherit: true
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: 0
@@ -438,7 +441,7 @@ Item {
                 anchors.left: focusRing.right
                 anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                text: win.island.focusPhase === "work" ? i18n("Focus") : i18n("Break")
+                text: win.island.focusPhase === "work" ? win.island.tr("Focus") : win.island.tr("Break")
                 color: parent.tint
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
@@ -523,7 +526,7 @@ Item {
                 anchors.left: recDot.right
                 anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                text: i18n("REC")
+                text: win.island.tr("REC")
                 color: "#ff453a"
                 font.pixelSize: 12
                 font.weight: Font.Bold
@@ -963,7 +966,10 @@ Item {
                     }
                     PC3.Label {
                         Layout.fillWidth: true
-                        text: Qt.formatDate(new Date(win.island.now), "dddd, d MMMM") + "\n" + win.island.hijriText
+                        text: (win.island.isArabic
+                            ? new Date(win.island.now).toLocaleDateString(Qt.locale("ar_EG"), "dddd، d MMMM")
+                            : Qt.formatDate(new Date(win.island.now), "dddd, d MMMM"))
+                            + "\n" + win.island.hijriText
                             + (win.island.isRamadan ? "  🌙" : "")
                         color: win.subtleColor
                         font.pixelSize: 12
@@ -1010,7 +1016,7 @@ Item {
                         }
                         Chip {
                             visible: !!modelData.link
-                            text: modelData.start.getTime() <= win.island.now ? i18n("Join now") : i18n("Join")
+                            text: modelData.start.getTime() <= win.island.now ? win.island.tr("Join now") : win.island.tr("Join")
                             textColor: "#7fd3ff"
                             onClicked: win.island.joinMeeting(modelData)
                         }
@@ -1057,7 +1063,7 @@ Item {
                     PC3.Label {
                         visible: !!win.island.phone
                         text: win.island.phone ? (win.island.phone.charge >= 0
-                            ? i18n("%1 %2%", win.island.phone.name, win.island.phone.charge) : win.island.phone.name) : ""
+                            ? win.island.tr("%1 %2%", win.island.phone.name, win.island.phone.charge) : win.island.phone.name) : ""
                         color: win.island.phone && win.island.phone.charging ? win.green : win.subtleColor
                         font.pixelSize: 12
                         elide: Text.ElideRight
@@ -1065,7 +1071,7 @@ Item {
                     }
                     Chip {
                         visible: !!win.island.phone
-                        text: i18n("Ring")
+                        text: win.island.tr("Ring")
                         onClicked: win.island.ringPhone()
                     }
                 }
@@ -1088,20 +1094,20 @@ Item {
                     Item { Layout.fillWidth: true }
 
                     Chip {
-                        text: win.island.focusPhase ? i18n("Stop focus") : i18n("Focus")
+                        text: win.island.focusPhase ? win.island.tr("Stop focus") : win.island.tr("Focus")
                         textColor: win.island.focusPhase ? "#ff453a" : "#ff9f8a"
                         onClicked: win.island.focusPhase ? win.island.stopFocus() : win.island.startFocus()
                     }
                     Repeater {
                         model: win.island.timerRunning ? [] : [5, 15, 25]
                         Chip {
-                            text: i18n("%1 min", modelData)
+                            text: win.island.tr("%1 min", modelData)
                             onClicked: win.island.startTimer(modelData)
                         }
                     }
                     Chip {
                         visible: win.island.timerRunning
-                        text: i18n("Cancel timer · %1", win.island.formatSeconds(win.island.timerRemaining))
+                        text: win.island.tr("Cancel timer · %1", win.island.formatSeconds(win.island.timerRemaining))
                         textColor: win.orange
                         onClicked: win.island.cancelTimer()
                     }

@@ -8,6 +8,7 @@ import QtQuick 2.15
 import "prayer.js" as Prayer
 import "calendar.js" as Calendar
 import "hijri.js" as Hijri
+import "lang.js" as Lang
 
 Item {
     id: root
@@ -15,6 +16,14 @@ Item {
     property var src
     property var cfg
     property rect screenGeometry
+
+    readonly property string language: cfg.language === "ar" || (cfg.language !== "en"
+        && Qt.locale().name.indexOf("ar") === 0) ? "ar" : "en"
+    readonly property bool isArabic: language === "ar"
+    function tr(text) { return Lang.tr(language, text, Array.prototype.slice.call(arguments, 1)); }
+    function trp(singular, plural, n) {
+        return Lang.trp(language, singular, plural, n, Array.prototype.slice.call(arguments, 3));
+    }
 
     // ---------------------------------------------------------------- settings
     readonly property bool hideWhenIdle: cfg.hideWhenIdle
@@ -177,8 +186,8 @@ Item {
             if (!isImage && !line) {
                 return;
             }
-            root.showChip("edit-paste", isImage ? i18n("Image copied")
-                          : i18n("Copied: %1", line.length > 40 ? line.slice(0, 40) + "…" : line));
+            root.showChip("edit-paste", isImage ? tr("Image copied")
+                          : tr("Copied: %1", line.length > 40 ? line.slice(0, 40) + "…" : line));
         }
     }
 
@@ -189,13 +198,13 @@ Item {
             const file = (toast.urls || [])[0] || "";
             if (/spectacle/i.test(toast.desktopEntry || "") && /\.(png|jpe?g|webp)$/i.test(file)) {
                 toast.thumbnail = file;
-                toast.caption = i18n("Screenshot");
+                toast.caption = tr("Screenshot");
             }
             // Phone calls and texts from KDE Connect.
             if (/kdeconnect/i.test(toast.desktopEntry || "")) {
                 const isCall = (toast.actions || []).some(function (a) { return /mute/i.test(a.label); })
                     || /call/i.test((toast.title || "") + " " + (toast.body || ""));
-                toast.caption = isCall ? i18n("Incoming call") : i18n("Phone");
+                toast.caption = isCall ? tr("Incoming call") : tr("Phone");
                 if (isCall) {
                     toast.emoji = "📞";
                     toast.accent = "#30d158";
@@ -383,7 +392,7 @@ Item {
         function onJobFinished(title, icon, failed) {
             root.pushToast({
                 icon: icon,
-                caption: failed ? i18n("Failed") : i18n("Done"),
+                caption: failed ? tr("Failed") : tr("Done"),
                 title: title,
                 body: "",
                 accent: failed ? "#ff453a" : "#30d158",
@@ -422,8 +431,8 @@ Item {
             lowBatteryWarned = 101;
             pushToast({
                 icon: pluggedIn ? "battery-charging" : "battery-full",
-                caption: pluggedIn ? i18n("Charging") : i18n("On battery"),
-                title: i18n("%1%", batteryPercent),
+                caption: pluggedIn ? tr("Charging") : tr("On battery"),
+                title: tr("%1%", batteryPercent),
                 body: "",
                 accent: pluggedIn ? "#30d158" : "",
             });
@@ -446,9 +455,9 @@ Item {
             fullAnnounced = true;
             pushToast({
                 icon: "battery-full-charging",
-                caption: i18n("Fully charged"),
-                title: i18n("%1%", batteryPercent),
-                body: i18n("You can unplug your charger"),
+                caption: tr("Fully charged"),
+                title: tr("%1%", batteryPercent),
+                body: tr("You can unplug your charger"),
                 accent: "#30d158",
             });
         }
@@ -463,9 +472,9 @@ Item {
                 lowBatteryWarned = level;
                 pushToast({
                     icon: "battery-caution",
-                    caption: i18n("Low battery"),
-                    title: i18n("%1% left", batteryPercent),
-                    body: i18n("Plug in your charger"),
+                    caption: tr("Low battery"),
+                    title: tr("%1% left", batteryPercent),
+                    body: tr("Plug in your charger"),
                     accent: "#ff453a",
                 });
                 return;
@@ -479,9 +488,9 @@ Item {
         function onBluetoothChanged(name, icon, connected, batteryPercent) {
             root.pushToast({
                 icon: icon || "preferences-system-bluetooth",
-                caption: connected ? i18n("Connected") : i18n("Disconnected"),
+                caption: connected ? tr("Connected") : tr("Disconnected"),
                 title: name,
-                body: connected && batteryPercent >= 0 ? i18n("%1% battery", batteryPercent) : "",
+                body: connected && batteryPercent >= 0 ? tr("%1% battery", batteryPercent) : "",
                 accent: connected ? "#0a84ff" : "",
             });
         }
@@ -525,12 +534,12 @@ Item {
             }
             for (const name of now) {
                 if (before.indexOf(name) === -1) {
-                    root.pushToast({ icon: "network-vpn", caption: i18n("VPN connected"), title: name, body: "", accent: "#0a84ff" });
+                    root.pushToast({ icon: "network-vpn", caption: tr("VPN connected"), title: name, body: "", accent: "#0a84ff" });
                 }
             }
             for (const name of before) {
                 if (now.indexOf(name) === -1) {
-                    root.pushToast({ icon: "network-vpn", caption: i18n("VPN disconnected"), title: name, body: "", accent: "#ff9f0a" });
+                    root.pushToast({ icon: "network-vpn", caption: tr("VPN disconnected"), title: name, body: "", accent: "#ff9f0a" });
                 }
             }
         });
@@ -550,8 +559,8 @@ Item {
         const online = state !== "offline";
         pushToast({
             icon: online ? "network-wireless-connected-100" : "network-wireless-disconnected",
-            caption: online ? i18n("Connected") : i18n("Offline"),
-            title: online ? state.slice("online:".length) : i18n("No network connection"),
+            caption: online ? tr("Connected") : tr("Offline"),
+            title: online ? state.slice("online:".length) : tr("No network connection"),
             body: "",
             accent: online ? "#30d158" : "#ff9f0a",
         });
@@ -575,9 +584,9 @@ Item {
             playSound("/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga");
             pushToast({
                 icon: "chronometer",
-                caption: i18n("Timer"),
-                title: i18n("Time's up"),
-                body: i18np("%1 minute timer finished", "%1 minute timer finished", Math.round(timerTotal / 60)),
+                caption: tr("Timer"),
+                title: tr("Time's up"),
+                body: trp("%1 minute timer finished", "%1 minute timer finished", Math.round(timerTotal / 60)),
                 accent: "#ff9f0a",
             });
         }
@@ -611,27 +620,27 @@ Item {
     readonly property var reminders: [
         {
             key: "water", minutes: cfg.waterMinutes, emoji: "💧",
-            caption: i18n("Hydrate"), accent: "#64d2ff",
-            titles: [i18n("Time for a glass of water"), i18n("Take a few sips of water"), i18n("Refill your water glass")],
-            body: i18n("Staying hydrated keeps you focused"),
+            caption: tr("Hydrate"), accent: "#64d2ff",
+            titles: [tr("Time for a glass of water"), tr("Take a few sips of water"), tr("Refill your water glass")],
+            body: tr("Staying hydrated keeps you focused"),
         },
         {
             key: "stand", minutes: cfg.standMinutes, emoji: "🧍",
-            caption: i18n("Move"), accent: "#30d158",
-            titles: [i18n("Stand up and stretch"), i18n("Take a short walk"), i18n("Get up and move for 2 minutes")],
-            body: i18n("Your back will thank you"),
+            caption: tr("Move"), accent: "#30d158",
+            titles: [tr("Stand up and stretch"), tr("Take a short walk"), tr("Get up and move for 2 minutes")],
+            body: tr("Your back will thank you"),
         },
         {
             key: "eyes", minutes: cfg.eyesMinutes, emoji: "👀",
-            caption: i18n("Rest your eyes"), accent: "#bf5af2",
-            titles: [i18n("Look at something far away for 20 seconds")],
-            body: i18n("Blink a few times and relax your focus"),
+            caption: tr("Rest your eyes"), accent: "#bf5af2",
+            titles: [tr("Look at something far away for 20 seconds")],
+            body: tr("Blink a few times and relax your focus"),
         },
         {
             key: "posture", minutes: cfg.postureMinutes, emoji: "🪑",
-            caption: i18n("Posture"), accent: "#ff9f0a",
-            titles: [i18n("Check your posture")],
-            body: i18n("Back straight, shoulders relaxed, screen at eye level"),
+            caption: tr("Posture"), accent: "#ff9f0a",
+            titles: [tr("Check your posture")],
+            body: tr("Back straight, shoulders relaxed, screen at eye level"),
         },
     ]
     // When each reminder is next due (ms since epoch), and since when you've been away.
@@ -800,9 +809,9 @@ Item {
                 const iftar = isRamadan && previous.key === "maghrib";
                 pushToast({
                     emoji: iftar ? "🌙" : "🕌",
-                    caption: iftar ? i18n("Iftar") : i18n("Prayer time"),
-                    title: i18n("It's time for %1", previous.name),
-                    body: place ? i18n("%1 · %2", formatClock(previous.time), place) : formatClock(previous.time),
+                    caption: iftar ? tr("Iftar") : tr("Prayer time"),
+                    title: tr("It's time for %1", tr(previous.name)),
+                    body: place ? tr("%1 · %2", formatClock(previous.time), place) : formatClock(previous.time),
                     accent: "#34c759",
                     duration: 60000,
                 });
@@ -818,9 +827,9 @@ Item {
             const minutes = Math.ceil(left / 60000);
             pushToast({
                 emoji: "🕌",
-                caption: i18n("Prayer"),
-                title: i18np("%2 in %1 minute", "%2 in %1 minutes", minutes, nextPrayer.name),
-                body: i18n("At %1", formatClock(nextPrayer.time)),
+                caption: tr("Prayer"),
+                title: trp("%2 in %1 minute", "%2 in %1 minutes", minutes, tr(nextPrayer.name)),
+                body: tr("At %1", formatClock(nextPrayer.time)),
                 accent: "#34c759",
                 duration: 10000,
             });
@@ -849,8 +858,8 @@ Item {
                 return;
             }
             if (xhr.status !== 200 || xhr.responseText.indexOf("BEGIN:VCALENDAR") === -1) {
-                root.calendarError = xhr.status ? i18n("The calendar link returned an error (%1)", xhr.status)
-                                                : i18n("Couldn't reach the calendar link");
+                root.calendarError = xhr.status ? tr("The calendar link returned an error (%1)", xhr.status)
+                                                : tr("Couldn't reach the calendar link");
                 return; // keep the meetings we already know about
             }
             root.calendarError = "";
@@ -859,7 +868,7 @@ Item {
                 root.upcomingMeetings = Calendar.meetings(xhr.responseText, new Date(now - 5 * 60000),
                                                           new Date(now + 24 * 3600000), root.calendarUrl);
             } catch (e) {
-                root.calendarError = i18n("Couldn't read the calendar");
+                root.calendarError = tr("Couldn't read the calendar");
             }
             root.checkMeetings();
         };
@@ -912,9 +921,9 @@ Item {
                 const minutes = Math.ceil(left / 60000);
                 pushToast({
                     emoji: "📅",
-                    caption: i18np("Meeting in %1 minute", "Meeting in %1 minutes", minutes),
+                    caption: trp("Meeting in %1 minute", "Meeting in %1 minutes", minutes),
                     title: m.title,
-                    body: m.link ? i18n("%1 · Click to join", time) : time,
+                    body: m.link ? tr("%1 · Click to join", time) : time,
                     accent: "#5ac8fa",
                     duration: 60000,
                     url: m.link,
@@ -926,9 +935,9 @@ Item {
                 }
                 pushToast({
                     emoji: "📅",
-                    caption: i18n("Starting now"),
+                    caption: tr("Starting now"),
                     title: m.title,
-                    body: m.link ? i18n("Click to join") : time,
+                    body: m.link ? tr("Click to join") : time,
                     accent: "#5ac8fa",
                     duration: 60000,
                     url: m.link,
@@ -948,7 +957,7 @@ Item {
     }
     onCapsLockChanged: {
         if (keyboardChips) {
-            showChip(capsLock ? "input-caps-on" : "input-keyboard", capsLock ? i18n("Caps Lock on") : i18n("Caps Lock off"));
+            showChip(capsLock ? "input-caps-on" : "input-keyboard", capsLock ? tr("Caps Lock on") : tr("Caps Lock off"));
         }
     }
 
@@ -1006,9 +1015,9 @@ Item {
             lastHeatWarning = Date.now();
             pushToast({
                 emoji: "🔥",
-                caption: i18n("Running hot"),
-                title: i18n("CPU at %1 °C", Math.round(temp)),
-                body: i18n("Close heavy apps or give the laptop some air"),
+                caption: tr("Running hot"),
+                title: tr("CPU at %1 °C", Math.round(temp)),
+                body: tr("Close heavy apps or give the laptop some air"),
                 accent: "#ff453a",
                 duration: 10000,
             });
@@ -1037,9 +1046,9 @@ Item {
                 root.lastUpdateAlert = Date.now();
                 root.pushToast({
                     icon: "system-software-update",
-                    caption: i18n("Updates"),
-                    title: i18np("%1 update available", "%1 updates available", count),
-                    body: i18n("Click to open Discover"),
+                    caption: tr("Updates"),
+                    title: trp("%1 update available", "%1 updates available", count),
+                    body: tr("Click to open Discover"),
                     accent: "#0a84ff",
                     duration: 10000,
                     command: "plasma-discover --mode update",
@@ -1082,8 +1091,8 @@ Item {
         } else if (held.length > 1) {
             pushToast({
                 icon: "preferences-desktop-notification",
-                caption: i18n("While you focused"),
-                title: i18np("%1 notification", "%1 notifications", held.length),
+                caption: tr("While you focused"),
+                title: trp("%1 notification", "%1 notifications", held.length),
                 body: held.slice(0, 3).map(function (t) { return t.caption || t.title; }).join(", "),
                 accent: "#0a84ff",
                 duration: 8000,
@@ -1098,12 +1107,12 @@ Item {
         if (focusPhase === "work") {
             focusRounds++;
             enterFocusPhase("break");
-            pushToast({ emoji: "☕", caption: i18n("Break"), title: i18n("Time for a %1-minute break", focusBreakMinutes),
-                        body: i18np("%1 focus round done", "%1 focus rounds done", focusRounds), accent: "#30d158", duration: 8000 });
+            pushToast({ emoji: "☕", caption: tr("Break"), title: tr("Time for a %1-minute break", focusBreakMinutes),
+                        body: trp("%1 focus round done", "%1 focus rounds done", focusRounds), accent: "#30d158", duration: 8000 });
             releaseHeldNotifications();
         } else {
             enterFocusPhase("work");
-            pushToast({ emoji: "🎯", caption: i18n("Focus"), title: i18n("Back to focus for %1 minutes", focusWorkMinutes),
+            pushToast({ emoji: "🎯", caption: tr("Focus"), title: tr("Back to focus for %1 minutes", focusWorkMinutes),
                         body: "", accent: "#ff453a", duration: 6000 });
         }
     }
@@ -1190,7 +1199,7 @@ Item {
         const key = Qt.formatDate(d, "dd-MM-yyyy");
         return hijriOnline && hijriOnline.key === key ? hijriOnline : Hijri.fromDate(d, 0);
     }
-    readonly property string hijriText: Hijri.format(hijriToday, false)
+    readonly property string hijriText: Hijri.format(hijriToday, isArabic)
     readonly property bool isRamadan: hijriToday.month === 9
     function fetchHijri() {
         const key = hijriKey();
@@ -1286,8 +1295,8 @@ Item {
         phone = { id: parts[0], name: parts[1], charge: isNaN(charge) ? -1 : charge, charging: charging };
         if (charge >= 0 && charge <= 15 && !charging && !phoneLowWarned) {
             phoneLowWarned = true;
-            pushToast({ emoji: "📱", caption: i18n("Phone battery low"), title: i18n("%1 at %2%", parts[1], charge),
-                        body: i18n("Plug in your phone"), accent: "#ff453a", duration: 8000 });
+            pushToast({ emoji: "📱", caption: tr("Phone battery low"), title: tr("%1 at %2%", parts[1], charge),
+                        body: tr("Plug in your phone"), accent: "#ff453a", duration: 8000 });
         } else if (charge > 20 || charging) {
             phoneLowWarned = false;
         }

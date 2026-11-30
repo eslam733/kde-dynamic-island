@@ -3,9 +3,11 @@ import QtQuick.Controls 2.15 as QQC2
 import QtQuick.Layouts 1.15
 import org.kde.kirigami 2.5 as Kirigami
 import "prayer.js" as Prayer
+import "lang.js" as Lang
 
 // The settings form, shared by both builds (Plasma 6 wraps it in a KCM page).
 Kirigami.FormLayout {
+    property string cfg_language: "auto"
     property alias cfg_hideKdePopups: hideKdePopups.checked
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
     property alias cfg_topMargin: topMargin.value
@@ -27,6 +29,7 @@ Kirigami.FormLayout {
     property alias cfg_updateAlerts: updateAlerts.checked
     property alias cfg_clipboardChips: clipboardChips.checked
     property alias cfg_phoneEnabled: phoneEnabled.checked
+    property alias cfg_allScreens: allScreens.checked
     property alias cfg_weatherEnabled: weatherEnabled.checked
     property alias cfg_focusMinutes: focusMinutes.value
     property alias cfg_focusBreakMinutes: focusBreakMinutes.value
@@ -37,48 +40,70 @@ Kirigami.FormLayout {
     property string cfg_locationCountry
     property string cfg_locationUpdated
 
+    function formLang() {
+        return cfg_language === "ar" || (cfg_language !== "en" && Qt.locale().name.indexOf("ar") === 0)
+            ? "ar" : "en";
+    }
+    function t(text) { return Lang.tr(formLang(), text, Array.prototype.slice.call(arguments, 1)); }
+    function tp(singular, plural, n) {
+        return Lang.trp(formLang(), singular, plural, n, Array.prototype.slice.call(arguments, 3));
+    }
+
+    QQC2.ComboBox {
+        id: language
+        Kirigami.FormData.label: "Language:"
+        model: ["Automatic", "English", "العربية"]
+        onActivated: cfg_language = ["auto", "en", "ar"][currentIndex]
+        // Follows the saved value, which Plasma may fill in after this page is created.
+        currentIndex: Math.max(0, ["auto", "en", "ar"].indexOf(cfg_language))
+    }
+
     QQC2.CheckBox {
         id: hideKdePopups
-        Kirigami.FormData.label: i18n("Notifications:")
-        text: i18n("Hide KDE's own popups (turns on Do Not Disturb)")
+        Kirigami.FormData.label: t("Notifications:")
+        text: t("Hide KDE's own popups (turns on Do Not Disturb)")
     }
     QQC2.CheckBox {
         id: hideWhenIdle
-        Kirigami.FormData.label: i18n("Island:")
-        text: i18n("Hide when nothing is happening")
+        Kirigami.FormData.label: t("Island:")
+        text: t("Hide when nothing is happening")
+    }
+    QQC2.CheckBox {
+        id: allScreens
+        text: t("Show on every screen")
     }
     QQC2.SpinBox {
         id: topMargin
-        Kirigami.FormData.label: i18n("Distance from top (px):")
+        Kirigami.FormData.label: t("Distance from top (px):")
         from: 0
         to: 80
     }
 
     QQC2.CheckBox {
         id: lyricsEnabled
-        Kirigami.FormData.label: i18n("Music:")
-        text: i18n("Show synced lyrics (looks songs up on lrclib.net)")
+        Kirigami.FormData.label: t("Music:")
+        text: t("Show synced lyrics (looks songs up on lrclib.net)")
     }
 
     QQC2.CheckBox {
         id: weatherEnabled
-        Kirigami.FormData.label: i18n("Weather:")
-        text: i18n("Show the weather in the open island (Open-Meteo)")
+        Kirigami.FormData.label: t("Weather:")
+        text: t("Show the weather in the open island (Open-Meteo)")
     }
 
     Kirigami.Separator {
         Kirigami.FormData.isSection: true
-        Kirigami.FormData.label: i18n("Focus timer")
+        Kirigami.FormData.label: t("Focus timer")
     }
     MinutesBox {
         id: focusMinutes
-        Kirigami.FormData.label: i18n("Focus for:")
+        Kirigami.FormData.label: t("Focus for:")
         from: 5
         to: 120
     }
     MinutesBox {
         id: focusBreakMinutes
-        Kirigami.FormData.label: i18n("Then a break of:")
+        Kirigami.FormData.label: t("Then a break of:")
         from: 1
         to: 60
         stepSize: 1
@@ -86,25 +111,25 @@ Kirigami.FormLayout {
 
     Kirigami.Separator {
         Kirigami.FormData.isSection: true
-        Kirigami.FormData.label: i18n("Alerts")
+        Kirigami.FormData.label: t("Alerts")
     }
-    QQC2.CheckBox { id: keyboardChips; text: i18n("Keyboard layout and Caps Lock changes") }
-    QQC2.CheckBox { id: privacyIndicators; text: i18n("Dots while the camera is on or the screen is recorded") }
-    QQC2.CheckBox { id: heatWarnings; text: i18n("Warn when the CPU runs too hot") }
-    QQC2.CheckBox { id: updateAlerts; text: i18n("Software updates available") }
-    QQC2.CheckBox { id: clipboardChips; text: i18n("A short preview of what you copy (never passwords)") }
-    QQC2.CheckBox { id: phoneEnabled; text: i18n("My phone via KDE Connect: battery, calls, texts, Ring") }
+    QQC2.CheckBox { id: keyboardChips; text: t("Keyboard layout and Caps Lock changes") }
+    QQC2.CheckBox { id: privacyIndicators; text: t("Dots while the camera is on or the screen is recorded") }
+    QQC2.CheckBox { id: heatWarnings; text: t("Warn when the CPU runs too hot") }
+    QQC2.CheckBox { id: updateAlerts; text: t("Software updates available") }
+    QQC2.CheckBox { id: clipboardChips; text: t("A short preview of what you copy (never passwords)") }
+    QQC2.CheckBox { id: phoneEnabled; text: t("My phone via KDE Connect: battery, calls, texts, Ring") }
 
     Kirigami.Separator {
         Kirigami.FormData.isSection: true
-        Kirigami.FormData.label: i18n("Meetings")
+        Kirigami.FormData.label: t("Meetings")
     }
     QQC2.TextField {
         id: calendarUrl
-        Kirigami.FormData.label: i18n("Calendar link:")
+        Kirigami.FormData.label: t("Calendar link:")
         Layout.fillWidth: true
         Layout.minimumWidth: 320
-        placeholderText: i18n("Paste your calendar's secret iCal address")
+        placeholderText: t("Paste your calendar's secret iCal address")
         // It's a private link: show dots unless you're editing it.
         echoMode: activeFocus ? TextInput.Normal : TextInput.Password
     }
@@ -114,84 +139,84 @@ Kirigami.FormLayout {
         wrapMode: Text.WordWrap
         font: Kirigami.Theme.smallFont
         opacity: 0.8
-        text: i18n("Google Calendar: Settings → your calendar → Integrate calendar → copy \"Secret address in iCal format\". The link stays on this computer.")
+        text: t("Google Calendar: Settings → your calendar → Integrate calendar → copy \"Secret address in iCal format\". The link stays on this computer.")
     }
     MinutesBox {
         id: meetingMinutes
-        Kirigami.FormData.label: i18n("Heads-up before meetings:")
+        Kirigami.FormData.label: t("Heads-up before meetings:")
         enabled: calendarUrl.text.length > 0
         to: 60
     }
 
     Kirigami.Separator {
         Kirigami.FormData.isSection: true
-        Kirigami.FormData.label: i18n("Health reminders")
+        Kirigami.FormData.label: t("Health reminders")
     }
     QQC2.CheckBox {
         id: remindersEnabled
-        text: i18n("Remind me (paused while I'm away or on a call)")
+        text: t("Remind me (paused while I'm away or on a call)")
     }
-    MinutesBox { id: waterMinutes; Kirigami.FormData.label: i18n("Drink water every:"); enabled: remindersEnabled.checked }
-    MinutesBox { id: standMinutes; Kirigami.FormData.label: i18n("Stand up every:"); enabled: remindersEnabled.checked }
-    MinutesBox { id: eyesMinutes; Kirigami.FormData.label: i18n("Rest eyes every:"); enabled: remindersEnabled.checked }
-    MinutesBox { id: postureMinutes; Kirigami.FormData.label: i18n("Check posture every:"); enabled: remindersEnabled.checked }
+    MinutesBox { id: waterMinutes; Kirigami.FormData.label: t("Drink water every:"); enabled: remindersEnabled.checked }
+    MinutesBox { id: standMinutes; Kirigami.FormData.label: t("Stand up every:"); enabled: remindersEnabled.checked }
+    MinutesBox { id: eyesMinutes; Kirigami.FormData.label: t("Rest eyes every:"); enabled: remindersEnabled.checked }
+    MinutesBox { id: postureMinutes; Kirigami.FormData.label: t("Check posture every:"); enabled: remindersEnabled.checked }
 
     Kirigami.Separator {
         Kirigami.FormData.isSection: true
-        Kirigami.FormData.label: i18n("Prayer times")
+        Kirigami.FormData.label: t("Prayer times")
     }
     QQC2.CheckBox {
         id: prayerEnabled
-        text: i18n("Show Islamic prayer times")
+        text: t("Show Islamic prayer times")
     }
     QQC2.Label {
-        Kirigami.FormData.label: i18n("Location:")
+        Kirigami.FormData.label: t("Location:")
         enabled: prayerEnabled.checked
         text: cfg_locationUpdated
-            ? i18n("%1, %2 (detected automatically)", cfg_locationCity, cfg_locationCountry)
-            : i18n("Detecting… (needs an internet connection once)")
+            ? t("%1, %2 (detected automatically)", cfg_locationCity, cfg_locationCountry)
+            : t("Detecting… (needs an internet connection once)")
     }
     QQC2.Label {
-        Kirigami.FormData.label: i18n("Calculation:")
+        Kirigami.FormData.label: t("Calculation:")
         enabled: prayerEnabled.checked
         text: Prayer.METHODS[Prayer.methodForCountry(cfg_locationCountry)].name
-            + (Prayer.HANAFI[cfg_locationCountry] ? i18n(", Hanafi Asr") : "")
+            + (Prayer.HANAFI[cfg_locationCountry] ? t(", Hanafi Asr") : "")
     }
     MinutesBox {
         id: prayerIdleMinutes
-        Kirigami.FormData.label: i18n("Show next prayer in island:")
+        Kirigami.FormData.label: t("Show next prayer in island:")
         enabled: prayerEnabled.checked
         textFromValue: function (value) {
-            return value === 0 ? i18n("Never") : i18np("%1 minute before", "%1 minutes before", value);
+            return value === 0 ? t("Never") : tp("%1 minute before", "%1 minutes before", value);
         }
     }
     MinutesBox {
         id: prayerHeadsUp
-        Kirigami.FormData.label: i18n("Heads-up before prayer:")
+        Kirigami.FormData.label: t("Heads-up before prayer:")
         enabled: prayerEnabled.checked
         to: 60
     }
     QQC2.SpinBox {
         id: hijriOffset
-        Kirigami.FormData.label: i18n("Hijri date adjustment:")
+        Kirigami.FormData.label: t("Hijri date adjustment:")
         enabled: prayerEnabled.checked
         from: -2
         to: 2
         textFromValue: function (value) {
-            return value === 0 ? i18n("None") : (value > 0 ? "+" : "") + i18np("%1 day", "%1 days", value);
+            return value === 0 ? t("None") : (value > 0 ? "+" : "") + tp("%1 day", "%1 days", value);
         }
         valueFromText: function (text) { return parseInt(text, 10) || 0; }
     }
     QQC2.TextField {
         id: adhanFile
-        Kirigami.FormData.label: i18n("Adhan audio file:")
+        Kirigami.FormData.label: t("Adhan audio file:")
         Layout.minimumWidth: 320
         enabled: prayerEnabled.checked
-        placeholderText: i18n("Optional: path to an .mp3, .ogg or .wav file")
+        placeholderText: t("Optional: path to an .mp3, .ogg or .wav file")
     }
     QQC2.CheckBox {
         id: prayerChime
         enabled: prayerEnabled.checked
-        text: i18n("Play a sound at prayer time (the adhan file above, or a soft chime)")
+        text: t("Play a sound at prayer time (the adhan file above, or a soft chime)")
     }
 }

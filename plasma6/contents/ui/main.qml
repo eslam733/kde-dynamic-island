@@ -450,43 +450,25 @@ PlasmoidItem {
     }
 
     // ------------------------------------------------------------------ windows
-    // The island is drawn in a fixed-size dialog that ignores the mouse, so it never moves or
-    // resizes; a small dialog over the pill takes clicks.
-    property bool armed: false
-    Timer { interval: 400; running: true; onTriggered: root.armed = true }
-
-    PlasmaCore.Dialog {
-        id: drawWindow
-        type: PlasmaCore.Dialog.Notification
-        location: PlasmaCore.Types.Floating
-        backgroundHints: PlasmaCore.Dialog.NoBackground
-        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-            | Qt.WindowTransparentForInput
-        hideOnWindowDeactivate: false
-        x: logic.screenGeometry.x + Math.round((logic.screenGeometry.width - view.width) / 2)
-        y: logic.screenGeometry.y + logic.topMargin
-        visible: root.armed
-
-        mainItem: IslandView {
-            id: view
-            island: logic
+    // One island on the desktop's screen, or one per screen when "show on every screen" is on.
+    readonly property var islandScreens: {
+        if (!Plasmoid.configuration.allScreens) {
+            return [root.screenGeometry];
         }
+        // Qt.application.screens is a list property, not a JS array, on Qt 5.
+        const screens = Qt.application.screens;
+        const rects = [];
+        for (let i = 0; i < screens.length; ++i) {
+            rects.push(Qt.rect(screens[i].virtualX, screens[i].virtualY, screens[i].width, screens[i].height));
+        }
+        return rects;
     }
-
-    PlasmaCore.Dialog {
-        type: PlasmaCore.Dialog.Notification
-        location: PlasmaCore.Types.Floating
-        backgroundHints: PlasmaCore.Dialog.NoBackground
-        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-        hideOnWindowDeactivate: false
-        x: drawWindow.x + Math.round((view.width - view.target.width) / 2)
-        y: drawWindow.y
-        visible: root.armed && !view.hiddenWhenIdle
-
-        mainItem: IslandMouseArea {
-            width: Math.max(1, view.target.width)
-            height: Math.max(1, view.target.height)
-            view: view
+    Instantiator {
+        model: root.islandScreens
+        delegate: IslandWindows {
+            required property var modelData
+            island: logic
+            screenRect: modelData
         }
     }
 }

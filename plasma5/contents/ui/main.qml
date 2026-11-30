@@ -488,42 +488,24 @@ Item {
     }
 
     // ------------------------------------------------------------------ windows
-    // The island is drawn in a fixed-size window that ignores the mouse, so it never moves or
-    // resizes (that showed half-updated frames on X11); a small window over the pill takes clicks.
-    Window {
-        id: drawWindow
-        flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-            | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
-        color: "transparent"
-        width: view.width
-        height: view.height
-        x: logic.screenGeometry.x + Math.round((logic.screenGeometry.width - width) / 2)
-        y: logic.screenGeometry.y + logic.topMargin
-        // Qt only shows a window declared inside a widget once it is told to after loading.
-        transientParent: null
-        property bool armed: false
-        Timer { interval: 400; running: true; onTriggered: drawWindow.armed = true }
-        visible: armed
-
-        IslandView {
-            id: view
-            island: logic
+    // One island on the desktop's screen, or one per screen when "show on every screen" is on.
+    readonly property var islandScreens: {
+        if (!Plasmoid.configuration.allScreens) {
+            return [Plasmoid.screenGeometry];
         }
+        // Qt.application.screens is a list property, not a JS array, on Qt 5.
+        const screens = Qt.application.screens;
+        const rects = [];
+        for (let i = 0; i < screens.length; ++i) {
+            rects.push(Qt.rect(screens[i].virtualX, screens[i].virtualY, screens[i].width, screens[i].height));
+        }
+        return rects;
     }
-
-    Window {
-        flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-        color: "transparent"
-        transientParent: null
-        x: drawWindow.x + Math.round((drawWindow.width - view.target.width) / 2)
-        y: drawWindow.y
-        width: Math.max(1, view.target.width)
-        height: Math.max(1, view.target.height)
-        visible: drawWindow.armed && !view.hiddenWhenIdle
-
-        IslandMouseArea {
-            anchors.fill: parent
-            view: view
+    Instantiator {
+        model: root.islandScreens
+        delegate: IslandWindows {
+            island: logic
+            screenRect: modelData
         }
     }
 }

@@ -3,6 +3,7 @@ import QtQuick
 import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
+    property alias cfg_language: form.cfg_language
     property alias cfg_hideKdePopups: form.cfg_hideKdePopups
     property alias cfg_hideWhenIdle: form.cfg_hideWhenIdle
     property alias cfg_topMargin: form.cfg_topMargin
@@ -24,6 +25,7 @@ KCM.SimpleKCM {
     property alias cfg_updateAlerts: form.cfg_updateAlerts
     property alias cfg_clipboardChips: form.cfg_clipboardChips
     property alias cfg_phoneEnabled: form.cfg_phoneEnabled
+    property alias cfg_allScreens: form.cfg_allScreens
     property alias cfg_weatherEnabled: form.cfg_weatherEnabled
     property alias cfg_focusMinutes: form.cfg_focusMinutes
     property alias cfg_focusBreakMinutes: form.cfg_focusBreakMinutes

@@ -4,6 +4,10 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
+    <entry name="language" type="String">
+      <label>Widget language</label>
+      <default>auto</default>
+    </entry>
     <entry name="hideKdePopups" type="Bool">
       <label>Hide KDE's own notification popups (uses Do Not Disturb)</label>
       <default>true</default>
@@ -127,6 +131,10 @@
     <entry name="phoneEnabled" type="Bool">
       <label>Show your phone (KDE Connect): battery, calls and texts</label>
       <default>true</default>
+    </entry>
+    <entry name="allScreens" type="Bool">
+      <label>Show the island on every screen instead of only the desktop's screen</label>
+      <default>false</default>
     </entry>
     <entry name="openSettingsRequest" type="String">
       <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
