@@ -12,6 +12,7 @@ import org.kde.notificationmanager 1.0 as NotificationManager
 import org.kde.plasma.private.volume 0.1 as Vol
 import org.kde.bluezqt 1.0 as BluezQt
 import org.kde.plasma.networkmanagement 0.2 as PlasmaNM
+import org.kde.plasma.workspace.keyboardlayout 1.0 as KbLayout
 
 Item {
     id: root
@@ -339,6 +340,17 @@ Item {
         }
         readonly property string networkStatus: nmStatus.networkStatus
         readonly property string activeConnections: nmStatus.activeConnections
+
+        // ---------------------------------------------------------- keyboard layout & Caps Lock
+        KbLayout.KeyboardLayout { id: kbLayout }
+        readonly property int keyboardLayoutCount: kbLayout.layoutsList ? kbLayout.layoutsList.length : 0
+        readonly property string keyboardLayout: {
+            const list = kbLayout.layoutsList;
+            const entry = list && list[kbLayout.layout];
+            return entry ? (entry.longName || entry.shortName || "") : "";
+        }
+        PlasmaCore.DataSource { id: keystate; engine: "keystate"; connectedSources: ["Caps Lock"] }
+        readonly property bool capsLock: !!(keystate.data["Caps Lock"] && keystate.data["Caps Lock"].Locked)
 
         // ---------------------------------------------------------- shell commands
         PlasmaCore.DataSource {

@@ -21,6 +21,10 @@ Kirigami.FormLayout {
     property alias cfg_lyricsEnabled: lyricsEnabled.checked
     property alias cfg_calendarUrl: calendarUrl.text
     property alias cfg_meetingMinutes: meetingMinutes.value
+    property alias cfg_keyboardChips: keyboardChips.checked
+    property alias cfg_privacyIndicators: privacyIndicators.checked
+    property alias cfg_heatWarnings: heatWarnings.checked
+    property alias cfg_updateAlerts: updateAlerts.checked
     // Filled in by Plasma from the saved settings; only shown here, never edited.
     property string cfg_locationCity
     property string cfg_locationCountry
@@ -48,6 +52,15 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: i18n("Music:")
         text: i18n("Show synced lyrics (looks songs up on lrclib.net)")
     }
+
+    Kirigami.Separator {
+        Kirigami.FormData.isSection: true
+        Kirigami.FormData.label: i18n("Alerts")
+    }
+    QQC2.CheckBox { id: keyboardChips; text: i18n("Keyboard layout and Caps Lock changes") }
+    QQC2.CheckBox { id: privacyIndicators; text: i18n("Dots while the camera is on or the screen is recorded") }
+    QQC2.CheckBox { id: heatWarnings; text: i18n("Warn when the CPU runs too hot") }
+    QQC2.CheckBox { id: updateAlerts; text: i18n("Software updates available") }
 
     Kirigami.Separator {
         Kirigami.FormData.isSection: true

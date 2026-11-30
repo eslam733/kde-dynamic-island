@@ -18,6 +18,10 @@ KCM.SimpleKCM {
     property alias cfg_lyricsEnabled: form.cfg_lyricsEnabled
     property alias cfg_calendarUrl: form.cfg_calendarUrl
     property alias cfg_meetingMinutes: form.cfg_meetingMinutes
+    property alias cfg_keyboardChips: form.cfg_keyboardChips
+    property alias cfg_privacyIndicators: form.cfg_privacyIndicators
+    property alias cfg_heatWarnings: form.cfg_heatWarnings
+    property alias cfg_updateAlerts: form.cfg_updateAlerts
     property alias cfg_locationCity: form.cfg_locationCity
     property alias cfg_locationCountry: form.cfg_locationCountry
     property alias cfg_locationUpdated: form.cfg_locationUpdated

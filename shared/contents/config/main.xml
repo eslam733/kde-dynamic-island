@@ -84,6 +84,22 @@
       <label>Minutes before a meeting to show a heads-up (0 = off)</label>
       <default>10</default>
     </entry>
+    <entry name="keyboardChips" type="Bool">
+      <label>Show the keyboard layout and Caps Lock when they change</label>
+      <default>true</default>
+    </entry>
+    <entry name="privacyIndicators" type="Bool">
+      <label>Show dots while the camera is on or the screen is being recorded</label>
+      <default>true</default>
+    </entry>
+    <entry name="heatWarnings" type="Bool">
+      <label>Warn when the CPU runs too hot</label>
+      <default>true</default>
+    </entry>
+    <entry name="updateAlerts" type="Bool">
+      <label>Tell me when software updates are available</label>
+      <default>true</default>
+    </entry>
     <entry name="openSettingsRequest" type="String">
       <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
       <default></default>

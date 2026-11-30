@@ -31,6 +31,7 @@ Item {
         : currentToast ? "toast"
         : expanded ? "expanded"
         : jobActive ? "job"
+        : recording ? "rec"
         : timerRunning ? "timer"
         : musicActive ? "music"
         : "idle"
@@ -46,7 +47,7 @@ Item {
     Timer {
         interval: 500
         repeat: true
-        running: root.mode === "idle" || root.expanded || root.timerRunning || root.isPlaying
+        running: root.mode === "idle" || root.expanded || root.timerRunning || root.isPlaying || root.recording
             || root.prayerOn
         triggeredOnStart: true
         onTriggered: root.now = Date.now()
@@ -56,6 +57,7 @@ Item {
     property bool osdActive: false
     property string osdIcon: ""
     property int osdValue: 0
+    property string osdText: ""   // set for a text chip (keyboard layout, Caps Lock) instead of a level bar
 
     Timer { id: osdTimer; interval: 1600; onTriggered: root.osdActive = false }
 
@@ -64,7 +66,19 @@ Item {
             return;
         }
         osdIcon = icon;
+        osdText = "";
         osdValue = Math.max(0, Math.min(100, value));
+        osdActive = true;
+        osdTimer.restart();
+    }
+
+    // A short text chip in place of the level bar, e.g. "English (US)" when the layout changes.
+    function showChip(icon, text) {
+        if (!ready) {
+            return;
+        }
+        osdIcon = icon;
+        osdText = text;
         osdActive = true;
         osdTimer.restart();
     }
@@ -123,6 +137,9 @@ Item {
         const toast = currentToast;
         if (toast && toast.url) {
             Qt.openUrlExternally(toast.url);
+        }
+        if (toast && toast.command) {
+            src.run(toast.command, null);
         }
         if (toast && toast.notification) {
             src.invokeNotification(toast.notification);
@@ -850,5 +867,116 @@ Item {
                 });
             }
         }
+    }
+
+    // ---------------------------------------------------------------- keyboard layout & Caps Lock
+    readonly property bool keyboardChips: cfg.keyboardChips
+    readonly property string keyboardLayout: src.keyboardLayout || ""
+    readonly property bool capsLock: !!src.capsLock
+    onKeyboardLayoutChanged: {
+        if (keyboardChips && keyboardLayout && (src.keyboardLayoutCount || 0) > 1) {
+            showChip("input-keyboard", keyboardLayout);
+        }
+    }
+    onCapsLockChanged: {
+        if (keyboardChips) {
+            showChip(capsLock ? "input-caps-on" : "input-keyboard", capsLock ? i18n("Caps Lock on") : i18n("Caps Lock off"));
+        }
+    }
+
+    // ---------------------------------------------------------------- camera & screen recording
+    // Every 5 s: is a webcam open (fuser on /dev/video*), and is a known screen recorder running?
+    readonly property bool privacyDots: cfg.privacyIndicators
+    property bool cameraActive: false
+    property bool recording: false
+    property double recordingSince: 0
+    Timer {
+        interval: 5000
+        repeat: true
+        running: root.privacyDots
+        triggeredOnStart: true
+        onTriggered: root.src.run(
+            "fuser /dev/video* 2>/dev/null | tr -d ' \\n'; echo '|';"
+            + " ps -eo comm=,args= | grep -E '^(simplescreenrec|kazam|vokoscreenNG|peek|wf-recorder|gpu-screen-reco|kooha|recordmydesktop)[[:space:]]|^ffmpeg .*(x11grab|kmsgrab)' | grep -v grep | head -n 1",
+            root.onPrivacyPoll)
+    }
+    onPrivacyDotsChanged: if (!privacyDots) { cameraActive = false; recording = false; }
+    function onPrivacyPoll(output) {
+        const parts = (output || "").split("|");
+        cameraActive = parts[0].trim().length > 0;
+        const rec = (parts[1] || "").trim().length > 0;
+        if (rec && !recording) {
+            recordingSince = Date.now();
+        }
+        recording = rec;
+    }
+
+    // ---------------------------------------------------------------- overheating
+    // Every 30 s: the CPU temperature; warn after a minute at 90 °C or more, at most every 30 min.
+    property int hotReadings: 0
+    property double lastHeatWarning: 0
+    Timer {
+        interval: 30000
+        repeat: true
+        running: root.cfg.heatWarnings
+        onTriggered: root.src.run(
+            "for z in /sys/class/thermal/thermal_zone*; do echo \"$(cat $z/type) $(cat $z/temp)\"; done 2>/dev/null",
+            root.onTemperatures)
+    }
+    function onTemperatures(output) {
+        let cpu = -1, any = -1;
+        for (const line of (output || "").split("\n")) {
+            const m = /^(\S+)\s+(\d+)$/.exec(line.trim());
+            if (!m) continue;
+            const c = parseInt(m[2], 10) / 1000;
+            any = Math.max(any, c);
+            if (/pkg|cpu|core|k10temp|zenpower/i.test(m[1])) cpu = Math.max(cpu, c);
+        }
+        const temp = cpu >= 0 ? cpu : any;
+        hotReadings = temp >= 90 ? hotReadings + 1 : 0;
+        if (hotReadings >= 2 && Date.now() - lastHeatWarning > 30 * 60000) {
+            lastHeatWarning = Date.now();
+            pushToast({
+                emoji: "🔥",
+                caption: i18n("Running hot"),
+                title: i18n("CPU at %1 °C", Math.round(temp)),
+                body: i18n("Close heavy apps or give the laptop some air"),
+                accent: "#ff453a",
+                duration: 10000,
+            });
+        }
+    }
+
+    // ---------------------------------------------------------------- software updates
+    // A few minutes after start and then every 6 hours, ask PackageKit how many updates are waiting.
+    property int announcedUpdates: 0
+    property double lastUpdateAlert: 0
+    Timer {
+        interval: 6 * 3600 * 1000
+        repeat: true
+        running: root.cfg.updateAlerts
+        onTriggered: root.checkUpdates()
+    }
+    Timer { interval: 3 * 60 * 1000; running: root.cfg.updateAlerts; onTriggered: root.checkUpdates() }
+    function checkUpdates() {
+        src.run("command -v pkcon >/dev/null && pkcon get-updates --plain 2>/dev/null"
+                + " | grep -cE '^(Normal|Security|Important|Bug fix|Enhancement|Low|Blocked)[[:space:]]'",
+                function (output) {
+            const count = parseInt((output || "").trim(), 10) || 0;
+            // Remind again only when more updates arrive, or once a day.
+            if (count > 0 && (count > root.announcedUpdates || Date.now() - root.lastUpdateAlert > 24 * 3600 * 1000)) {
+                root.announcedUpdates = count;
+                root.lastUpdateAlert = Date.now();
+                root.pushToast({
+                    icon: "system-software-update",
+                    caption: i18n("Updates"),
+                    title: i18np("%1 update available", "%1 updates available", count),
+                    body: i18n("Click to open Discover"),
+                    accent: "#0a84ff",
+                    duration: 10000,
+                    command: "plasma-discover --mode update",
+                });
+            }
+        });
     }
 }

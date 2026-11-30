@@ -17,8 +17,11 @@ Item {
     property var island
 
     readonly property string mode: island.mode
-    readonly property bool compactMode: mode === "idle" || mode === "music" || mode === "timer" || mode === "job"
+    readonly property bool compactMode: mode === "idle" || mode === "music" || mode === "timer" || mode === "job" || mode === "rec"
+    // Privacy dots, like the iPhone: orange while a microphone records, green while the camera is on.
     readonly property bool showMicDot: island.micActive && compactMode
+    readonly property bool showCameraDot: island.cameraActive && compactMode
+    readonly property int dotsWidth: (showMicDot ? 14 : 0) + (showCameraDot ? 14 : 0) + (showMicDot || showCameraDot ? 4 : 0)
     readonly property bool hiddenWhenIdle: mode === "idle" && island.hideWhenIdle && !island.micActive
 
     readonly property color textColor: "#ffffff"
@@ -28,12 +31,13 @@ Item {
     readonly property int duration: 420
 
     readonly property size target: {
-        const mic = showMicDot ? 18 : 0;
+        const mic = dotsWidth;
         switch (mode) {
         case "music": return Qt.size(320 + mic, 32);
         case "timer": return Qt.size(196 + mic, 32);
         case "job": return Qt.size(300 + mic, 32);
-        case "osd": return Qt.size(300, 38);
+        case "rec": return Qt.size(150 + mic, 32);
+        case "osd": return island.osdText ? Qt.size(Math.min(320, chipMetrics.width + 70), 34) : Qt.size(300, 38);
         case "toast": return Qt.size(400, 78);
         case "expanded": return Qt.size(440, expandedHeight);
         default: return hiddenWhenIdle ? Qt.size(60, 8) : Qt.size(idleWidth + mic, 30);
@@ -248,7 +252,7 @@ Item {
             shown: win.mode === "idle" && !win.hiddenWhenIdle
             width: win.idleWidth
             height: 30
-            anchors.horizontalCenterOffset: win.showMicDot ? -9 : 0
+            anchors.horizontalCenterOffset: -win.dotsWidth / 2
 
             // Clock | upcoming meeting or prayer (shortened if long) | battery
             RowLayout {
@@ -422,25 +426,91 @@ Item {
             }
         }
 
-        // Green dot while a microphone is recording (iPhone's privacy indicator).
-        Rectangle {
+        // Privacy dots at the right end of the small island.
+        Row {
             anchors.right: parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            width: 8
-            height: 8
-            radius: 4
-            color: win.green
-            opacity: win.showMicDot ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 250 } }
+            spacing: 6
+            Rectangle {
+                width: 8; height: 8; radius: 4
+                color: "#ff9f0a"
+                visible: win.showMicDot
+            }
+            Rectangle {
+                width: 8; height: 8; radius: 4
+                color: win.green
+                visible: win.showCameraDot
+            }
+        }
+
+        // ------------------------------------------------------------ screen recording (compact)
+        Layer {
+            shown: win.mode === "rec"
+            width: 150
+            height: 32
+            anchors.horizontalCenterOffset: -win.dotsWidth / 2
+
+            Rectangle {
+                id: recDot
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: 10; height: 10; radius: 5
+                color: "#ff453a"
+                SequentialAnimation on opacity {
+                    running: parent.visible
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 0.35; duration: 700 }
+                    NumberAnimation { to: 1; duration: 700 }
+                }
+            }
+            PC3.Label {
+                anchors.left: recDot.right
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: i18n("REC")
+                color: "#ff453a"
+                font.pixelSize: 12
+                font.weight: Font.Bold
+            }
+            PC3.Label {
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.island.formatSeconds((win.island.now - win.island.recordingSince) / 1000)
+                color: win.textColor
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+            }
         }
 
         // ------------------------------------------------------------ volume / brightness
         Layer {
             shown: win.mode === "osd"
-            width: 300
-            height: 38
+            width: win.island.osdText ? Math.min(320, chipMetrics.width + 70) : 300
+            height: win.island.osdText ? 34 : 38
+
+            TextMetrics {
+                id: chipMetrics
+                text: win.island.osdText
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+            }
+            // Text chip (keyboard layout, Caps Lock)
+            PC3.Label {
+                anchors.left: osdIcon.right
+                anchors.leftMargin: 10
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !!win.island.osdText
+                text: win.island.osdText
+                color: win.textColor
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
 
             Kirigami.Icon {
                 id: osdIcon
@@ -450,6 +520,9 @@ Item {
                 width: 20
                 height: 20
                 source: win.island.osdIcon
+                // These are all one-colour system icons; draw them white on the black pill.
+                isMask: true
+                color: win.textColor
             }
             Rectangle {
                 anchors.left: osdIcon.right
@@ -457,6 +530,7 @@ Item {
                 anchors.right: osdValue.left
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !win.island.osdText
                 height: 6
                 radius: 3
                 color: "#3a3a3c"
@@ -475,6 +549,7 @@ Item {
                 anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 width: 28
+                visible: !win.island.osdText
                 horizontalAlignment: Text.AlignRight
                 text: win.island.osdValue
                 color: win.textColor

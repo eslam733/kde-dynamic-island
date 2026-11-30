@@ -14,6 +14,7 @@ import org.kde.notificationmanager as NotificationManager
 import org.kde.plasma.private.volume as Vol
 import org.kde.bluezqt as BluezQt
 import org.kde.plasma.networkmanagement as PlasmaNM
+import org.kde.plasma.workspace.keyboardlayout as KbLayout
 
 PlasmoidItem {
     id: root
@@ -312,6 +313,18 @@ PlasmoidItem {
         }
         readonly property string networkStatus: nmStatus.networkStatus
         readonly property string activeConnections: nmStatus.activeConnections
+
+        // ---------------------------------------------------------- keyboard layout & Caps Lock
+        KbLayout.KeyboardLayout { id: kbLayout }
+        readonly property int keyboardLayoutCount: kbLayout.layoutsList ? kbLayout.layoutsList.length : 0
+        readonly property string keyboardLayout: {
+            const list = kbLayout.layoutsList;
+            const entry = list && list[kbLayout.layout];
+            return entry ? (entry.longName || entry.shortName || "") : "";
+        }
+        // Caps Lock: Plasma 6's keyboard-indicator module, loaded so a missing module can't break the widget.
+        Loader { id: capsLoader; source: "CapsLock6.qml" }
+        readonly property bool capsLock: capsLoader.item ? capsLoader.item.locked : false
 
         // ---------------------------------------------------------- shell commands
         P5Support.DataSource {
