@@ -48,7 +48,7 @@ Reminders pause while you're away (5 minutes without keyboard or mouse input, or
 
 ### Prayer times
 
-The idle island shows the next prayer, for example "Maghrib 4:55 PM", which turns into a countdown ("Maghrib in 42m") during the last hour. A heads-up appears 10 minutes before each prayer, and at prayer time the island shows "It's time for …" for a minute with a soft chime.
+During the 30 minutes before each prayer, the idle island shows a countdown such as "Maghrib in 25m" (you can change the 30 minutes in the settings). A heads-up appears 10 minutes before each prayer, and at prayer time the island shows "It's time for …" for a minute with a soft chime.
 
 - **Location** is detected automatically from your internet connection (an [ipinfo.io](https://ipinfo.io) lookup, which sees your public IP address). It's checked at most twice a day and saved, so prayer times keep working offline.
 - **Times are calculated on the laptop.** They match [AlAdhan](https://aladhan.com) to the minute for Cairo, Makkah, New York and Karachi. London's Asr in late November came out 2 minutes early.
@@ -77,7 +77,7 @@ Open the start menu and search for **Dynamic Island Settings** (it's in the Sett
 - Hide the island when nothing is happening
 - Distance from the top of the screen
 - Turn the health reminders on or off and set each interval (0 = off)
-- Prayer times on or off, next prayer in the island, heads-up minutes, chime (and the detected location and calculation method)
+- Prayer times on or off, how long before a prayer the countdown appears, heads-up minutes, chime (and the detected location and calculation method)
 
 ## What it changes in KDE
 

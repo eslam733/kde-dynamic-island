@@ -13,7 +13,7 @@ Kirigami.FormLayout {
     property alias cfg_eyesMinutes: eyesMinutes.value
     property alias cfg_postureMinutes: postureMinutes.value
     property alias cfg_prayerEnabled: prayerEnabled.checked
-    property alias cfg_prayerInIdle: prayerInIdle.checked
+    property alias cfg_prayerIdleMinutes: prayerIdleMinutes.value
     property alias cfg_prayerHeadsUpMinutes: prayerHeadsUp.value
     property alias cfg_prayerChime: prayerChime.checked
 
@@ -68,10 +68,13 @@ Kirigami.FormLayout {
         text: Prayer.METHODS[Prayer.methodForCountry(plasmoid.configuration.locationCountry)].name
             + (Prayer.HANAFI[plasmoid.configuration.locationCountry] ? i18n(", Hanafi Asr") : "")
     }
-    QQC2.CheckBox {
-        id: prayerInIdle
+    MinutesBox {
+        id: prayerIdleMinutes
+        Kirigami.FormData.label: i18n("Show next prayer in island:")
         enabled: prayerEnabled.checked
-        text: i18n("Show the next prayer in the island")
+        textFromValue: function (value) {
+            return value === 0 ? i18n("Never") : i18np("%1 minute before", "%1 minutes before", value);
+        }
     }
     MinutesBox {
         id: prayerHeadsUp

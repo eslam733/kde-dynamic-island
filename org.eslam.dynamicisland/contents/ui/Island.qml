@@ -38,17 +38,19 @@ Window {
         }
     }
     // Idle shows the clock and battery, plus the next prayer when that's turned on.
-    readonly property bool showPrayerInIdle: island.prayerOn && !!island.nextPrayer
-        && island.prayerInIdle
-    readonly property int idleWidth: showPrayerInIdle ? 268 : 150
+    // The next prayer appears as a countdown during the last `prayerIdleMinutes` before it.
+    readonly property int prayerMinutesLeft: island.nextPrayer
+        ? Math.max(0, Math.ceil((island.nextPrayer.time.getTime() - island.now) / 60000)) : -1
+    readonly property bool showPrayerInIdle: island.prayerOn && prayerMinutesLeft >= 0
+        && prayerMinutesLeft <= island.prayerIdleMinutes
+    readonly property int idleWidth: showPrayerInIdle ? 250 : 150
     readonly property string prayerIdleText: {
         if (!showPrayerInIdle) {
             return "";
         }
-        const p = island.nextPrayer;
-        const minutes = Math.ceil((p.time.getTime() - island.now) / 60000);
-        return minutes <= 60 ? i18n("%1 in %2m", p.name, Math.max(0, minutes))
-                             : p.name + " " + island.formatClock(p.time);
+        const m = prayerMinutesLeft;
+        const left = m >= 60 ? i18n("%1h %2m", Math.floor(m / 60), m % 60) : i18n("%1m", m);
+        return i18n("%1 in %2", island.nextPrayer.name, left);
     }
 
     readonly property real targetRadius: mode === "expanded" ? 32 : mode === "toast" ? 28 : target.height / 2

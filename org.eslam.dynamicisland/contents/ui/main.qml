@@ -682,7 +682,7 @@ Item {
 
     // ---------------------------------------------------------------- prayer times
     readonly property bool prayerOn: Plasmoid.configuration.prayerEnabled
-    readonly property bool prayerInIdle: Plasmoid.configuration.prayerInIdle
+    readonly property int prayerIdleMinutes: Plasmoid.configuration.prayerIdleMinutes
     readonly property string locationCity: Plasmoid.configuration.locationCity
     readonly property string locationCountry: Plasmoid.configuration.locationCountry
     readonly property bool hasLocation: Plasmoid.configuration.locationUpdated !== ""

@@ -40,9 +40,9 @@
       <label>Show Islamic prayer times</label>
       <default>true</default>
     </entry>
-    <entry name="prayerInIdle" type="Bool">
-      <label>Show the next prayer in the idle island</label>
-      <default>true</default>
+    <entry name="prayerIdleMinutes" type="Int">
+      <label>Show the next prayer in the island this many minutes before it (0 = never)</label>
+      <default>30</default>
     </entry>
     <entry name="prayerHeadsUpMinutes" type="Int">
       <label>Minutes before each prayer to show a heads-up (0 = off)</label>
