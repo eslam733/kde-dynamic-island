@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dynamic Island for KDE Plasma</title>
+  <meta name="description" content="An iPhone-style Dynamic Island for KDE Plasma 5 and 6: music, notifications, downloads, prayer times and health reminders in a pill at the top of your screen.">
+  <meta property="og:title" content="Dynamic Island for KDE Plasma">
+  <meta property="og:description" content="Music, notifications, downloads, prayer times and health reminders in a pill at the top of your screen.">
+  <meta property="og:image" content="screenshots/expanded.png">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='4' y='22' width='56' height='20' rx='10' fill='black'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#">
+      <span class="brand-pill" aria-hidden="true"></span>
+      Dynamic Island for KDE
+    </a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/eslam733/kde-dynamic-island">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="screen" id="screen">
+        <div class="island-stage">
+          <div class="island" id="island" data-mode="idle" role="status" aria-live="polite"></div>
+        </div>
+        <div class="screen-copy">
+          <h1 id="hero-title">The Dynamic Island, on your KDE desktop.</h1>
+          <p>A black pill at the top of the screen that shows what's happening right now: the song you're playing, a new message, a download, the next prayer. Then it gets out of the way.</p>
+          <div class="actions">
+            <a class="button primary" href="#install">Install it</a>
+            <a class="button" href="https://github.com/eslam733/kde-dynamic-island">View the code on GitHub</a>
+          </div>
+        </div>
+        <div class="taskbar" aria-hidden="true"></div>
+      </div>
+
+      <div class="try" role="group" aria-label="Show the island in action">
+        <span class="try-label">Try it:</span>
+        <button data-show="toast">Notification</button>
+        <button data-show="music">Music</button>
+        <button data-show="expanded">Music panel</button>
+        <button data-show="prayer">Prayer</button>
+        <button data-show="job">Download</button>
+        <button data-show="osd">Volume</button>
+        <button data-show="reminder">Drink water</button>
+        <button data-show="timer">Timer</button>
+      </div>
+    </section>
+
+    <section id="features" class="features" aria-labelledby="features-title">
+      <h2 id="features-title">What it shows</h2>
+      <p class="lede">The island stays small until something happens. Only the most important thing shows, and the rest waits its turn.</p>
+
+      <dl class="feature-list">
+        <div><dt>Nothing going on</dt><dd>The time and your battery level. In the 30 minutes before a prayer, a countdown appears too.</dd></div>
+        <div><dt>Music</dt><dd>Album art, the song title sliding by, and bars that move with the real sound, tinted with the album's colours. Click for synced lyrics, a progress bar you can click to seek, and play controls. Works with Spotify, browsers, VLC and any player KDE can control.</dd></div>
+        <div><dt>Notifications</dt><dd>The app icon, title and message, in place of KDE's usual pop-up. Click to open it, swipe it sideways to dismiss it.</dd></div>
+        <div><dt>Downloads and file copies</dt><dd>The file name, the percentage and a progress ring, then "Done" when it finishes.</dd></div>
+        <div><dt>Volume and brightness</dt><dd>A slim level bar instead of KDE's on-screen pop-up. Scroll over the island to change the volume.</dd></div>
+        <div><dt>Prayer times</dt><dd>A heads-up 10 minutes before each prayer and a soft chime when it's time. Your location is detected automatically and the calculation method follows your country. The times match AlAdhan to the minute.</dd></div>
+        <div><dt>Health reminders</dt><dd>Drink water, stand up, rest your eyes, check your posture. They pause while you're away from the computer or on a call.</dd></div>
+        <div><dt>Everything else</dt><dd>Charger plugged in, battery low or full, Bluetooth headphones connecting (with their battery level), Wi-Fi and VPN changes, a microphone-in-use dot, and quick 1 to 25 minute timers.</dd></div>
+      </dl>
+    </section>
+
+    <section class="proof" aria-labelledby="proof-title">
+      <h2 id="proof-title">Real screenshots, not mock-ups</h2>
+      <p class="lede">Taken on KDE Plasma 5 on Ubuntu 24.04.</p>
+      <div class="shots">
+        <figure><img src="screenshots/idle-prayer.png" alt="Idle island showing 2:51 PM, Maghrib at 4:55 PM and 78% battery" loading="lazy"><figcaption>Idle, with the next prayer</figcaption></figure>
+        <figure><img src="screenshots/notification.png" alt="A notification inside the island" loading="lazy"><figcaption>A notification</figcaption></figure>
+        <figure><img src="screenshots/prayer.png" alt="Prayer heads-up: Maghrib in 124 minutes, at 4:55 PM" loading="lazy"><figcaption>Prayer heads-up</figcaption></figure>
+        <figure><img src="screenshots/reminder.png" alt="Health reminder: stand up and stretch" loading="lazy"><figcaption>Health reminder</figcaption></figure>
+        <figure><img src="screenshots/timer.png" alt="Timer running with an orange countdown ring at 0:58" loading="lazy"><figcaption>Timer</figcaption></figure>
+        <figure><img src="screenshots/volume.png" alt="Volume level bar at 100" loading="lazy"><figcaption>Volume</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="install" class="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install</h2>
+      <p class="lede">Works on KDE Plasma 5.27 and Plasma 6, on X11 or Wayland. The installer finds your Plasma version on its own.</p>
+      <ol class="steps">
+        <li>
+          <p>Download the code.</p>
+          <div class="code"><code>git clone https://github.com/eslam733/kde-dynamic-island.git</code><button class="copy" type="button">Copy</button></div>
+        </li>
+        <li>
+          <p>Run the installer. It adds the island and restarts the Plasma shell, so your panel flickers for a moment.</p>
+          <div class="code"><code>cd kde-dynamic-island &amp;&amp; ./install.sh</code><button class="copy" type="button">Copy</button></div>
+        </li>
+        <li>
+          <p>Open the start menu and search for <strong>Dynamic Island Settings</strong> to set up reminders, prayer times and lyrics.</p>
+        </li>
+      </ol>
+      <p class="note">To remove it, run <code>./uninstall.sh</code>. That also gives KDE its own pop-ups back.</p>
+    </section>
+
+    <section class="changes" aria-labelledby="changes-title">
+      <h2 id="changes-title">What it changes, and what it sends</h2>
+      <ul>
+        <li>It turns off KDE's own volume and brightness pop-up, so you don't see two.</li>
+        <li>It switches on Do Not Disturb to hide KDE's notification pop-ups while the island shows them. Notifications still collect in KDE's history.</li>
+        <li>For prayer times it looks up your rough location from your internet connection (ipinfo.io), at most twice a day.</li>
+        <li>For lyrics it sends the song's title and artist to LRCLIB, a free lyrics database. You can turn this off.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Free and open source under the GPL. Made by <a href="https://github.com/eslam733">Eslam Mohamed</a>. Some ideas came from <a href="https://github.com/jackson-storm/DynamicNotch">DynamicNotch</a> for macOS.</p>
+  </footer>
+
+  <script src="island.js"></script>
+</body>
+</html>

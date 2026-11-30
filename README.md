@@ -1,5 +1,7 @@
 # Dynamic Island for KDE Plasma
 
+**Website and live demo: [kde-dynamic-island.vercel.app](https://kde-dynamic-island.vercel.app)**
+
 An iPhone-style Dynamic Island for KDE Plasma 5 and Plasma 6 (X11 and Wayland). It's a black pill at the top centre of the screen that changes shape to show what's going on: the time and battery, music, notifications, volume and brightness, timers, and health reminders.
 
 <p align="center">
