@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The same settings as the KDE build (shared/contents/config/main.xml). -->
+<schemalist gettext-domain="dynamic-island">
+  <schema id="org.gnome.shell.extensions.dynamic-island" path="/org/gnome/shell/extensions/dynamic-island/">
+    <key name="hide-gnome-banners" type="b">
+      <default>true</default>
+      <summary>Show notifications only in the island (hide GNOME's own banners)</summary>
+    </key>
+    <key name="hide-when-idle" type="b">
+      <default>false</default>
+      <summary>Hide the island when nothing is happening</summary>
+    </key>
+    <key name="top-margin" type="i">
+      <range min="0" max="80"/>
+      <default>6</default>
+      <summary>Distance below the top bar in pixels</summary>
+    </key>
+    <key name="lyrics-enabled" type="b">
+      <default>true</default>
+      <summary>Show synced lyrics from lrclib.net in the music panel</summary>
+    </key>
+    <key name="reminders-enabled" type="b">
+      <default>true</default>
+      <summary>Show health reminders</summary>
+    </key>
+    <key name="water-minutes" type="i">
+      <range min="0" max="240"/>
+      <default>60</default>
+      <summary>Minutes between water reminders (0 = off)</summary>
+    </key>
+    <key name="stand-minutes" type="i">
+      <range min="0" max="240"/>
+      <default>45</default>
+      <summary>Minutes between stand-up reminders (0 = off)</summary>
+    </key>
+    <key name="eyes-minutes" type="i">
+      <range min="0" max="240"/>
+      <default>30</default>
+      <summary>Minutes between eye-rest reminders (0 = off)</summary>
+    </key>
+    <key name="posture-minutes" type="i">
+      <range min="0" max="240"/>
+      <default>0</default>
+      <summary>Minutes between posture reminders (0 = off)</summary>
+    </key>
+    <key name="prayer-enabled" type="b">
+      <default>true</default>
+      <summary>Show Islamic prayer times</summary>
+    </key>
+    <key name="prayer-idle-minutes" type="i">
+      <range min="0" max="240"/>
+      <default>30</default>
+      <summary>Show the next prayer in the island this many minutes before it (0 = never)</summary>
+    </key>
+    <key name="prayer-heads-up-minutes" type="i">
+      <range min="0" max="60"/>
+      <default>10</default>
+      <summary>Minutes before each prayer to show a heads-up (0 = off)</summary>
+    </key>
+    <key name="prayer-chime" type="b">
+      <default>true</default>
+      <summary>Play a soft chime at prayer time</summary>
+    </key>
+    <key name="latitude" type="d">
+      <default>0</default>
+      <summary>Detected latitude</summary>
+    </key>
+    <key name="longitude" type="d">
+      <default>0</default>
+      <summary>Detected longitude</summary>
+    </key>
+    <key name="location-city" type="s">
+      <default>''</default>
+      <summary>Detected city</summary>
+    </key>
+    <key name="location-country" type="s">
+      <default>''</default>
+      <summary>Detected country code</summary>
+    </key>
+    <key name="location-updated" type="s">
+      <default>''</default>
+      <summary>When the location was last detected (ISO date)</summary>
+    </key>
+  </schema>
+</schemalist>

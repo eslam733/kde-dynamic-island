@@ -1,0 +1,90 @@
+/* Colours and sizes follow the KDE build (shared/contents/ui/IslandView.qml). */
+
+.island-pill {
+    background-color: #000000;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 15px;
+    color: #ffffff;
+}
+
+/* idle */
+.island-idle { padding: 0 14px; }
+.island-clock { font-size: 13px; font-weight: 600; color: #ffffff; }
+.island-prayer-text { font-size: 11px; font-weight: 500; color: #8ee6a3; }
+.island-emoji-small { font-size: 11px; }
+.island-battery-text { font-size: 11px; font-weight: 500; color: #a1a1a6; }
+
+/* music (compact) */
+.island-music { padding: 0 14px 0 6px; }
+.island-marquee-title { font-size: 13px; font-weight: 600; color: #ffffff; }
+.island-marquee-secondary { font-size: 12px; color: #a1a1a6; }
+.island-fade-right {
+    background-gradient-direction: horizontal;
+    background-gradient-start: rgba(0, 0, 0, 0);
+    background-gradient-end: #000000;
+}
+.island-fade-left {
+    background-gradient-direction: horizontal;
+    background-gradient-start: #000000;
+    background-gradient-end: rgba(0, 0, 0, 0);
+}
+
+/* timer (compact) */
+.island-timer { padding: 0 14px 0 8px; }
+.island-timer-text { font-size: 15px; font-weight: 600; color: #ff9f0a; }
+
+/* level bars (volume, song progress) */
+.island-level-track { background-color: #3a3a3c; border-radius: 3px; }
+.island-level-fill { border-radius: 3px; }
+
+/* volume / brightness */
+.island-osd { padding: 0 16px 0 14px; spacing: 12px; }
+.island-osd-icon { color: #ffffff; }
+.island-osd-value { font-size: 13px; color: #ffffff; }
+
+/* notifications and messages */
+.island-toast { padding: 0 22px 0 16px; spacing: 14px; }
+.island-toast-icon { color: #ffffff; }
+.island-toast-emoji { background-color: rgba(255, 255, 255, 0.1); border-radius: 23px; }
+.island-emoji { font-size: 24px; }
+.island-toast-text { spacing: 1px; }
+.island-toast-caption { font-size: 11px; color: #a1a1a6; }
+.island-toast-title { font-size: 14px; font-weight: 600; color: #ffffff; }
+.island-toast-body { font-size: 12px; color: #a1a1a6; }
+
+/* expanded */
+.island-expanded { padding: 18px 22px 16px 22px; spacing: 12px; }
+.island-expanded-title { font-size: 15px; font-weight: 600; color: #ffffff; }
+.island-expanded-artist { font-size: 13px; color: #a1a1a6; }
+.island-lyric { font-size: 14px; font-weight: 600; padding-top: 4px; }
+.island-progress-row { spacing: 10px; padding-top: 6px; }
+.island-time-small { font-size: 11px; color: #a1a1a6; }
+.island-big-clock { font-size: 34px; font-weight: 300; color: #ffffff; }
+.island-date { font-size: 12px; color: #a1a1a6; }
+.island-expanded-battery { font-size: 12px; }
+
+.island-chip {
+    font-size: 11px;
+    font-weight: 500;
+    color: #ffffff;
+    background-color: #2c2c2e;
+    border-radius: 13px;
+    padding: 0 10px;
+    min-height: 26px;
+}
+.island-chip:hover { background-color: #3a3a3c; }
+.island-chip:active { background-color: #48484a; }
+.island-chip-timer { color: #ff9f0a; }
+
+.island-icon-button {
+    color: #ffffff;
+    border-radius: 999px;
+    background-color: transparent;
+    transition-duration: 120ms;
+}
+.island-icon-button:hover { background-color: rgba(255, 255, 255, 0.16); }
+.island-icon-button:active { background-color: rgba(255, 255, 255, 0.24); }
+.island-icon-button.prominent { color: #000000; background-color: #ffffff; }
+.island-icon-button.prominent:active { background-color: #d1d1d6; }
+
+.island-mic-dot { background-color: #30d158; border-radius: 4px; }

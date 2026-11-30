@@ -1,0 +1,317 @@
+/*
+ * The black pill that morphs between modes (the GNOME port of IslandView.qml and
+ * IslandMouseArea.qml). It sits at the top centre of the primary monitor, just under the top bar.
+ *
+ * Mouse: click opens it (or opens a notification), right-click dismisses, middle-click
+ * plays/pauses, scrolling changes the volume, sideways scrolling slides a notification away,
+ * dragging down opens it and dragging up closes it.
+ */
+import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
+import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {accentForArt} from './artColor.js';
+import {ExpandedFace, IdleFace, MusicFace, OsdFace, TimerFace, ToastFace} from './faces.js';
+
+const MORPH_MS = 420;
+const MIC_DOT_ROOM = 18;
+const DRAG_DISTANCE = 24;
+const SWIPE_DISTANCE = 140;
+const SWIPE_SCROLL = 2; // smooth-scroll units of sideways movement that count as a swipe
+
+function fadeTo(actor, opacity) {
+    if (actor._fadeTarget !== opacity) {
+        actor._fadeTarget = opacity;
+        actor.ease({opacity, duration: 250});
+    }
+}
+
+export const IslandView = GObject.registerClass(
+class IslandView extends St.Widget {
+    _init({logic, prayer, lyrics, settings}) {
+        super._init({style_class: 'island-pill', reactive: true, track_hover: true, clip_to_allocation: true});
+        this._logic = logic;
+        this._prayer = prayer;
+        this._lyrics = lyrics;
+        this._settings = settings;
+        this.set_pivot_point(0.5, 0);
+
+        this._faces = [
+            new IdleFace(this), new MusicFace(), new TimerFace(), new OsdFace(), new ToastFace(),
+            new ExpandedFace(logic),
+        ];
+        for (const face of this._faces)
+            this.add_child(face);
+        this._micDot = new St.Widget({style_class: 'island-mic-dot', width: 8, height: 8, opacity: 0});
+        this.add_child(this._micDot);
+
+        this._target = null;
+        this._sideways = 0;
+        this._vertical = 0;
+        this._press = null;
+
+        this.connect('notify::hover', () => logic.setHovering(this.hover));
+        this.connect('button-press-event', (_a, event) => this._onPress(event));
+        this.connect('motion-event', (_a, event) => this._onMotion(event));
+        this.connect('button-release-event', (_a, event) => this._onRelease(event));
+        this.connect('scroll-event', (_a, event) => this._onScroll(event));
+
+        logic.connectObject('changed', () => this.sync(), this);
+        settings.connectObject('changed::top-margin', () => this._place(), this);
+        Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
+        Main.layoutManager.panelBox.connectObject('notify::height', () => this._place(), this);
+        Main.overview.connectObject('showing', () => this._updateVisibility(),
+            'hidden', () => this._updateVisibility(), this);
+        Main.sessionMode.connectObject('updated', () => this._updateVisibility(), this);
+        global.display.connectObject('in-fullscreen-changed', () => this._updateVisibility(), this);
+
+        Main.layoutManager.addTopChrome(this, {affectsInputRegion: true});
+        this.sync();
+        this._updateVisibility();
+    }
+
+    destroy() {
+        for (const source of [this._logic, this._settings, Main.layoutManager, Main.layoutManager.panelBox,
+            Main.overview, Main.sessionMode, global.display])
+            source.disconnectObject(this);
+        super.destroy();
+    }
+
+    // ------------------------------------------------------------ what to show
+    get musicAccent() {
+        return accentForArt(this._logic.music.artPath);
+    }
+
+    get prayerIdleText() {
+        return this._prayer.idleText(this._logic.now);
+    }
+
+    get hasLyrics() {
+        return this._lyrics.lines.length > 0;
+    }
+
+    get currentLyric() {
+        return this._lyrics.currentLine(this._logic.position);
+    }
+
+    // The music panel grows a line when the song has synced lyrics.
+    get expandedHeight() {
+        if (!this._logic.music.hasPlayer)
+            return 134;
+        return this.hasLyrics ? 256 : 232;
+    }
+
+    get _showMicDot() {
+        return this._logic.audio.micActive && this._logic.compactMode;
+    }
+
+    get _hiddenWhenIdle() {
+        return this._logic.mode === 'idle' && this._logic.hideWhenIdle && !this._logic.audio.micActive;
+    }
+
+    _targetSize(mode) {
+        const mic = this._showMicDot ? MIC_DOT_ROOM : 0;
+        switch (mode) {
+        case 'music': return [320 + mic, 32];
+        case 'timer': return [196 + mic, 32];
+        case 'osd': return [300, 38];
+        case 'toast': return [400, 78];
+        case 'expanded': return [440, this.expandedHeight];
+        default: return this._hiddenWhenIdle ? [60, 8] : [(this.prayerIdleText ? 250 : 150) + mic, 30];
+        }
+    }
+
+    get _targetRadius() {
+        const mode = this._logic.mode;
+        return mode === 'expanded' ? 32 : mode === 'toast' ? 28 : 999;
+    }
+
+    sync() {
+        const logic = this._logic;
+        const mode = logic.mode;
+        for (const face of this._faces) {
+            face.setShown(face.mode === mode && !(mode === 'idle' && this._hiddenWhenIdle));
+            if (face.visible)
+                face.update(logic, this);
+        }
+        fadeTo(this._micDot, this._showMicDot ? 255 : 0);
+        fadeTo(this, this._hiddenWhenIdle ? 0 : 255);
+        this._morphTo(this._targetSize(mode));
+        this._updateRadius();
+        this.queue_relayout();
+    }
+
+    // ------------------------------------------------------------ shape & motion
+    _morphTo([width, height]) {
+        if (this._target && this._target[0] === width && this._target[1] === height)
+            return;
+        const previous = this._target;
+        this._target = [width, height];
+        if (!previous) {
+            this.set_size(width, height);
+            this._place();
+            return;
+        }
+        // x moves with the width (same easing), so the pill stays centred while it springs.
+        this.ease({x: this._centredX(width), width, duration: MORPH_MS, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+        this.ease({height, duration: MORPH_MS + 40, mode: Clutter.AnimationMode.EASE_OUT_BACK,
+            onStopped: () => this._updateRadius()});
+        this.get_transition('height')?.connect('new-frame', () => this._updateRadius());
+        this._jelly(width * height >= previous[0] * previous[1] ? 1 : -1);
+    }
+
+    // Besides springing to its new size, the pill squashes and stretches for a moment:
+    // wider-and-flatter when it grows, narrower-and-taller when it shrinks.
+    _jelly(direction) {
+        this.ease({
+            scale_x: 1 + 0.035 * direction,
+            scale_y: 1 - 0.06 * direction,
+            duration: 130,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => this.ease({
+                scale_x: 1, scale_y: 1, duration: 420, mode: Clutter.AnimationMode.EASE_OUT_ELASTIC,
+            }),
+        });
+    }
+
+    _updateRadius() {
+        const radius = Math.round(Math.min(this.height / 2, this._targetRadius));
+        const style = `border-radius: ${radius}px;`;
+        if (this.style !== style)
+            this.style = style;
+    }
+
+    // The faces sit at the pill's top centre at their own size; the mic dot at the right.
+    vfunc_allocate(box) {
+        this.set_allocation(box);
+        const width = box.get_width();
+        const offset = this._showMicDot && this._logic.mode === 'idle' ? -MIC_DOT_ROOM / 2 : 0;
+        for (const face of this._faces) {
+            const [, faceWidth] = face.get_preferred_width(-1);
+            const [, faceHeight] = face.get_preferred_height(faceWidth);
+            const x = Math.round((width - faceWidth) / 2 + offset);
+            face.allocate(new Clutter.ActorBox({x1: x, y1: 0, x2: x + faceWidth, y2: faceHeight}));
+        }
+        const dotX = width - 12 - 8;
+        const dotY = Math.round((box.get_height() - 8) / 2);
+        this._micDot.allocate(new Clutter.ActorBox({x1: dotX, y1: dotY, x2: dotX + 8, y2: dotY + 8}));
+    }
+
+    _centredX(width) {
+        const monitor = Main.layoutManager.primaryMonitor;
+        return monitor ? Math.round(monitor.x + (monitor.width - width) / 2) : 0;
+    }
+
+    _place() {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return;
+        const top = Main.layoutManager.panelBox.visible ? Main.layoutManager.panelBox.height : 0;
+        this.set_position(this._centredX(this._target?.[0] ?? this.width),
+            monitor.y + top + this._settings.get_int('top-margin'));
+    }
+
+    _updateVisibility() {
+        const fullscreen = Main.layoutManager.primaryMonitor?.inFullscreen ?? false;
+        this.visible = !Main.sessionMode.isLocked && !Main.overview.visible && !fullscreen;
+    }
+
+    // ------------------------------------------------------------ mouse
+    _onPress(event) {
+        this._press = {y: event.get_coords()[1]};
+        this._dragged = false;
+        return Clutter.EVENT_STOP;
+    }
+
+    _onMotion(event) {
+        if (!this._press || this._dragged)
+            return Clutter.EVENT_PROPAGATE;
+        const dy = event.get_coords()[1] - this._press.y;
+        if (Math.abs(dy) >= DRAG_DISTANCE) {
+            this._dragged = true;
+            this._gesture(dy > 0 ? 'down' : 'up');
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _onRelease(event) {
+        const wasPressed = !!this._press;
+        this._press = null;
+        if (wasPressed && !this._dragged)
+            this._click(event.get_button());
+        return Clutter.EVENT_STOP;
+    }
+
+    _click(button) {
+        const logic = this._logic;
+        if (button === Clutter.BUTTON_MIDDLE)
+            logic.playPause();
+        else if (button === Clutter.BUTTON_SECONDARY)
+            this._dismissOrClose();
+        else if (button === Clutter.BUTTON_PRIMARY && logic.mode === 'toast')
+            logic.activateToast();
+        else if (button === Clutter.BUTTON_PRIMARY && logic.compactMode)
+            logic.setExpanded(true);
+    }
+
+    _dismissOrClose() {
+        if (this._logic.mode === 'toast')
+            this._logic.dismissToast();
+        else
+            this._logic.setExpanded(false);
+    }
+
+    _gesture(direction) {
+        if (direction === 'down' && this._logic.compactMode)
+            this._logic.setExpanded(true);
+        else if (direction === 'up')
+            this._dismissOrClose();
+    }
+
+    _onScroll(event) {
+        if (event.is_pointer_emulated())
+            return Clutter.EVENT_STOP;
+        let [dx, dy] = [0, 0];
+        switch (event.get_scroll_direction()) {
+        case Clutter.ScrollDirection.SMOOTH: [dx, dy] = event.get_scroll_delta(); break;
+        case Clutter.ScrollDirection.UP: dy = -1; break;
+        case Clutter.ScrollDirection.DOWN: dy = 1; break;
+        case Clutter.ScrollDirection.LEFT: dx = -1; break;
+        case Clutter.ScrollDirection.RIGHT: dx = 1; break;
+        }
+        // Touchpads send both directions at once; follow the stronger one.
+        if (Math.abs(dx) > Math.abs(dy)) {
+            this._sideways += dx;
+            if (Math.abs(this._sideways) >= SWIPE_SCROLL && this._logic.mode === 'toast') {
+                this._swipeAway(this._sideways > 0 ? 1 : -1);
+                this._sideways = 0;
+            }
+            return Clutter.EVENT_STOP;
+        }
+        this._sideways = 0;
+        this._vertical += dy;
+        while (Math.abs(this._vertical) >= 1) {
+            const step = this._vertical > 0 ? 1 : -1;
+            this._logic.changeVolume(-step);
+            this._vertical -= step;
+        }
+        return Clutter.EVENT_STOP;
+    }
+
+    // A sideways swipe slides the notification out before it is dismissed.
+    _swipeAway(direction) {
+        const face = this._faces.find(f => f.mode === 'toast');
+        face.ease({
+            translation_x: direction * SWIPE_DISTANCE,
+            opacity: 0,
+            duration: 180,
+            mode: Clutter.AnimationMode.EASE_IN_CUBIC,
+            onComplete: () => {
+                this._logic.dismissToast();
+                face.translation_x = 0;
+                face.opacity = face.shown ? 255 : 0;
+            },
+        });
+    }
+});
