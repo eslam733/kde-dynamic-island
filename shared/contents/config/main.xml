@@ -100,6 +100,26 @@
       <label>Tell me when software updates are available</label>
       <default>true</default>
     </entry>
+    <entry name="focusMinutes" type="Int">
+      <label>Focus timer: minutes of focus</label>
+      <default>25</default>
+    </entry>
+    <entry name="focusBreakMinutes" type="Int">
+      <label>Focus timer: minutes of break</label>
+      <default>5</default>
+    </entry>
+    <entry name="weatherEnabled" type="Bool">
+      <label>Show the weather in the open island (Open-Meteo)</label>
+      <default>true</default>
+    </entry>
+    <entry name="hijriOffset" type="Int">
+      <label>Days to shift the Hijri date for local moon sighting</label>
+      <default>0</default>
+    </entry>
+    <entry name="adhanFile" type="String">
+      <label>Audio file to play at prayer time instead of the chime</label>
+      <default></default>
+    </entry>
     <entry name="openSettingsRequest" type="String">
       <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
       <default></default>

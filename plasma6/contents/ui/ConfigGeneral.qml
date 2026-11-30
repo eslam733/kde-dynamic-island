@@ -22,6 +22,11 @@ KCM.SimpleKCM {
     property alias cfg_privacyIndicators: form.cfg_privacyIndicators
     property alias cfg_heatWarnings: form.cfg_heatWarnings
     property alias cfg_updateAlerts: form.cfg_updateAlerts
+    property alias cfg_weatherEnabled: form.cfg_weatherEnabled
+    property alias cfg_focusMinutes: form.cfg_focusMinutes
+    property alias cfg_focusBreakMinutes: form.cfg_focusBreakMinutes
+    property alias cfg_hijriOffset: form.cfg_hijriOffset
+    property alias cfg_adhanFile: form.cfg_adhanFile
     property alias cfg_locationCity: form.cfg_locationCity
     property alias cfg_locationCountry: form.cfg_locationCountry
     property alias cfg_locationUpdated: form.cfg_locationUpdated

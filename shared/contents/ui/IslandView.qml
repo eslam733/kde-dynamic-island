@@ -17,7 +17,8 @@ Item {
     property var island
 
     readonly property string mode: island.mode
-    readonly property bool compactMode: mode === "idle" || mode === "music" || mode === "timer" || mode === "job" || mode === "rec"
+    readonly property bool compactMode: mode === "idle" || mode === "music" || mode === "timer" || mode === "job"
+        || mode === "rec" || mode === "focus"
     // Privacy dots, like the iPhone: orange while a microphone records, green while the camera is on.
     readonly property bool showMicDot: island.micActive && compactMode
     readonly property bool showCameraDot: island.cameraActive && compactMode
@@ -37,6 +38,7 @@ Item {
         case "timer": return Qt.size(196 + mic, 32);
         case "job": return Qt.size(300 + mic, 32);
         case "rec": return Qt.size(150 + mic, 32);
+        case "focus": return Qt.size(210 + mic, 32);
         case "osd": return island.osdText ? Qt.size(Math.min(320, chipMetrics.width + 70), 34) : Qt.size(300, 38);
         case "toast": return Qt.size(400, 78);
         case "expanded": return Qt.size(440, expandedHeight);
@@ -47,15 +49,21 @@ Item {
     // The next prayer appears as a countdown during the last `prayerIdleMinutes` before it.
     readonly property int prayerMinutesLeft: island.nextPrayer
         ? Math.max(0, Math.ceil((island.nextPrayer.time.getTime() - island.now) / 60000)) : -1
+    // In Ramadan, Fajr is the end of suhoor and Maghrib is iftar; their countdowns start an hour ahead.
+    readonly property bool ramadanMeal: island.isRamadan && !!island.nextPrayer
+        && (island.nextPrayer.key === "maghrib" || island.nextPrayer.key === "fajr")
+    readonly property string prayerLabel: !island.nextPrayer ? ""
+        : ramadanMeal ? (island.nextPrayer.key === "maghrib" ? i18n("Iftar") : i18n("Suhoor ends"))
+        : island.nextPrayer.name
     readonly property bool showPrayerInIdle: island.prayerOn && prayerMinutesLeft >= 0
-        && prayerMinutesLeft <= island.prayerIdleMinutes
+        && prayerMinutesLeft <= (ramadanMeal ? Math.max(60, island.prayerIdleMinutes) : island.prayerIdleMinutes)
     // A meeting coming up soon takes the idle countdown slot before the next prayer.
     readonly property var idleMeeting: island.nextMeeting
     readonly property bool showUpcoming: !!idleMeeting || showPrayerInIdle
-    readonly property string upcomingEmoji: idleMeeting ? "📅" : "🕌"
+    readonly property string upcomingEmoji: idleMeeting ? "📅" : ramadanMeal ? "🌙" : "🕌"
     readonly property color upcomingColor: idleMeeting ? "#7fd3ff" : "#8ee6a3"
     // Shown as "<name> <when>": the name may be shortened, the "in 4m" part never is.
-    readonly property string upcomingName: idleMeeting ? idleMeeting.title : (showPrayerInIdle ? island.nextPrayer.name : "")
+    readonly property string upcomingName: idleMeeting ? idleMeeting.title : (showPrayerInIdle ? prayerLabel : "")
     readonly property string upcomingWhen: {
         const target = idleMeeting ? idleMeeting.start : (showPrayerInIdle ? island.nextPrayer.time : null);
         if (!target) {
@@ -75,7 +83,9 @@ Item {
     }
 
     // The music panel grows a line when the song has synced lyrics.
-    readonly property int expandedHeight: island.hasPlayer ? (island.lyrics.length ? 256 : 232) : 134
+    // Without music it shows the clock and, below it, the rest of today's meetings (30 px each).
+    readonly property int expandedHeight: island.hasPlayer ? (island.lyrics.length ? 256 : 232)
+        : 134 + island.agenda.length * 36
 
     // Music colours follow the album art (KDE's ImageColors), kept bright enough on black.
     Kirigami.ImageColors {
@@ -397,6 +407,44 @@ Item {
                 height: 18
                 color: "#64d2ff"
                 value: win.island.jobPercent / 100
+            }
+        }
+
+        // ------------------------------------------------------------ focus timer (compact)
+        Layer {
+            shown: win.mode === "focus"
+            width: 210
+            height: 32
+            anchors.horizontalCenterOffset: -win.dotsWidth / 2
+            readonly property color tint: win.island.focusPhase === "work" ? "#ff6b5f" : "#30d158"
+
+            ProgressRing {
+                id: focusRing
+                anchors.left: parent.left
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                height: 18
+                color: parent.tint
+                value: win.island.focusTotal > 0 ? win.island.focusRemaining / win.island.focusTotal : 0
+            }
+            PC3.Label {
+                anchors.left: focusRing.right
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.island.focusPhase === "work" ? i18n("Focus") : i18n("Break")
+                color: parent.tint
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+            }
+            PC3.Label {
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.island.formatSeconds(win.island.focusRemaining)
+                color: parent.tint
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
             }
         }
 
@@ -815,9 +863,57 @@ Item {
                     }
                     PC3.Label {
                         Layout.fillWidth: true
-                        text: Qt.formatDate(new Date(win.island.now), "dddd\nd MMMM")
+                        text: Qt.formatDate(new Date(win.island.now), "dddd, d MMMM") + "\n" + win.island.hijriText
+                            + (win.island.isRamadan ? "  🌙" : "")
                         color: win.subtleColor
                         font.pixelSize: 12
+                        lineHeight: 1.15
+                    }
+                    // Weather
+                    RowLayout {
+                        visible: win.island.weatherText !== ""
+                        spacing: 6
+                        Text {
+                            text: win.island.weatherEmoji
+                            font.family: "Noto Color Emoji"
+                            font.pixelSize: 22
+                        }
+                        PC3.Label {
+                            text: win.island.weatherText
+                            color: win.textColor
+                            font.pixelSize: 22
+                            font.weight: Font.Light
+                        }
+                    }
+                }
+
+                // The rest of today's meetings, with Join buttons
+                Repeater {
+                    model: win.island.hasPlayer ? [] : win.island.agenda
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 24
+                        spacing: 10
+                        PC3.Label {
+                            text: win.island.formatClock(modelData.start)
+                            color: "#7fd3ff"
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                            Layout.preferredWidth: 64
+                        }
+                        PC3.Label {
+                            Layout.fillWidth: true
+                            text: modelData.title
+                            color: win.textColor
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                        Chip {
+                            visible: !!modelData.link
+                            text: modelData.start.getTime() <= win.island.now ? i18n("Join now") : i18n("Join")
+                            textColor: "#7fd3ff"
+                            onClicked: win.island.joinMeeting(modelData)
+                        }
                     }
                 }
 
@@ -838,8 +934,13 @@ Item {
                     }
                     Item { Layout.fillWidth: true }
 
+                    Chip {
+                        text: win.island.focusPhase ? i18n("Stop focus") : i18n("Focus")
+                        textColor: win.island.focusPhase ? "#ff453a" : "#ff9f8a"
+                        onClicked: win.island.focusPhase ? win.island.stopFocus() : win.island.startFocus()
+                    }
                     Repeater {
-                        model: win.island.timerRunning ? [] : [1, 5, 15, 25]
+                        model: win.island.timerRunning ? [] : [5, 15, 25]
                         Chip {
                             text: i18n("%1 min", modelData)
                             onClicked: win.island.startTimer(modelData)

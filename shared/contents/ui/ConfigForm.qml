@@ -25,6 +25,11 @@ Kirigami.FormLayout {
     property alias cfg_privacyIndicators: privacyIndicators.checked
     property alias cfg_heatWarnings: heatWarnings.checked
     property alias cfg_updateAlerts: updateAlerts.checked
+    property alias cfg_weatherEnabled: weatherEnabled.checked
+    property alias cfg_focusMinutes: focusMinutes.value
+    property alias cfg_focusBreakMinutes: focusBreakMinutes.value
+    property alias cfg_hijriOffset: hijriOffset.value
+    property alias cfg_adhanFile: adhanFile.text
     // Filled in by Plasma from the saved settings; only shown here, never edited.
     property string cfg_locationCity
     property string cfg_locationCountry
@@ -51,6 +56,30 @@ Kirigami.FormLayout {
         id: lyricsEnabled
         Kirigami.FormData.label: i18n("Music:")
         text: i18n("Show synced lyrics (looks songs up on lrclib.net)")
+    }
+
+    QQC2.CheckBox {
+        id: weatherEnabled
+        Kirigami.FormData.label: i18n("Weather:")
+        text: i18n("Show the weather in the open island (Open-Meteo)")
+    }
+
+    Kirigami.Separator {
+        Kirigami.FormData.isSection: true
+        Kirigami.FormData.label: i18n("Focus timer")
+    }
+    MinutesBox {
+        id: focusMinutes
+        Kirigami.FormData.label: i18n("Focus for:")
+        from: 5
+        to: 120
+    }
+    MinutesBox {
+        id: focusBreakMinutes
+        Kirigami.FormData.label: i18n("Then a break of:")
+        from: 1
+        to: 60
+        stepSize: 1
     }
 
     Kirigami.Separator {
@@ -138,9 +167,27 @@ Kirigami.FormLayout {
         enabled: prayerEnabled.checked
         to: 60
     }
+    QQC2.SpinBox {
+        id: hijriOffset
+        Kirigami.FormData.label: i18n("Hijri date adjustment:")
+        enabled: prayerEnabled.checked
+        from: -2
+        to: 2
+        textFromValue: function (value) {
+            return value === 0 ? i18n("None") : (value > 0 ? "+" : "") + i18np("%1 day", "%1 days", value);
+        }
+        valueFromText: function (text) { return parseInt(text, 10) || 0; }
+    }
+    QQC2.TextField {
+        id: adhanFile
+        Kirigami.FormData.label: i18n("Adhan audio file:")
+        Layout.minimumWidth: 320
+        enabled: prayerEnabled.checked
+        placeholderText: i18n("Optional: path to an .mp3, .ogg or .wav file")
+    }
     QQC2.CheckBox {
         id: prayerChime
         enabled: prayerEnabled.checked
-        text: i18n("Soft chime at prayer time")
+        text: i18n("Play a sound at prayer time (the adhan file above, or a soft chime)")
     }
 }

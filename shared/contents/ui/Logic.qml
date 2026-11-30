@@ -7,6 +7,7 @@
 import QtQuick 2.15
 import "prayer.js" as Prayer
 import "calendar.js" as Calendar
+import "hijri.js" as Hijri
 
 Item {
     id: root
@@ -32,6 +33,7 @@ Item {
         : expanded ? "expanded"
         : jobActive ? "job"
         : recording ? "rec"
+        : focusPhase ? "focus"
         : timerRunning ? "timer"
         : musicActive ? "music"
         : "idle"
@@ -48,6 +50,7 @@ Item {
         interval: 500
         repeat: true
         running: root.mode === "idle" || root.expanded || root.timerRunning || root.isPlaying || root.recording
+            || root.focusPhase !== ""
             || root.prayerOn
         triggeredOnStart: true
         onTriggered: root.now = Date.now()
@@ -154,7 +157,14 @@ Item {
 
     Connections {
         target: root.src
-        function onNotificationArrived(toast) { root.pushToast(toast); }
+        function onNotificationArrived(toast) {
+            // While focusing, everyday notifications wait for the break (urgent ones still show).
+            if (root.focusPhase === "work" && toast.accent !== "#ff453a") {
+                root.heldNotifications.push(toast);
+                return;
+            }
+            root.pushToast(toast);
+        }
     }
 
     // Plasma has no switch for "no popups", so the island uses Do Not Disturb:
@@ -343,10 +353,19 @@ Item {
     readonly property var pluggedIn: src.pluggedIn
     readonly property string batteryState: src.batteryState
     property int lowBatteryWarned: 101
+    property int lastBrightness: -1
 
     Connections {
         target: root.src
-        function onBrightnessTouched(percent) { root.showOsd("video-display-brightness", percent); }
+        function onBrightnessTouched(percent) {
+            // Brightness keys move in small steps; KDE dimming an idle screen (and waking it) jumps
+            // a long way at once. Show the bar only for the small steps.
+            const last = root.lastBrightness;
+            root.lastBrightness = percent;
+            if (last < 0 || Math.abs(percent - last) <= 15) {
+                root.showOsd("video-display-brightness", percent);
+            }
+        }
     }
 
     property var lastPluggedIn: undefined
@@ -614,8 +633,8 @@ Item {
             }
         }
 
-        // Probably in a call: try again on the next check.
-        if (micActive) {
+        // Probably in a call, or focusing: try again on the next check.
+        if (micActive || focusPhase === "work") {
             return;
         }
 
@@ -728,11 +747,14 @@ Item {
             if (startedAgo >= 0 && startedAgo < 5 * 60 * 1000 && !prayerAnnounced[tag]) {
                 prayerAnnounced[tag] = true;
                 if (cfg.prayerChime) {
-                    playSound("/usr/share/sounds/freedesktop/stereo/complete.oga");
+                    // A full adhan from the user's own audio file, or the soft chime.
+                    const adhan = (cfg.adhanFile || "").trim().replace(/^file:\/\//, "");
+                    playSound(adhan || "/usr/share/sounds/freedesktop/stereo/complete.oga");
                 }
+                const iftar = isRamadan && previous.key === "maghrib";
                 pushToast({
-                    emoji: "🕌",
-                    caption: i18n("Prayer time"),
+                    emoji: iftar ? "🌙" : "🕌",
+                    caption: iftar ? i18n("Iftar") : i18n("Prayer time"),
                     title: i18n("It's time for %1", previous.name),
                     body: place ? i18n("%1 · %2", formatClock(previous.time), place) : formatClock(previous.time),
                     accent: "#34c759",
@@ -978,5 +1000,177 @@ Item {
                 });
             }
         });
+    }
+
+    // ---------------------------------------------------------------- focus timer (Pomodoro)
+    // 25 minutes of focus, then a 5-minute break, repeating until stopped. During focus the
+    // health reminders pause and everyday notifications wait for the break.
+    property string focusPhase: ""          // "", "work" or "break"
+    property double focusEnd: 0
+    property int focusRounds: 0
+    property var heldNotifications: []
+    readonly property int focusWorkMinutes: cfg.focusMinutes > 0 ? cfg.focusMinutes : 25
+    readonly property int focusBreakMinutes: cfg.focusBreakMinutes > 0 ? cfg.focusBreakMinutes : 5
+    readonly property int focusRemaining: focusPhase ? Math.max(0, Math.ceil((focusEnd - now) / 1000)) : 0
+    readonly property int focusTotal: (focusPhase === "work" ? focusWorkMinutes : focusBreakMinutes) * 60
+
+    function startFocus() {
+        focusRounds = 0;
+        enterFocusPhase("work");
+        expanded = false;
+    }
+    function stopFocus() {
+        focusPhase = "";
+        releaseHeldNotifications();
+    }
+    function enterFocusPhase(phase) {
+        focusPhase = phase;
+        focusEnd = Date.now() + (phase === "work" ? focusWorkMinutes : focusBreakMinutes) * 60000;
+        now = Date.now();
+    }
+    function releaseHeldNotifications() {
+        const held = heldNotifications;
+        heldNotifications = [];
+        if (held.length === 1) {
+            pushToast(held[0]);
+        } else if (held.length > 1) {
+            pushToast({
+                icon: "preferences-desktop-notification",
+                caption: i18n("While you focused"),
+                title: i18np("%1 notification", "%1 notifications", held.length),
+                body: held.slice(0, 3).map(function (t) { return t.caption || t.title; }).join(", "),
+                accent: "#0a84ff",
+                duration: 8000,
+            });
+        }
+    }
+    onFocusRemainingChanged: {
+        if (!focusPhase || focusRemaining > 0) {
+            return;
+        }
+        playSound("/usr/share/sounds/freedesktop/stereo/complete.oga");
+        if (focusPhase === "work") {
+            focusRounds++;
+            enterFocusPhase("break");
+            pushToast({ emoji: "☕", caption: i18n("Break"), title: i18n("Time for a %1-minute break", focusBreakMinutes),
+                        body: i18np("%1 focus round done", "%1 focus rounds done", focusRounds), accent: "#30d158", duration: 8000 });
+            releaseHeldNotifications();
+        } else {
+            enterFocusPhase("work");
+            pushToast({ emoji: "🎯", caption: i18n("Focus"), title: i18n("Back to focus for %1 minutes", focusWorkMinutes),
+                        body: "", accent: "#ff453a", duration: 6000 });
+        }
+    }
+
+    // ---------------------------------------------------------------- today's agenda
+    // The rest of today's meetings (from the calendar link) for the open panel.
+    readonly property var agenda: {
+        const t = now;
+        const end = new Date(t);
+        end.setHours(23, 59, 59, 999);
+        return upcomingMeetings.filter(function (m) {
+            return m.end.getTime() > t && m.start.getTime() <= end.getTime();
+        }).slice(0, 3);
+    }
+    function joinMeeting(meeting) {
+        if (meeting && meeting.link) {
+            Qt.openUrlExternally(meeting.link);
+        }
+    }
+
+    // ---------------------------------------------------------------- weather (Open-Meteo)
+    // Current temperature for the prayer-times location, every 30 minutes. Open-Meteo is free and
+    // needs no account; only the rough coordinates are sent.
+    property string weatherText: ""
+    property string weatherEmoji: ""
+    readonly property bool weatherOn: cfg.weatherEnabled && hasLocation
+    function weatherIcon(code, isDay) {
+        if (code === 0) return isDay ? "☀️" : "🌙";
+        if (code <= 2) return isDay ? "🌤️" : "☁️";
+        if (code === 3) return "☁️";
+        if (code === 45 || code === 48) return "🌫️";
+        if (code >= 51 && code <= 57) return "🌦️";
+        if (code >= 61 && code <= 67) return "🌧️";
+        if (code >= 71 && code <= 77) return "❄️";
+        if (code >= 80 && code <= 82) return "🌦️";
+        if (code >= 85 && code <= 86) return "🌨️";
+        if (code >= 95) return "⛈️";
+        return "🌡️";
+    }
+    function fetchWeather() {
+        if (!weatherOn) {
+            weatherText = "";
+            return;
+        }
+        const xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE || xhr.status !== 200) {
+                return;
+            }
+            try {
+                const c = JSON.parse(xhr.responseText).current;
+                root.weatherEmoji = root.weatherIcon(c.weather_code, c.is_day === 1);
+                root.weatherText = Math.round(c.temperature_2m) + "°";
+            } catch (e) {
+                // keep the last reading
+            }
+        };
+        xhr.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=" + cfg.latitude.toFixed(2)
+                 + "&longitude=" + cfg.longitude.toFixed(2) + "&current=temperature_2m,weather_code,is_day");
+        xhr.send();
+    }
+    onWeatherOnChanged: fetchWeather()
+    Timer {
+        interval: 30 * 60 * 1000
+        repeat: true
+        running: root.weatherOn
+        triggeredOnStart: true
+        onTriggered: root.fetchWeather()
+    }
+
+    // ---------------------------------------------------------------- Hijri date & Ramadan
+    // Today's Hijri date from AlAdhan (only the date is sent), refreshed daily; the offline
+    // calculation is used until then. `hijriOffset` shifts it for local moon sighting.
+    property var hijriOnline: null      // { key: "dd-mm-yyyy", day, month, year }
+    // The offset shifts which Gregorian day we ask about, e.g. -1 when the month started a day later locally.
+    function hijriKey() {
+        const d = new Date(now);
+        d.setDate(d.getDate() + (cfg.hijriOffset || 0));
+        return Qt.formatDate(d, "dd-MM-yyyy");
+    }
+    readonly property var hijriToday: {
+        const d = new Date(now);
+        d.setDate(d.getDate() + (cfg.hijriOffset || 0));
+        const key = Qt.formatDate(d, "dd-MM-yyyy");
+        return hijriOnline && hijriOnline.key === key ? hijriOnline : Hijri.fromDate(d, 0);
+    }
+    readonly property string hijriText: Hijri.format(hijriToday, false)
+    readonly property bool isRamadan: hijriToday.month === 9
+    function fetchHijri() {
+        const key = hijriKey();
+        if (hijriOnline && hijriOnline.key === key) {
+            return;
+        }
+        const xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE || xhr.status !== 200) {
+                return;
+            }
+            try {
+                const h = JSON.parse(xhr.responseText).data.hijri;
+                root.hijriOnline = { key: key, day: parseInt(h.day, 10), month: h.month.number, year: parseInt(h.year, 10) };
+            } catch (e) {
+                // keep the calculation
+            }
+        };
+        xhr.open("GET", "https://api.aladhan.com/v1/gToH/" + key);
+        xhr.send();
+    }
+    Timer {
+        interval: 60 * 60 * 1000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: root.fetchHijri()
     }
 }
