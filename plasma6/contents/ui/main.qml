@@ -38,7 +38,10 @@ PlasmoidItem {
         // ---------------------------------------------------------- music
         Mpris.Mpris2Model { id: mpris2Model }
         readonly property var player: mpris2Model.currentPlayer
+        // Browsers stay registered as "Stopped" players with no song after a tab played media;
+        // only count a player that has something loaded.
         readonly property bool hasPlayer: !!player && (player.track || "") !== ""
+            && player.playbackStatus !== Mpris.PlaybackStatus.Stopped
         readonly property bool isPlaying: !!player && player.playbackStatus === Mpris.PlaybackStatus.Playing
         readonly property string trackTitle: player ? (player.track || "") : ""
         readonly property string trackArtist: player ? (player.artist || "") : ""

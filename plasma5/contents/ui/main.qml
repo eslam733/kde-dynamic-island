@@ -48,7 +48,10 @@ Item {
         }
         readonly property var player: mpris.current
         readonly property var metadata: player ? player.Metadata : undefined
+        // Browsers stay registered as "Stopped" players with no song after a tab played media;
+        // only count a player that has something loaded.
         readonly property bool hasPlayer: mpris.sources.length > 1 && !!player && !!metadata
+            && player.PlaybackStatus !== "Stopped" && !!(metadata["xesam:title"] || metadata["xesam:url"])
         readonly property bool isPlaying: hasPlayer && player.PlaybackStatus === "Playing"
         readonly property string trackTitle: metadata ? (metadata["xesam:title"] || "") : ""
         readonly property string trackArtist: metadata && metadata["xesam:artist"]
