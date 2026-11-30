@@ -2,7 +2,7 @@
 # Removes the Dynamic Island and gives KDE its own pop-ups back.
 set -uo pipefail
 
-ID=org.salah.dynamicisland
+ID=org.eslam.dynamicisland
 
 qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
 desktops().forEach(function (d) { d.widgets().forEach(function (w) { if (w.type == '$ID') w.remove(); }); });

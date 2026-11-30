@@ -34,7 +34,7 @@ Phase 2 (extras)
 3. Standalone Python/PyQt app — rejected: would re-implement what KDE already exposes.
 
 ## Decided how
-- Package id `org.salah.dynamicisland`, Plasma 5 QML (Qt 5.15), installed with `kpackagetool5`.
+- Package id `org.eslam.dynamicisland`, Plasma 5 QML (Qt 5.15), installed with `kpackagetool5`.
 - The widget is placed on the desktop (or any panel); its representation is tiny/invisible and it
   creates a `PlasmaCore.Dialog`-style frameless always-on-top window at top centre that animates
   width/height/radius.

@@ -2,10 +2,19 @@
 # Installs (or updates) the Dynamic Island widget and turns it on.
 set -euo pipefail
 
-ID=org.salah.dynamicisland
+ID=org.eslam.dynamicisland
 PKG="$(cd "$(dirname "$0")" && pwd)/$ID"
+OLD_ID=org.salah.dynamicisland   # the widget's ID in early versions
 
-kpackagetool5 -t Plasma/Applet -u "$PKG" 2>/dev/null || kpackagetool5 -t Plasma/Applet -i "$PKG"
+# Remove the old-ID widget if an early version is installed.
+if kpackagetool5 -t Plasma/Applet -l 2>/dev/null | grep -qx "$OLD_ID"; then
+    qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+desktops().forEach(function (d) { d.widgets().forEach(function (w) { if (w.type == '$OLD_ID') w.remove(); }); });
+" >/dev/null || true
+    kpackagetool5 -t Plasma/Applet -r "$OLD_ID" >/dev/null || true
+fi
+
+kpackagetool5 -t Plasma/Applet -u "$PKG" >/dev/null 2>&1 || kpackagetool5 -t Plasma/Applet -i "$PKG"
 
 # The island replaces KDE's own volume/brightness pop-up.
 kwriteconfig5 --file plasmarc --group OSD --key Enabled false

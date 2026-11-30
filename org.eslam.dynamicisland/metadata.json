@@ -4,7 +4,7 @@
         "Category": "Utilities",
         "Description": "An iPhone-style Dynamic Island: music, notifications, volume, brightness, battery, Bluetooth, Wi-Fi and timers in a morphing pill at the top of the screen",
         "Icon": "view-media-playlist",
-        "Id": "org.salah.dynamicisland",
+        "Id": "org.eslam.dynamicisland",
         "License": "GPL-2.0+",
         "Name": "Dynamic Island",
         "ServiceTypes": [ "Plasma/Applet" ],

@@ -74,7 +74,7 @@ Right-click the desktop → **Enter Edit Mode** → hover the Dynamic Island wid
 
 ## How it works
 
-It's a Plasma widget (`org.salah.dynamicisland`) that opens two small always-on-top windows:
+It's a Plasma widget (`org.eslam.dynamicisland`) that opens two small always-on-top windows:
 
 - **A drawing window.** It has a fixed size and lets clicks pass through it, so the pill can change shape smoothly without the window ever moving or resizing.
 - **A click window.** It's invisible and sits exactly over the pill to catch clicks, hover and scrolling.
