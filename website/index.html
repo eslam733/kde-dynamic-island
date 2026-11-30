@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header class="top">
@@ -35,7 +35,7 @@
         </div>
         <div class="screen-copy">
           <h1 id="hero-title">The Dynamic Island, on your KDE desktop.</h1>
-          <p>A black pill at the top of the screen that shows what's happening right now: the song you're playing, a new message, a download, the next prayer. Then it gets out of the way.</p>
+          <p>A black pill at the top of the screen that shows what's happening right now: music, calls, meetings, messages, downloads, or the next prayer. Then it gets out of the way.</p>
           <div class="actions">
             <a class="button primary" href="#install">Install it</a>
             <a class="button" href="https://github.com/eslam733/kde-dynamic-island">View the code on GitHub</a>
@@ -50,10 +50,12 @@
         <button data-show="music">Music</button>
         <button data-show="expanded">Music panel</button>
         <button data-show="meeting">Meeting</button>
+        <button data-show="call">Call</button>
         <button data-show="panel">Quick toggles</button>
         <button data-show="focus">Focus</button>
         <button data-show="prayer">Prayer</button>
         <button data-show="job">Download</button>
+        <button data-show="speed">Speed</button>
         <button data-show="osd">Volume</button>
         <button data-show="reminder">Drink water</button>
         <button data-show="timer">Timer</button>
@@ -65,18 +67,20 @@
       <p class="lede">The island stays small until something happens. Only the most important thing shows, and the rest waits its turn.</p>
 
       <dl class="feature-list">
-        <div><dt>Nothing going on</dt><dd>The time and your battery level. In the 30 minutes before a prayer or a meeting, a countdown appears too. Open it for the weather, the Hijri date, today's meetings and quick toggles.</dd></div>
-        <div><dt>Music</dt><dd>Album art, the song title sliding by, and bars that move with the real sound, tinted with the album's colours. Click for synced lyrics, a progress bar you can click to seek, volume, shuffle, repeat, and play controls. Chips let you switch between open players. Works with Spotify, browsers, VLC and any player KDE can control.</dd></div>
-        <div><dt>Notifications</dt><dd>The app icon, title, message, and action buttons, in place of KDE's usual pop-up. Click to open it, swipe it sideways to dismiss it.</dd></div>
-        <div><dt>Downloads and file copies</dt><dd>The file name, the percentage and a progress ring, then "Done" when it finishes.</dd></div>
-        <div><dt>Volume and brightness</dt><dd>A slim level bar instead of KDE's on-screen pop-up. Scroll over the island to change the volume.</dd></div>
-        <div><dt>Meetings</dt><dd>Paste your Google Calendar's private iCal link and the island tells you 10 minutes before each meeting, counts down, and lets you join the Google Meet, Zoom or Teams call with one click. Recurring meetings and time zones are handled.</dd></div>
-        <div><dt>Prayer times</dt><dd>A heads-up 10 minutes before each prayer and a soft chime or adhan when it's time. Your location is detected automatically and the calculation method follows your country. The times match AlAdhan to the minute.</dd></div>
-        <div><dt>Health reminders</dt><dd>Drink water, stand up, rest your eyes, check your posture. They pause while you're away from the computer or on a call.</dd></div>
-        <div><dt>Focus timer</dt><dd>A Pomodoro timer. Health reminders pause and everyday notifications wait for the break.</dd></div>
-        <div><dt>Phone</dt><dd>Connect via KDE Connect to see your phone's battery, ring it, and mute incoming calls.</dd></div>
-        <div><dt>Privacy dots</dt><dd>An orange dot for a recording microphone, a green dot for an open webcam, and a red REC pill for screen recorders.</dd></div>
-        <div><dt>Everything else</dt><dd>Quick toggles, a "Copied" chip, screenshot thumbnails, keyboard layout chips, heat warnings, update alerts, charger plugged in, battery low or full, Bluetooth headphones connecting (with their battery level), Wi-Fi and VPN changes, and quick 1 to 25 minute timers.</dd></div>
+        <div><dt>Nothing going on</dt><dd>You see the time and battery. Before a prayer or meeting, you see a countdown; open the island for the clock, dates, weather, meetings, today's row, clipboard history, quick toggles, phone controls, and focus chips.</dd></div>
+        <div><dt>Music</dt><dd>Any MPRIS player can show album art, a scrolling title and artist, and sound-level bars tinted from the art. Open it for lyrics, seeking, volume, shuffle, repeat, player switching, and play controls; short sounds do not take over.</dd></div>
+        <div><dt>Calls</dt><dd>After a microphone is held for more than eight seconds, a green pill shows the app, call timer, and mute button. It supports calls in Meet, Zoom, Teams, Slack, and Discord, and can quiet everyday notifications.</dd></div>
+        <div><dt>Notifications</dt><dd>Notifications replace KDE's pop-ups and keep up to two app buttons. Click to open, right-click to dismiss, hover to keep one open, or swipe a message away; Spectacle notifications show a thumbnail.</dd></div>
+        <div><dt>Meetings</dt><dd>Use a private iCal link for heads-ups, countdowns, and Join buttons for Google Meet, Zoom, or Teams. Recurring meetings, time zones, cancellations, moved or declined meetings, and all-day events are handled.</dd></div>
+        <div><dt>Prayer times</dt><dd>Prayer heads-ups, a soft chime or your adhan file, and a Prayed button use your rough location and the country's method. Times match AlAdhan, and Ramadan mode counts down to Iftar and the end of Suhoor.</dd></div>
+        <div><dt>Health and daily log</dt><dd>Water, stand-up, eye-rest, and posture reminders pause when you are away, locked, in a call, or focusing. The open island tracks water, prayers, active time, focus rounds, and a daily summary, with a break suggestion after two hours.</dd></div>
+        <div><dt>Focus timer</dt><dd>Run a Pomodoro with 25/5 defaults, custom lengths, a red work ring, and a green break ring. Everyday notifications wait and health reminders pause while you focus.</dd></div>
+        <div><dt>Downloads and speed</dt><dd>KDE downloads and file copies show the file, percentage, progress ring, and Done. A live speed pill appears when downloads stay above 1 MiB/s for a few seconds.</dd></div>
+        <div><dt>Work</dt><dd>See GitHub checks for your open pull requests, clipboard history (tap a recent copy to copy it again), and automatic quiet mode during calls or screen sharing. Quiet mode holds everyday notifications and shows a summary later; urgent notifications and calls still show.</dd></div>
+        <div><dt>Phone</dt><dd>KDE Connect shows your phone battery and lets you ring it. Calls can be muted, and incoming texts can be replied to from the island.</dd></div>
+        <div><dt>Privacy dots</dt><dd>An orange dot means the microphone is recording and a green dot means the webcam is on. Known recorders and ffmpeg screen grabs show a red REC pill with elapsed time.</dd></div>
+        <div><dt>Languages and screens</dt><dd>Choose Automatic, English, or العربية, with right-to-left layout, Arabic dates, and Hijri month names. Show one island on every screen, or keep it on the desktop's screen.</dd></div>
+        <div><dt>Everything else</dt><dd>Volume and brightness use a slim bar, with scroll for volume and click, drag, middle-click, and right-click controls. You also get quick toggles, timers, copied previews, keyboard and Caps Lock chips, charger and battery alerts, Bluetooth battery, Wi-Fi and VPN changes, heat warnings, software updates, and dimming ignored by the bar.</dd></div>
       </dl>
     </section>
 
@@ -94,6 +98,8 @@
         <figure><img src="screenshots/caps-lock.png" alt="Caps Lock on chip" loading="lazy"><figcaption>Caps Lock</figcaption></figure>
         <figure><img src="screenshots/copied.png" alt="Copied chip with the start of the copied text" loading="lazy"><figcaption>Copied</figcaption></figure>
         <figure><img src="screenshots/volume.png" alt="Volume level bar at 100" loading="lazy"><figcaption>Volume</figcaption></figure>
+        <figure><img src="screenshots/download-speed.png" alt="Download speed pill showing a live transfer rate" loading="lazy"><figcaption>Download speed</figcaption></figure>
+        <figure><img src="screenshots/call.png" alt="Green call pill with the app name, timer, and mute button" loading="lazy"><figcaption>Call</figcaption></figure>
       </div>
       <h3 class="shots-title">Messages</h3>
       <div class="shots">
@@ -108,6 +114,7 @@
       <h3 class="shots-title">The open island</h3>
       <div class="shots shots-wide">
         <figure><img src="screenshots/quick-toggles.png" alt="Open island: clock, date, Hijri date, weather, quick toggles, focus and timer buttons" loading="lazy"><figcaption>Open island with quick toggles</figcaption></figure>
+        <figure><img src="screenshots/today-panel.png" alt="Open island with today's prayers, water, failing pull requests, clipboard history, and toggles" loading="lazy"><figcaption>Open island with today's prayers, water and clipboard</figcaption></figure>
         <figure><img src="screenshots/arabic.png" alt="The open island in Arabic, laid out right to left" loading="lazy"><figcaption>Arabic interface</figcaption></figure>
       </div>
     </section>
@@ -136,11 +143,12 @@
       <ul>
         <li>It turns off KDE's own volume and brightness pop-up, so you don't see two.</li>
         <li>It switches on Do Not Disturb to hide KDE's notification pop-ups while the island shows them. Notifications still collect in KDE's history.</li>
-        <li>For prayer times it looks up your rough location from your internet connection (ipinfo.io), at most twice a day.</li>
+        <li>For prayer times it looks up your rough location from ipinfo.io, at most twice a day.</li>
         <li>For the Hijri date it fetches today's date from AlAdhan once a day.</li>
-        <li>For the weather it fetches the forecast every 30 minutes from Open-Meteo using your rough coordinates.</li>
-        <li>For lyrics it sends the song's title and artist to LRCLIB, a free lyrics database. You can turn this off.</li>
-        <li>For meetings it downloads your calendar from the private link you paste in. That link stays on your computer.</li>
+        <li>For the weather it fetches rough-coordinate forecasts from Open-Meteo every 30 minutes.</li>
+        <li>For lyrics it sends the song title and artist to LRCLIB. You can turn this off.</li>
+        <li>It downloads your calendar from the private link you paste in every 10 minutes. The calendar stays on your computer.</li>
+        <li>Through your own <code>gh</code> login, it checks your open GitHub pull requests every three minutes.</li>
       </ul>
     </section>
   </main>
@@ -149,6 +157,6 @@
     <p>Free and open source under the GPL. Made by <a href="https://github.com/eslam733">Eslam Mohamed</a>.</p>
   </footer>
 
-  <script src="island.js?v=2"></script>
+  <script src="island.js?v=3"></script>
 </body>
 </html>

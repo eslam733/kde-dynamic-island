@@ -299,6 +299,17 @@ h1, h2 {
 .f-osd .level { flex: 1; height: 6px; border-radius: 3px; background: #3a3a3c; overflow: hidden; }
 .f-osd .level i { display: block; height: 100%; width: var(--v, 60%); background: #fff; border-radius: 3px; transition: width 200ms ease; }
 
+/* call */
+.f-call { width: 250px; height: 34px; padding: 0 4px 0 12px; gap: 8px; font-size: 13px; font-weight: 600; }
+.f-call .phone svg { width: 18px; height: 18px; fill: #30d158; display: block; }
+.f-call .label { flex: 1; color: #30d158; }
+.f-call .mute { width: 26px; height: 26px; border-radius: 50%; background: #2c2c2e; display: grid; place-items: center; }
+.f-call .mute svg { width: 15px; height: 15px; fill: #fff; }
+
+/* download speed */
+.f-speed { width: 170px; height: 32px; padding: 0 14px 0 12px; justify-content: space-between; font-size: 13px; font-weight: 600; color: #64d2ff; }
+.f-speed .down svg { width: 16px; height: 16px; fill: #64d2ff; display: block; }
+
 /* focus timer */
 .f-focus { width: 210px; height: 32px; padding: 0 14px 0 8px; gap: 8px; font-size: 13px; font-weight: 600; color: #ff6b5f; }
 .f-focus .label { flex: 1; }

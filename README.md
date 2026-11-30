@@ -1,175 +1,268 @@
-# Dynamic Island for KDE Plasma
-
-**Website and live demo: [kde-dynamic-island.vercel.app](https://kde-dynamic-island.vercel.app)**
-
-An iPhone-style Dynamic Island for KDE Plasma 5 and Plasma 6 (X11 and Wayland). It's a black pill at the top centre of the screen that changes shape to show what's going on: the time and battery, music, notifications, volume and brightness, timers, and health reminders.
-
-There is also a version for GNOME (Ubuntu's default desktop): see [GNOME](#gnome-ubuntus-default-desktop).
+<h1 align="center">Dynamic Island for KDE Plasma</h1>
+<p align="center">An iPhone-style Dynamic Island for KDE Plasma and GNOME.</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/KDE_Plasma-5.27_|_6-blue?logo=kde" alt="KDE Plasma 5.27 | 6">
+  <img src="https://img.shields.io/badge/Display-X11_|_Wayland-blue" alt="X11 | Wayland">
+  <img src="https://img.shields.io/badge/GNOME-46–48-blue?logo=gnome" alt="GNOME 46–48">
+  <img src="https://img.shields.io/badge/License-GPL--2.0-green" alt="License GPL-2.0">
+  <a href="https://kde-dynamic-island.vercel.app"><img src="https://img.shields.io/badge/Website-Live_demo-blue" alt="Website link"></a>
+</p>
+<p align="center">
+  <a href="https://kde-dynamic-island.vercel.app">Website & live demo</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#privacy--what-it-sends">Privacy</a>
+</p>
 
 <p align="center">
-  <img src="screenshots/idle.png" alt="Idle: clock and battery" height="28">
-  &nbsp;
-  <img src="screenshots/timer.png" alt="Timer running" height="30">
-  &nbsp;
-  <img src="screenshots/volume.png" alt="Volume" height="36">
+  <img src="screenshots/today-panel.png" alt="Today panel" width="438">
 </p>
-<p align="center"><img src="screenshots/idle-prayer.png" alt="Idle with next prayer" height="28"></p>
-<p align="center"><img src="screenshots/prayer.png" alt="Prayer heads-up" width="398"></p>
-<p align="center"><img src="screenshots/notification.png" alt="Notification" width="398"></p>
-<p align="center"><img src="screenshots/reminder.png" alt="Health reminder" width="398"></p>
-<p align="center"><img src="screenshots/expanded.png" alt="Expanded panel" width="438"></p>
+<p align="center">
+  <img src="screenshots/idle-prayer.png" alt="Idle prayer">
+  <img src="screenshots/focus.png" alt="Focus timer">
+  <img src="screenshots/download.png" alt="Download">
+  <img src="screenshots/recording.png" alt="Recording">
+  <img src="screenshots/call.png" alt="Call">
+</p>
 
-## What it shows
+## Table of contents
 
-| When… | The island shows |
+- [Highlights](#highlights)
+- [Features](#features)
+  - [Live activities 🏃](#live-activities-)
+  - [Messages 💬](#messages-)
+  - [The open island 🏝️](#the-open-island-️)
+  - [Meetings 📅](#meetings-)
+  - [Prayer times & Ramadan 🕌](#prayer-times--ramadan-)
+  - [Health & daily log 💧](#health--daily-log-)
+  - [Work & development 💻](#work--development-)
+  - [System alerts ⚠️](#system-alerts-️)
+  - [Phone (KDE Connect) 📱](#phone-kde-connect-)
+  - [Arabic & multiple screens 🌍](#arabic--multiple-screens-)
+- [Gestures & shortcuts](#gestures--shortcuts)
+- [Privacy — what it sends](#privacy--what-it-sends)
+- [Install](#install)
+- [Settings](#settings)
+- [GNOME](#gnome)
+- [How it works](#how-it-works)
+- [Credits](#credits)
+- [License](#license)
+
+## Highlights
+
+- Springy, jelly-like animation when changing shape.
+- Synced lyrics, album art colors, and live audio bars for music.
+- Heads-up countdowns for meetings and prayer times.
+- Focus timer, health reminders, and an end-of-day summary.
+- GitHub PR checks and clipboard history.
+- Arabic right-to-left interface and Hijri dates.
+- Privacy dots for microphone and webcam use.
+
+## Features
+
+### Live activities 🏃
+
+Small pills that stay on screen for ongoing tasks.
+
+- **Music:** Album art, scrolling title and artist, live sound bars tinted with the album color. Short clips are ignored.
+- **Call:** Appears when a microphone is held for more than 8 seconds. Shows the app, call timer, and a mute button.
+- **Download / file copy:** Icon, file name, percentage, progress ring, and "Done" when finished.
+- **Download speed:** Live "⬇ 3.2 MB/s" pill when the network downloads ≥ 1 MiB/s.
+- **Screen recording:** Red "REC" pill with elapsed time for known recorders and ffmpeg.
+- **Focus timer:** Red ring and countdown for Pomodoro (25/5 default); green during breaks.
+- **Timer:** 1–25 minute presets with an orange ring and a sound at the end.
+
+<p align="center">
+  <img src="screenshots/download-speed.png" alt="Download speed">
+  <img src="screenshots/timer.png" alt="Timer">
+</p>
+
+### Messages 💬
+
+Toasts that replace KDE's pop-ups.
+
+- **Notifications:** App icon, title, text, and up to two buttons. Click to open, right-click to dismiss, hover to keep on screen.
+- **Spectacle screenshots:** Thumbnail preview of the picture.
+- **Volume and brightness:** Slim level bar replacing KDE's OSD.
+
+<p align="center">
+  <img src="screenshots/notification.png" alt="Notification" width="398">
+  <img src="screenshots/call-buttons.png" alt="Notification with Mute and Reply buttons" width="398">
+</p>
+<p align="center">
+  <img src="screenshots/screenshot-preview.png" alt="Spectacle screenshot preview" width="398">
+  <img src="screenshots/volume.png" alt="Volume bar">
+</p>
+
+### The open island 🏝️
+
+Click the island to open it.
+
+- **Without music:** Big clock, date, Hijri date, weather, today's meetings, daily tracker row (prayers, water, active time, failing PRs), clipboard history, quick toggles, phone battery, and focus chips.
+- **With music:** Big album art, synced lyrics, seekable progress bar, playback controls, volume bar, and quick toggles.
+- **Quiet mode:** Holds everyday notifications and shows them later as a summary. Calls and urgent alerts still show.
+
+<p align="center">
+  <img src="screenshots/today-panel.png" alt="Open island without music" width="438">
+  <img src="screenshots/quick-toggles.png" alt="Quick toggles" width="438">
+</p>
+
+### Meetings 📅
+
+Heads-up for your upcoming calls.
+
+- **Heads-up:** Appears 10 minutes before (configurable) and "Starting now".
+- **Click to join:** Opens Google Meet, Zoom, or Teams.
+- **Idle countdown:** Shows "📅 Standup in 4m" before the meeting.
+- Handles recurring meetings, time zones, cancelled, moved, declined, and all-day events using a private iCal link.
+
+<p align="center">
+  <img src="screenshots/meeting.png" alt="Meeting heads-up" width="398">
+  <img src="screenshots/meeting-now.png" alt="Meeting starting now" width="398">
+</p>
+
+### Prayer times & Ramadan 🕌
+
+Accurate times and countdowns.
+
+- **Heads-up:** Appears 10 minutes before, then "It's time for …" with a soft chime or your own adhan audio file.
+- **Idle countdown:** Shows "Maghrib in 25m" in the 30 minutes before a prayer.
+- **Location:** Auto-detected via ipinfo.io. Method follows the country. Times match AlAdhan to the minute.
+- **Ramadan mode:** "Iftar" and "Suhoor ends" countdowns start an hour ahead.
+- **Tracker:** Tap the dots in the open island to tick off prayed times.
+
+<p align="center">
+  <img src="screenshots/prayer.png" alt="Prayer heads-up" width="398">
+</p>
+
+### Health & daily log 💧
+
+Stay healthy while working.
+
+- **Reminders:** Water (with a "Drank one" button), stand up, rest eyes, and posture. Paused while away or in a call/focus.
+- **Break suggestion:** Appears after 2 hours of continuous work.
+- **End-of-day summary:** Shows at 18:00 with active time, focus rounds, water, and prayers.
+
+<p align="center">
+  <img src="screenshots/reminder.png" alt="Health reminder" width="398">
+</p>
+
+### Work & development 💻
+
+Tools for developers.
+
+- **GitHub checks:** "Checks passed / failed" when CI on your open pull requests finishes. Click opens the PR.
+- **Call pill:** Green pill with the app, call timer, and mute button during calls.
+- **Auto quiet:** Holds notifications during calls and screen sharing.
+- **Clipboard history:** Last copied texts in the open island; tap to copy again.
+- **Download speed:** Live pill when downloading fast.
+
+<p align="center">
+  <img src="screenshots/call.png" alt="Call pill with timer and mute button">
+  <img src="screenshots/download-speed.png" alt="Download speed">
+  <img src="screenshots/copied.png" alt="Copied chip">
+</p>
+
+### System alerts ⚠️
+
+Important system events.
+
+<details>
+<summary>View system alerts</summary>
+
+- **Battery:** Charger in/out, battery low (20/10/5 %), and full.
+- **Connections:** Bluetooth device connected (with battery %), Wi-Fi/network, and VPN changes.
+- **Hardware:** CPU too hot (≥ 90 °C).
+- **Software:** Updates available (opens Discover).
+- **Input:** Keyboard layout and Caps Lock chips. Copied text preview (never password-manager entries).
+
+</details>
+
+<p align="center">
+  <img src="screenshots/keyboard-layout.png" alt="Keyboard layout">
+  <img src="screenshots/caps-lock.png" alt="Caps Lock">
+</p>
+
+### Phone (KDE Connect) 📱
+
+Integrates with your phone.
+
+- **Calls and texts:** Incoming call with Mute, texts with Reply.
+- **Battery:** Phone battery low warning.
+- **Open island:** Shows phone battery and a Ring button.
+
+### Arabic & multiple screens 🌍
+
+Localization and multi-monitor support.
+
+- **Arabic interface:** Right-to-left layout, Arabic dates, and Hijri month names.
+- **Multiple screens:** Show on every screen (one island per monitor) or just the desktop's screen.
+
+<p align="center">
+  <img src="screenshots/arabic.png" alt="Arabic interface" width="438">
+</p>
+
+## Gestures & shortcuts
+
+| Action | Result |
 |---|---|
-| Nothing is happening | The time and battery level |
-| Music is playing (any MPRIS player: Spotify, browsers, VLC…) | Album art, the song title and artist (sliding when they're long) and bars that follow the real sound level, tinted with the album art's colour. Click it for synced lyrics, a progress bar (click to seek), volume, shuffle, repeat, and play controls. Chips let you switch between open players |
-| A download or file copy is running (Dolphin, browsers with Plasma Browser Integration, …) | The app icon, the file name, the percentage and a progress ring, then "Done" |
-| A notification arrives | App icon, title, text, and up to two action buttons (e.g. Reply, Mute). Click to open it, right-click to dismiss, hover to keep it on screen |
-| You change volume or brightness | A slim level bar |
-| A webcam or microphone is in use, or the screen is being recorded | A green camera dot, an orange microphone dot, or a red REC pill |
-| You copy text or an image | A "Copied" chip |
-| You take a screenshot with Spectacle | A thumbnail of the picture |
-| You change the keyboard layout or press Caps Lock | A short chip |
-| The charger is plugged in or out, the battery is fully charged, or it drops to 20% / 10% / 5% | A short message |
-| Your phone is connected via KDE Connect | Its name and battery, a Ring button, low-battery warnings, and incoming calls with a Mute button |
-| A Bluetooth device connects or disconnects | A short message (with its battery level if it reports one) |
-| The network or a VPN connects or drops | A short message |
-| The laptop gets too hot (90 °C or more) | A warning |
-| Software updates are available | The update count (click to open Discover) |
-| It's time to drink water, stand up, rest your eyes or check your posture | A health reminder |
-| A meeting is coming up (Google Calendar or any calendar with an iCal link) | 📅 A heads-up 10 minutes before and "Starting now" when it begins. Click either to join the Google Meet, Zoom or Teams call. The idle island counts down ("Standup in 4m") |
-| A prayer is coming up or its time has come | 🕌 A heads-up 10 minutes before, then "It's time for Asr" with a soft chime or adhan |
+| Click | Open the island |
+| Drag down | Open the island |
+| Drag up | Close the island or dismiss a notification |
+| Scroll | Change volume |
+| Middle-click | Play or pause music |
+| Right-click | Dismiss a notification or close the island |
+| Sideways swipe | Slide a message away |
 
-You can also:
-- **Click the island** to open the clock, battery and 1 / 5 / 15 / 25-minute timer buttons. A running timer shows a countdown ring.
-- **Scroll** over it to change the volume.
-- **Middle-click** it to play or pause.
-- **Swipe sideways** on a notification (touchpad or sideways scroll) to slide it away.
-- **Drag down** on the small island to open it; **drag up** to close it or dismiss a notification.
-- **Open the island** to see the weather, the Hijri date, a row of quick toggles (Wi-Fi, Bluetooth, night light, mic mute, quiet mode) and the rest of today's meetings. Quiet mode holds everyday notifications until it is turned off.
-- **Change the language to Arabic** (Settings → Language). The island reads right to left. Automatic follows the system language.
-- **Show the island on every screen** (Settings → Show on every screen). Otherwise it stays on the desktop's screen.
+## Privacy — what it sends
 
-### Phone
+Everything else stays local. It turns off KDE's volume/brightness OSD and turns on Do Not Disturb to hide KDE's own pop-ups; `uninstall.sh` restores both.
 
-Install the KDE Connect app on your phone and `kdeconnect` on your laptop, then pair them. The island shows the phone's battery, a Ring button, calls with a Mute button, and texts with a Reply button.
+| Service | What is sent | How often | How to turn it off |
+|---|---|---|---|
+| ipinfo.io | Rough location for prayer times | At most twice a day | Turn off prayer times |
+| AlAdhan | Today's Hijri date (only the date) | Once a day | Turn off prayer times |
+| Open-Meteo | Weather for rough coordinates | Every 30 min | Turn off weather |
+| LRCLIB | Song title and artist | When a song plays | Turn off synced lyrics |
+| Your calendar link | Downloads your calendar from the link you paste (the link stays on your computer) | Every 10 min | Remove the link |
+| GitHub | Reads your open pull requests with your own `gh` login | Every 3 min | Turn off GitHub checks |
 
-### Focus timer
+## Install
 
-A Pomodoro timer (25/5 by default). Health reminders pause and everyday notifications wait for the break, then show as one summary.
-
-### Weather
-
-The weather shows next to the clock and updates every 30 minutes via Open-Meteo. Only rough coordinates are sent.
-
-### Hijri date and Ramadan
-
-The Hijri date shows under the date. It updates from AlAdhan once a day (only today's date is sent), with an offline fallback and a +/- day adjustment setting. In Ramadan, the countdown says Iftar / Suhoor ends and starts an hour ahead, and Maghrib is announced as iftar.
-
-### Clipboard preview
-
-Copying text or an image shows a short preview. It never shows password-manager entries and can be turned off in the settings.
-
-### Updates
-
-The island checks for updates using PackageKit/pkcon a few minutes after start and every 6 hours. Clicking the message opens Discover.
-
-### Privacy dots
-
-An orange dot shows when a microphone is recording, and a green dot shows while a webcam is open. A red REC pill appears for known screen recorders and ffmpeg screen grabs.
-
-### Meetings
-
-1. In Google Calendar on the web, open **Settings**, choose your calendar on the left, scroll to **Integrate calendar**, and copy **Secret address in iCal format**.
-2. Open **Dynamic Island Settings** and paste it into **Calendar link** under **Meetings**.
-
-The island downloads the calendar every 10 minutes. It handles recurring meetings, time zones, cancelled meetings and meetings you've declined. The link stays on your computer, but anyone who has it can read your calendar, so don't share it. Other calendars that offer an iCal (.ics) link work too.
-
-### Synced lyrics
-
-When a song is playing, the island looks it up on [LRCLIB](https://lrclib.net), a free lyrics database, and shows the current line in the open music panel. Only the song's title and artist are sent. You can turn this off in the settings.
-
-### Health reminders
-
-| Reminder | Default |
-|---|---|
-| 💧 Drink water | every 60 minutes |
-| 🧍 Stand up and move | every 45 minutes |
-| 👀 Rest your eyes | every 30 minutes |
-| 🪑 Check your posture | off |
-
-Reminders pause while you're away (5 minutes without keyboard or mouse input, or the screen is locked). They also wait while your microphone is in use, which usually means you're on a call. A break of 5 minutes or more counts as standing up and resting your eyes, so those timers start over when you come back.
-
-### Prayer times
-
-During the 30 minutes before each prayer, the idle island shows a countdown such as "Maghrib in 25m" (you can change the 30 minutes in the settings). A heads-up appears 10 minutes before each prayer, and at prayer time the island shows "It's time for …" for a minute with a soft chime.
-
-- **Location** is detected automatically from your internet connection (an [ipinfo.io](https://ipinfo.io) lookup, which sees your public IP address). It's checked at most twice a day and saved, so prayer times keep working offline.
-- **Times are calculated on the laptop.** They match [AlAdhan](https://aladhan.com) to the minute for Cairo, Makkah, New York and Karachi. London's Asr in late November came out 2 minutes early.
-- **The calculation method follows your country:** Egyptian General Authority (Egypt and nearby), Umm al-Qura (Saudi Arabia), Dubai, Kuwait, Qatar, Diyanet (Turkey), Karachi with Hanafi Asr (Pakistan, India, Bangladesh, Afghanistan), ISNA (US and Canada), JAKIM/Kemenag/MUIS (Southeast Asia), and Muslim World League everywhere else.
-
-## Requirements
-
-- **KDE Plasma 5.27** on X11. Tested on Ubuntu 24.04.
-- **KDE Plasma 6.0 or newer**, on X11 or Wayland. This build was written against KDE's Plasma 6.0–6.3 source code but hasn't been run on a real Plasma 6 machine yet. If something doesn't show up, please [open an issue](https://github.com/eslam733/kde-dynamic-island/issues) with the output of `journalctl --user -u plasma-plasmashell | grep dynamicisland`.
-- `pw-play` (PipeWire) or `paplay` (PulseAudio) for the timer and prayer sounds, and `nmcli` (NetworkManager) for VPN alerts.
-
-`install.sh` detects your Plasma version and installs the matching build.
-
-## Install / update / remove
+Requirements: Plasma 5.27 (X11, tested on Ubuntu 24.04) or Plasma 6.0+ (X11 + Wayland; written against KDE's 6.0–6.3 source, not yet tested on a real Plasma 6 machine); `pw-play` or `paplay` for sounds; `nmcli` for VPN alerts; `pkcon` for update alerts; `gh` for GitHub checks; `kdeconnect` for phone features.
 
 ```bash
 git clone https://github.com/eslam733/kde-dynamic-island.git
 cd kde-dynamic-island
-./install.sh     # installs or updates the widget, adds it to the desktop and the start menu, restarts the Plasma shell
-./uninstall.sh   # removes it and gives KDE its own pop-ups back
+./install.sh
+```
+
+This detects Plasma 5 or 6, restarts plasmashell, and adds a start-menu entry "Dynamic Island Settings".
+
+To remove it and restore KDE's pop-ups:
+```bash
+./uninstall.sh
 ```
 
 ## Settings
 
-Open the start menu and search for **Dynamic Island Settings** (it's in the Settings category).
+Open the start menu and search for **Dynamic Island Settings**.
 
-- Language (Automatic / English / العربية)
-- Show on every screen
-- Hide KDE's own notification pop-ups
-- Hide the island when nothing is happening
-- Distance from the top of the screen
-- Meetings: your calendar link and how many minutes before a meeting the heads-up appears
-- Synced lyrics on or off
-- Clipboard chips on or off
-- Turn the health reminders on or off and set each interval (0 = off)
-- Prayer times on or off, how long before a prayer the countdown appears, heads-up minutes, chime or adhan audio file (and the detected location, calculation method, and Hijri adjustment)
-- Alerts: turn off privacy dots, heat warnings, update alerts, or keyboard layout chips
+| Section | What you can change |
+|---|---|
+| General | Language (Automatic, English, العربية), hide KDE's own pop-ups, hide when idle, distance from the top, show on every screen |
+| Music and weather | Synced lyrics, weather |
+| Meetings | Your calendar link, minutes before the heads-up |
+| Focus timer | Focus and break lengths |
+| Calls and work | Call pill, auto quiet, GitHub checks, download speed, clipboard history |
+| Daily | Water goal, break suggestion interval, end-of-day summary time |
+| Alerts | Keyboard and Caps Lock chips, privacy dots, heat warnings, update alerts, Copied preview, phone (KDE Connect) |
+| Health reminders | On or off, and each reminder's interval |
+| Prayer times | On or off, countdown window, heads-up minutes, Hijri date adjustment, adhan audio file, chime |
 
-## What it changes, and what it sends
+## GNOME
 
-- **KDE's own volume and brightness pop-up is turned off** (`plasmarc` → `[OSD] Enabled=false`) so you don't see both. `uninstall.sh` turns it back on.
-- **Do Not Disturb is switched on "until 2100".** Plasma has no setting that hides only its notification pop-ups, so this is how they're hidden while the island shows each notification. Notifications still go to the bell's history. Untick "Hide KDE's own popups" in Dynamic Island Settings to get KDE's pop-ups back.
-- **Location:** looks up your rough location from your internet connection via [ipinfo.io](https://ipinfo.io) at most twice a day.
-- **Hijri date:** fetches today's date from [AlAdhan](https://aladhan.com) once a day.
-- **Weather:** fetches the weather every 30 minutes from [Open-Meteo](https://open-meteo.com) using your rough coordinates.
-- **Lyrics:** sends the song's title and artist to [LRCLIB](https://lrclib.net).
-- **Meetings:** downloads your calendar from your private link. The link stays on your computer.
-
-## How it works
-
-It's a Plasma widget (`org.eslam.dynamicisland`). The code is split into three folders:
-
-- `shared/`: the island itself, plus the reminders, prayer times and settings form (works on Qt 5 and Qt 6).
-- `plasma5/` and `plasma6/`: a small `main.qml` for each Plasma version that connects that version's music, notification, battery and brightness APIs to the shared code. `install.sh` merges `shared/` with the matching folder.
-
-The widget opens two small always-on-top windows:
-
-- **A drawing window.** It has a fixed size and lets clicks pass through it, so the pill can change shape smoothly without the window ever moving or resizing. On Plasma 6 both windows are notification-type Plasma dialogs, because that type can be placed at an exact spot on Wayland.
-- **A click window.** It's invisible and sits exactly over the pill to catch clicks, hover and scrolling.
-
-The island gets its data from KDE's own modules: MPRIS (music), `org.kde.notificationmanager` (notifications), `org.kde.plasma.private.volume` (volume and microphone), PowerDevil (battery and brightness), BluezQt (Bluetooth) and plasma-nm (network).
-
-## GNOME (Ubuntu's default desktop)
-
-The `gnome/` folder is a GNOME Shell extension version of the island, for **GNOME Shell 46 to 48** (Ubuntu 24.04 to 25.04). It looks and behaves like the KDE widget and sits just under GNOME's top bar. These new features (weather, quick toggles, KDE Connect, etc.) are KDE-only for now.
+The `gnome/` folder is a GNOME Shell extension version of the island, for GNOME Shell 46 to 48 (Ubuntu 24.04 to 25.04). It looks and behaves like the KDE widget and sits just under GNOME's top bar. It lacks the newest KDE-only features (weather, quick toggles, KDE Connect, etc.).
 
 <p align="center">
   <img src="screenshots/gnome/idle.png" alt="GNOME: idle" width="400">
@@ -200,12 +293,12 @@ cd kde-dynamic-island
 Then log out and back in: GNOME only loads new or updated extensions at login. `install.sh` turns the extension on.
 
 - **Settings:** open the **Extensions** app and click the gear next to Dynamic Island, or run `gnome-extensions prefs dynamic-island@eslam733.github.io`. They are the same settings as on KDE.
-- **Meetings:** in Google Calendar on the web, open **Settings**, choose your calendar on the left, scroll to **Integrate calendar**, and copy **Secret address in iCal format**. Paste it into **Calendar link** under **Meetings** in the extension's settings. As on KDE, the link stays on your computer (see [Meetings](#meetings)).
+- **Meetings:** in Google Calendar on the web, open **Settings**, choose your calendar on the left, scroll to **Integrate calendar**, and copy **Secret address in iCal format**. Paste it into **Calendar link** under **Meetings** in the extension's settings. As on KDE, the link stays on your computer.
 - **Remove:** `gnome-extensions uninstall dynamic-island@eslam733.github.io`
 
 ### What's the same
 
-Everything in [What it shows](#what-it-shows) works the same way, except download progress and the live sound level (see below): the clock and battery, the meeting and prayer countdowns, meeting reminders with click-to-join, notifications (click to open, right-click or swipe to dismiss, hover to keep), volume and brightness, music with album colours, sliding titles, the open panel with synced lyrics, progress and seeking, the timer, health reminders, prayer times, charger and battery alerts, Bluetooth, network and VPN messages, the microphone dot, scrolling for volume, middle-click and dragging.
+Everything works the same way, except download progress and the live sound level: the clock and battery, the meeting and prayer countdowns, meeting reminders with click-to-join, notifications (click to open, right-click or swipe to dismiss, hover to keep), volume and brightness, music with album colours, sliding titles, the open panel with synced lyrics, progress and seeking, the timer, health reminders, prayer times, charger and battery alerts, Bluetooth, network and VPN messages, the microphone dot, scrolling for volume, middle-click and dragging.
 
 ### What's different on GNOME
 
@@ -222,17 +315,18 @@ Everything in [What it shows](#what-it-shows) works the same way, except downloa
 - **GNOME 45.** GNOME 46 rewrote its notification system, and the island hooks into the new one.
 - **The "Dynamic Island Settings" start-menu entry.** On GNOME the Extensions app opens the settings.
 
-### How the GNOME version works
+## How it works
 
-It's an ES-module GNOME Shell extension (`dynamic-island@eslam733.github.io`) drawn with St and Clutter. It gets its data from MPRIS (music), UPower (battery), GNOME Shell's own sound connection (volume and microphone), GnomeBluetooth, NetworkManager, ipinfo.io and lrclib.net (location and lyrics, as on KDE), and your calendar's iCal link (meetings). While it is on, it hooks into GNOME's notification banners and volume/brightness pop-up, and it undoes both when it's turned off.
+The code is split into four folders: `shared/`, `plasma5/`, `plasma6/` and `gnome/`. The `shared/` folder contains the island itself, reminders, prayer times, and the settings form. `plasma5/` and `plasma6/` contain a small `main.qml` that connects that version's APIs to the shared code. `install.sh` merges `shared/` with the matching folder.
 
-The prayer-time math and the calendar reader are shared with the KDE version: `install.sh` builds the extension's `prayer.js` and `calendar.js` from the files of the same name in `shared/contents/ui/`.
+The KDE widget opens two small always-on-top windows:
 
-It was tested in a nested GNOME Shell 46 (Ubuntu session) on Ubuntu 24.04, but not yet on a real GNOME login.
+- A drawing window with a fixed size that lets clicks pass through it, so the pill can change shape smoothly without the window moving or resizing. On Plasma 6, both windows are notification-type Plasma dialogs because they can be placed at an exact spot on Wayland.
+- An invisible click window that sits exactly over the pill to catch clicks, hover, and scrolling.
 
-## Thanks
+## Credits
 
-Several features (download progress, synced lyrics via LRCLIB, album-colour tints, live audio bars, swipe gestures, the springy motion) were inspired by [DynamicNotch](https://github.com/jackson-storm/DynamicNotch) for macOS. No code was copied. This project is written in QML for KDE.
+Author: Eslam Mohamed.
 
 ## License
 

@@ -13,6 +13,8 @@
     wifi: svg("M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5.6 13.6l1.6 1.6a6.8 6.8 0 0 1 9.6 0l1.6-1.6a9 9 0 0 0-12.8 0zM2.4 10.4 4 12a11.3 11.3 0 0 1 16 0l1.6-1.6a13.6 13.6 0 0 0-19.2 0z"),
     bt: svg("M11 2v7.6L6.7 5.3 5.3 6.7 10.6 12l-5.3 5.3 1.4 1.4 4.3-4.3V22h1l5.7-5.7-4.3-4.3 4.3-4.3L12 2h-1zm2 4.8 1.9 1.9L13 10.6V6.8zm0 6.6 1.9 1.9L13 17.2v-3.8z"),
     mic: svg("M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"),
+    phone: svg("M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"),
+    down: svg("M11 4h2v10.2l3.6-3.6L18 12l-6 6-6-6 1.4-1.4 3.6 3.6V4zM5 19h14v2H5z"),
     bell: svg("M12 22a2.2 2.2 0 0 0 2.2-2.2H9.8A2.2 2.2 0 0 0 12 22zm6.5-6V11a6.5 6.5 0 0 0-5.2-6.4V3.5a1.3 1.3 0 1 0-2.6 0v1.1A6.5 6.5 0 0 0 5.5 11v5L3.5 18v1h17v-1l-2-2z"),
   };
 
@@ -126,6 +128,30 @@
         }, 120);
       },
     },
+    call: {
+      size: [250, 34, 17],
+      html: () => `<div class="row f-call"><span class="phone">${icon.phone}</span>
+        <span class="label">Browser call</span><span class="js-time">0:00</span>
+        <span class="mute">${icon.mic}</span></div>`,
+      start(face) {
+        let s = 0;
+        const time = face.querySelector(".js-time");
+        return setInterval(() => {
+          s += 1;
+          time.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        }, 1000);
+      },
+    },
+    speed: {
+      size: [170, 32, 16],
+      html: () => `<div class="row f-speed"><span class="down">${icon.down}</span><span class="js-speed">2.4 MB/s</span></div>`,
+      start(face) {
+        const el = face.querySelector(".js-speed");
+        return setInterval(() => {
+          el.textContent = (2 + Math.random() * 2.5).toFixed(1) + " MB/s";
+        }, 700);
+      },
+    },
     panel: {
       size: [440, 180, 32],
       html: () => `<div class="f-panel">
@@ -195,9 +221,9 @@
   }, 10000);
 
   // The tour: something happens, then the island settles back to idle.
-  const tour = ["idle", "toast", "idle", "music", "expanded", "music", "meeting", "idle", "focus", "panel",
-                "idle", "prayer", "idle", "job", "osd", "idle", "reminder", "idle"];
-  const hold = { idle: 2400, expanded: 6200, job: 3000, osd: 2200, focus: 3200, panel: 4200 };
+  const tour = ["idle", "toast", "idle", "music", "expanded", "music", "meeting", "call", "idle", "focus", "panel",
+                "idle", "prayer", "idle", "job", "speed", "osd", "idle", "reminder", "idle"];
+  const hold = { idle: 2400, expanded: 6200, job: 3000, osd: 2200, focus: 3200, panel: 4200, call: 4000, speed: 2800 };
   let step = 0;
   let tourTimer = null;
   function next() {
