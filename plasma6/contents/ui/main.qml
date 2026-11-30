@@ -213,14 +213,17 @@ PlasmoidItem {
         // ---------------------------------------------------------- volume & microphone
         signal volumeTouched()
         Vol.SinkModel { id: sinkModel }
-        readonly property var sink: sinkModel.preferredSink
+        // Plasma 6.0–6.3: SinkModel.preferredSink; later: the PreferredDevice singleton.
+        readonly property var sink: sinkModel.preferredSink !== undefined
+            ? sinkModel.preferredSink : Vol.PreferredDevice.sink
         readonly property int volumePercent: sink ? Math.round(sink.volume / Vol.PulseAudio.NormalVolume * 100) : 0
         readonly property bool muted: sink ? sink.muted : false
         Connections {
-            target: sys.sink
+            target: sys.sink || null
             ignoreUnknownSignals: true
-            function onVolumeChanged() { sys.volumeTouched(); }
-            function onMutedChanged() { sys.volumeTouched(); }
+            // Later, so volumePercent has caught up (Plasma 6.8 signals before the binding updates).
+            function onVolumeChanged() { Qt.callLater(sys.volumeTouched); }
+            function onMutedChanged() { Qt.callLater(sys.volumeTouched); }
         }
         function setVolumePercent(percent) {
             if (sink) {
@@ -329,7 +332,9 @@ PlasmoidItem {
         Loader {
             id: battery
             source: "Battery6.qml"
-            onStatusChanged: if (status === Loader.Error) source = "BatteryLegacy.qml"
+            // Plasma 6.1–6.7, then 6.8+ (the model moved), then the old data engine.
+            onStatusChanged: if (status === Loader.Error)
+                source = source.toString().indexOf("Battery6.qml") !== -1 ? "Battery68.qml" : "BatteryLegacy.qml"
         }
         Loader {
             id: brightness
@@ -369,12 +374,18 @@ PlasmoidItem {
 
         // ---------------------------------------------------------- network
         signal networkTouched()
-        PlasmaNM.NetworkStatus {
-            id: nmStatus
-            onNetworkStatusChanged: sys.networkTouched()
-            onActiveConnectionsChanged: sys.networkTouched()
+        PlasmaNM.NetworkStatus { id: nmStatus }
+        // Plasma 6.0–6.3 report `networkStatus`; later versions dropped it for `connectivity`.
+        // Listening through Connections lets either version load.
+        Connections {
+            target: nmStatus
+            ignoreUnknownSignals: true
+            function onNetworkStatusChanged() { sys.networkTouched(); }
+            function onConnectivityChanged() { sys.networkTouched(); }
+            function onActiveConnectionsChanged() { sys.networkTouched(); }
         }
-        readonly property string networkStatus: nmStatus.networkStatus
+        readonly property string networkStatus: nmStatus.networkStatus !== undefined
+            ? String(nmStatus.networkStatus) : (nmStatus.activeConnections ? "Connected" : "Disconnected")
         readonly property string activeConnections: nmStatus.activeConnections
 
         // ---------------------------------------------------------- keyboard layout & Caps Lock
@@ -422,17 +433,26 @@ PlasmoidItem {
         }
 
         // Night light: Plasma 6.2+'s brightness module, loaded so a missing module only hides the toggle.
-        Loader { id: nightLoader; source: "NightLight6.qml" }
+        Loader {
+            id: nightLoader
+            source: "NightLight6.qml"
+            // Plasma 6.8+ only has the inhibitor.
+            onStatusChanged: if (status === Loader.Error && source.toString().indexOf("NightLight68") === -1)
+                source = "NightLight68.qml"
+        }
         readonly property bool nightLightAvailable: !!nightLoader.item && nightLoader.item.enabled
         readonly property bool nightLightOn: nightLightAvailable && nightLoader.item.running && !nightLoader.item.inhibited
         function toggleNightLight() { if (nightLoader.item) nightLoader.item.toggleInhibition(); }
 
         Vol.SourceModel { id: sourceModel }
-        readonly property bool micAvailable: !!sourceModel.defaultSource
-        readonly property bool micMuted: sourceModel.defaultSource ? sourceModel.defaultSource.muted : false
+        // Plasma 6.0–6.3: SourceModel.defaultSource; later: the PreferredDevice singleton.
+        readonly property var micSource: sourceModel.defaultSource !== undefined
+            ? sourceModel.defaultSource : Vol.PreferredDevice.source
+        readonly property bool micAvailable: !!micSource
+        readonly property bool micMuted: micSource ? micSource.muted : false
         function toggleMicMute() {
-            if (sourceModel.defaultSource) {
-                sourceModel.defaultSource.muted = !sourceModel.defaultSource.muted;
+            if (micSource) {
+                micSource.muted = !micSource.muted;
             }
         }
 
