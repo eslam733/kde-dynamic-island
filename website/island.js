@@ -1,13 +1,9 @@
-// The live island in the hero: plays through what the real widget shows, and the
-// "Try it" buttons jump to a state (which stops the automatic tour).
 (function () {
   const island = document.getElementById("island");
-  const buttons = document.querySelectorAll(".try button");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const clock = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-  // Small one-colour icons for the quick toggles.
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const icon = {
     wifi: svg("M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5.6 13.6l1.6 1.6a6.8 6.8 0 0 1 9.6 0l1.6-1.6a9 9 0 0 0-12.8 0zM2.4 10.4 4 12a11.3 11.3 0 0 1 16 0l1.6-1.6a13.6 13.6 0 0 0-19.2 0z"),
@@ -18,7 +14,6 @@
     bell: svg("M12 22a2.2 2.2 0 0 0 2.2-2.2H9.8A2.2 2.2 0 0 0 12 22zm6.5-6V11a6.5 6.5 0 0 0-5.2-6.4V3.5a1.3 1.3 0 1 0-2.6 0v1.1A6.5 6.5 0 0 0 5.5 11v5L3.5 18v1h17v-1l-2-2z"),
   };
 
-  // Each face: its size, corner radius and content. `start` runs when it appears.
   const faces = {
     idle: {
       size: [250, 30, 15],
@@ -104,7 +99,7 @@
     reminder: {
       size: [400, 78, 28],
       html: () => `<div class="row f-toast"><div class="badge round">💧</div>
-        <div class="toast-text"><span class="cap" style="color:#64d2ff">Hydrate</span>
+        <div class="toast-text"><span class="cap" style="color:var(--water)">Hydrate</span>
         <span class="title">Time for a glass of water</span><span class="body">Staying hydrated keeps you focused</span></div></div>`,
     },
     meeting: {
@@ -155,6 +150,20 @@
         }, 1000);
       },
     },
+    "claude-approval": {
+      size: [360, 96, 24],
+      html: () => `<div class="row f-toast f-claude-approval">
+        <div class="badge round aster">✱</div>
+        <div class="toast-text">
+          <span class="cap">Claude in my-app wants to</span>
+          <span class="title">Writing README.md</span>
+          <div class="toast-buttons">
+            <span class="btn-toast allow">Allow</span>
+            <span class="btn-toast">Deny</span>
+            <span class="btn-toast">In app</span>
+          </div>
+        </div></div>`,
+    },
     speed: {
       size: [170, 32, 16],
       html: () => `<div class="row f-speed"><span class="down">${icon.down}</span><span class="js-speed">2.4 MB/s</span></div>`,
@@ -198,14 +207,20 @@
 
   function show(mode) {
     if (mode === current) return;
+    if (!faces[mode]) return;
     const spec = faces[mode];
     const [w, h, r] = spec.size;
 
-    // Build the new face, then fade the old one out underneath it.
     const face = document.createElement("div");
     face.className = "face";
     face.innerHTML = spec.html();
     island.appendChild(face);
+
+    if (!reduceMotion) {
+      island.style.transitionDuration = "400ms";
+    } else {
+      island.style.transitionDuration = "1ms";
+    }
 
     island.style.width = w + "px";
     island.style.height = h + "px";
@@ -218,45 +233,119 @@
     requestAnimationFrame(() => {
       island.querySelectorAll(".face.on").forEach((old) => {
         old.classList.remove("on");
-        setTimeout(() => old.remove(), 400);
+        setTimeout(() => old.remove(), reduceMotion ? 10 : 400);
       });
       face.classList.add("on");
     });
 
-    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.show === mode)));
     current = mode;
   }
 
-  // Keep the idle clock current.
   setInterval(() => {
     const el = island.querySelector(".js-clock");
     if (el) el.textContent = clock();
   }, 10000);
 
-  // The tour: something happens, then the island settles back to idle.
-  const tour = ["idle", "toast", "idle", "music", "expanded", "music", "meeting", "call", "idle", "focus", "panel",
-                "idle", "prayer", "idle", "job", "speed", "osd", "idle", "reminder", "idle", "claude"];
+  const tour = ["idle", "toast", "idle", "music", "expanded", "music", "meeting", "call", "idle", "focus", "panel", "idle", "prayer", "idle", "job", "speed", "osd", "idle", "reminder", "idle", "claude"];
   const hold = { idle: 2400, expanded: 6200, job: 3000, osd: 2200, focus: 3200, panel: 4200, call: 4000, speed: 2800, claude: 3500 };
   let step = 0;
   let tourTimer = null;
-  function next() {
+  let isTouring = false;
+
+  function nextTour() {
+    if (!isTouring) return;
     show(tour[step % tour.length]);
-    tourTimer = setTimeout(next, hold[tour[step % tour.length]] || 3200);
+    tourTimer = setTimeout(nextTour, hold[tour[step % tour.length]] || 3200);
     step++;
   }
 
-  buttons.forEach((b) => b.addEventListener("click", () => {
-    clearTimeout(tourTimer);
-    show(b.dataset.show);
-  }));
-
-  show("idle");
-  if (!reduceMotion) {
-    tourTimer = setTimeout(() => { step = 1; next(); }, 1800);
+  function startTour() {
+    if (isTouring || reduceMotion) return;
+    isTouring = true;
+    nextTour();
   }
 
-  // Copy buttons in the install steps.
-  document.querySelectorAll(".copy").forEach((btn) => btn.addEventListener("click", async () => {
+  function stopTour() {
+    isTouring = false;
+    clearTimeout(tourTimer);
+  }
+
+  // Chapter specific alternating states
+  let chapterTimer = null;
+  function startChapterAlternation(statePattern) {
+    clearInterval(chapterTimer);
+    if (!statePattern) return;
+    
+    if (statePattern === 'claude-chapter') {
+      show('claude');
+      let isApproval = false;
+      chapterTimer = setInterval(() => {
+        isApproval = !isApproval;
+        show(isApproval ? 'claude-approval' : 'claude');
+      }, 3000);
+    } else if (statePattern === 'call-meeting') {
+      show('call');
+      let isMeeting = false;
+      chapterTimer = setInterval(() => {
+        isMeeting = !isMeeting;
+        show(isMeeting ? 'meeting' : 'call');
+      }, 3000);
+    } else if (statePattern === 'messages') {
+      show('toast');
+      let s = 0;
+      const msgs = ['toast', 'osd', 'job'];
+      chapterTimer = setInterval(() => {
+        s++;
+        show(msgs[s % msgs.length]);
+      }, 3000);
+    } else {
+      show(statePattern);
+    }
+  }
+
+  // The island follows the scroll: the section whose middle is nearest the middle of the
+  // screen decides its state. It only changes when that section changes, so states that
+  // alternate (calls, Claude, messages) aren't restarted on every scroll step.
+  const chapters = [...document.querySelectorAll(".chapter, #hero")];
+  let currentChapter = null;
+  function follow() {
+    const middle = window.innerHeight / 2;
+    let closest = null;
+    let best = Infinity;
+    for (const chapter of chapters) {
+      const rect = chapter.getBoundingClientRect();
+      const distance = Math.abs(rect.top + rect.height / 2 - middle);
+      if (distance < best) {
+        best = distance;
+        closest = chapter;
+      }
+    }
+    if (!closest || closest === currentChapter) return;
+    currentChapter = closest;
+    if (closest.id === "hero") {
+      clearInterval(chapterTimer);
+      startTour();
+    } else {
+      stopTour();
+      startChapterAlternation(closest.dataset.island);
+    }
+  }
+  let pending = false;
+  window.addEventListener("scroll", () => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; follow(); });
+  }, { passive: true });
+  window.addEventListener("resize", follow);
+  if (chapters.length) {
+    follow();
+  } else {
+    show("idle");
+    if (!reduceMotion) setTimeout(startTour, 1800);
+  }
+
+  // Copy buttons
+  document.querySelectorAll(".copy-btn").forEach((btn) => btn.addEventListener("click", async () => {
     const text = btn.parentElement.querySelector("code").textContent;
     try {
       await navigator.clipboard.writeText(text);
@@ -264,6 +353,6 @@
     } catch (e) {
       btn.textContent = "Select and copy";
     }
-    setTimeout(() => { btn.textContent = "Copy"; }, 1800);
+    setTimeout(() => { btn.textContent = "Copy"; }, 1500);
   }));
 })();

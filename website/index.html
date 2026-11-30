@@ -1,25 +1,22 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dynamic Island for KDE Plasma</title>
-  <meta name="description" content="An iPhone-style Dynamic Island for KDE Plasma 5 and 6: music, notifications, downloads, prayer times and health reminders in a pill at the top of your screen.">
-  <meta property="og:title" content="Dynamic Island for KDE Plasma">
-  <meta property="og:description" content="Music, notifications, downloads, prayer times and health reminders in a pill at the top of your screen.">
-  <meta property="og:image" content="screenshots/expanded.png">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='4' y='22' width='56' height='20' rx='10' fill='black'/></svg>">
+  <meta name="description" content="An iPhone-style Dynamic Island for KDE Plasma and GNOME, featuring live activities, notifications, music, and Claude Code.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@700&family=Funnel+Sans:wght@400;600&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="#">
-      <span class="brand-pill" aria-hidden="true"></span>
-      Dynamic Island for KDE
-    </a>
+
+  <header class="topbar">
+    <div class="wordmark">
+      <span class="pill-icon"></span>
+      Dynamic Island
+    </div>
     <nav>
       <a href="#features">Features</a>
       <a href="#install">Install</a>
@@ -27,148 +24,275 @@
     </nav>
   </header>
 
+  <div id="island-container">
+    <div id="island" data-mode="idle"></div>
+  </div>
+
   <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="screen" id="screen">
-        <div class="island-stage">
-          <div class="island" id="island" data-mode="idle" role="status" aria-live="polite"></div>
+    <section class="hero" id="hero">
+      <h1>Everything that's happening, in one small black pill.</h1>
+      <p class="hero-sub">Music, calls, meetings, messages, downloads, prayer times and Claude Code show up in a black pill at the top of your screen. Then it gets out of the way.</p>
+      <div class="hero-actions">
+        <a href="#install" class="btn btn-black">Install it</a>
+        <a href="https://github.com/eslam733/kde-dynamic-island" class="btn btn-outline">View on GitHub</a>
+      </div>
+      <p class="hero-quiet">Runs on KDE Plasma 5.27 and 6 (tested on 6.8), with a GNOME version for Ubuntu.</p>
+    </section>
+
+    <div class="chapters-container">
+      
+      <section class="chapter" id="features" data-island="idle">
+        <div class="chapter-text">
+          <div class="accent-bar" style="background-color: var(--ink)"></div>
+          <h2>At a glance</h2>
+          <p>When nothing is happening, the island shows the time and your battery. Before a prayer or a meeting, a countdown takes its place.</p>
+          <ul class="chapter-list">
+            <li>Time and battery, green while charging</li>
+            <li>Countdown to the next prayer or meeting</li>
+            <li>Click it for the date, Hijri date, weather and quick toggles</li>
+            <li>Can hide itself when nothing is happening</li>
+          </ul>
         </div>
-        <div class="screen-copy">
-          <h1 id="hero-title">The Dynamic Island, on your KDE desktop.</h1>
-          <p>A black pill at the top of the screen that shows what's happening right now: music, calls, meetings, messages, downloads, or the next prayer. Then it gets out of the way.</p>
-          <div class="actions">
-            <a class="button primary" href="#install">Install it</a>
-            <a class="button" href="https://github.com/eslam733/kde-dynamic-island">View the code on GitHub</a>
+        <div class="chapter-visuals">
+          <div class="card-panel"><img src="screenshots/idle.png" alt="Idle state" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/idle-prayer.png" alt="Idle with prayer countdown" loading="lazy"></div>
+        </div>
+      </section>
+
+      <section class="chapter" data-island="expanded">
+        <div class="chapter-text">
+          <div class="accent-bar" style="background-color: #7FD1FF"></div>
+          <h2>Music, without opening the player.</h2>
+          <p>See what's playing without opening your media player. The island adapts to your current track with live sound bars and synced lyrics.</p>
+          <ul class="chapter-list">
+            <li>Album art and scrolling title</li>
+            <li>Live sound bars tinted with album colors</li>
+            <li>Synced lyrics in the open island</li>
+            <li>Seekable progress bar and playback controls</li>
+          </ul>
+        </div>
+        <div class="chapter-visuals">
+          <div class="card-panel note-panel">
+            <p>The island at the top of this page is playing a demo track.</p>
+            <p>It works with any player that shares what it is playing over MPRIS, browsers included. Short clips, like chat sounds and voice notes, don't take over.</p>
           </div>
         </div>
-        <div class="taskbar" aria-hidden="true"></div>
-      </div>
+      </section>
 
-      <div class="try" role="group" aria-label="Show the island in action">
-        <span class="try-label">Try it:</span>
-        <button data-show="toast">Notification</button>
-        <button data-show="music">Music</button>
-        <button data-show="expanded">Music panel</button>
-        <button data-show="meeting">Meeting</button>
-        <button data-show="call">Call</button>
-        <button data-show="panel">Quick toggles</button>
-        <button data-show="claude">Claude Code</button>
-        <button data-show="focus">Focus</button>
-        <button data-show="prayer">Prayer</button>
-        <button data-show="job">Download</button>
-        <button data-show="speed">Speed</button>
-        <button data-show="osd">Volume</button>
-        <button data-show="reminder">Drink water</button>
-        <button data-show="timer">Timer</button>
+      <section class="chapter" data-island="call-meeting">
+        <div class="chapter-text">
+          <div class="accent-bar" style="background-color: #30D158"></div>
+          <h2>A heads-up before every meeting.</h2>
+          <p>Paste your calendar's private link and the island tells you before each meeting starts, with a button to join. During a call it shows a green pill with a timer and a mute button.</p>
+          <ul class="chapter-list">
+            <li>Heads-up countdowns before meetings start</li>
+            <li>Click to join Google Meet, Zoom, or Teams</li>
+            <li>Reads your calendar from its private iCal link</li>
+            <li>Green pill with a call timer and mute button</li>
+            <li>Auto quiet holds notifications during calls</li>
+          </ul>
+        </div>
+        <div class="chapter-visuals">
+          <div class="card-panel"><img src="screenshots/meeting.png" alt="Meeting heads-up" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/meeting-now.png" alt="Meeting starting now" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/call.png" alt="Active call" loading="lazy"></div>
+        </div>
+      </section>
+
+      <section class="chapter claude-chapter" data-island="claude-chapter">
+        <div class="chapter-text">
+          <div class="accent-bar" style="background-color: #E0896A"></div>
+          <h2>Claude Code, without switching windows.</h2>
+          <p>See what Claude Code is doing, answer its permission questions, and ask it something without leaving what you are doing. It is off by default and works on KDE Plasma.</p>
+          <ul class="chapter-list">
+            <li>Live activity pill shows the busiest Claude session</li>
+            <li>Allow, Deny or In app for any session's permission question</li>
+            <li>Meta+C opens Ask Claude from anywhere</li>
+            <li>One-click requests: Review changes, PR description, Explain copied, Standup</li>
+            <li>Fix with Claude on a failing pull request; every step waits for Allow</li>
+            <li>Ask Claude why on an error you copied</li>
+            <li>Your usage, and when the 5-hour limit runs out at this pace</li>
+            <li>Click a message to jump to that session's window</li>
+          </ul>
+        </div>
+        <div class="chapter-visuals claude-visuals">
+          <div class="card-panel"><img src="screenshots/claude-pill.png" alt="Claude Code pill" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/claude-approval.png" alt="Claude approval request" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/claude-ask.png" alt="Ask Claude input" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/claude-answer.png" alt="Claude answer" loading="lazy"></div>
+        </div>
+      </section>
+
+      <section class="chapter" data-island="focus">
+        <div class="chapter-text">
+          <div class="accent-bar" style="background: linear-gradient(90deg, #FF453A 50%, #64D2FF 50%)"></div>
+          <h2>Focus, breaks and water.</h2>
+          <p>A Pomodoro timer, reminders to stand up, rest your eyes and drink water, and a short summary of your day. Reminders pause while you are away or in a call.</p>
+          <ul class="chapter-list">
+            <li>Pomodoro focus timer with red ring countdown</li>
+            <li>Health reminders to stand up, rest eyes, and fix posture</li>
+            <li>Water tracker with a quick "Drank one" button</li>
+            <li>End-of-day summary with active time and stats</li>
+            <li>Break suggestion after 2 hours of continuous work</li>
+          </ul>
+        </div>
+        <div class="chapter-visuals">
+          <div class="card-panel"><img src="screenshots/focus.png" alt="Focus timer" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/reminder.png" alt="Health reminder" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/today-panel.png" alt="Today panel" loading="lazy"></div>
+        </div>
+      </section>
+
+      <section class="chapter" data-island="prayer">
+        <div class="chapter-text">
+          <div class="accent-bar" style="background-color: #8EE6A3"></div>
+          <h2>Prayer times, calculated for where you are.</h2>
+          <p>Times are calculated on your computer for your location and match AlAdhan to the minute. A soft chime or your own adhan plays when it is time.</p>
+          <ul class="chapter-list">
+            <li>Auto-detected location for accurate prayer times</li>
+            <li>Gentle heads-up with soft chime or custom adhan</li>
+            <li>Today's Hijri date and tracker (F D A M I)</li>
+            <li>Ramadan mode with Iftar and Suhoor countdowns</li>
+            <li>Idle countdown shows remaining time before prayer</li>
+          </ul>
+        </div>
+        <div class="chapter-visuals">
+          <div class="card-panel"><img src="screenshots/prayer.png" alt="Prayer heads-up" loading="lazy"></div>
+        </div>
+      </section>
+
+      <section class="chapter" data-island="messages">
+        <div class="chapter-text">
+          <div class="accent-bar" style="background-color: #FF9F0A"></div>
+          <h2>Notifications and alerts, in the island.</h2>
+          <p>Notifications show in the island instead of KDE's pop-ups, with up to two of the app's buttons. Volume, downloads and keyboard changes show there too.</p>
+          <ul class="chapter-list">
+            <li>Notifications with app icons and quick actions</li>
+            <li>Slim volume and brightness bar replacing KDE's OSD</li>
+            <li>Download and file copy progress rings</li>
+            <li>Live download speed when transferring fast</li>
+            <li>Keyboard layout and Caps Lock indicators</li>
+            <li>Copied text and screenshot thumbnail previews</li>
+            <li>Privacy dots for microphone and webcam use</li>
+            <li>Phone integration via KDE Connect</li>
+          </ul>
+        </div>
+        <div class="chapter-visuals">
+          <div class="card-panel"><img src="screenshots/notification.png" alt="Notification toast" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/volume.png" alt="Volume bar" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/download.png" alt="Download progress" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/keyboard-layout.png" alt="Keyboard layout indicator" loading="lazy"></div>
+        </div>
+      </section>
+
+      <section class="chapter" data-island="idle">
+        <div class="chapter-text">
+          <div class="accent-bar" style="background-color: #BF5AF2"></div>
+          <h2>Arabic, right to left, on every screen.</h2>
+          <p>Switch the interface to Arabic for a right-to-left layout with Arabic dates and Hijri month names, and show one island on each monitor.</p>
+          <ul class="chapter-list">
+            <li>Full Arabic interface with RTL layout</li>
+            <li>Native Arabic dates and Hijri month names</li>
+            
+            <li>Option to show one island per screen</li>
+          </ul>
+          <p dir="rtl" lang="ar" class="arabic-sample">الجزيرة الديناميكية لبيئة بلازما.</p>
+        </div>
+        <div class="chapter-visuals">
+          <div class="card-panel"><img src="screenshots/arabic.png" alt="Arabic interface" loading="lazy"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <section class="gallery">
+      <h2>Every screenshot is real</h2>
+      <div class="gallery-grid">
+        <div class="card-panel"><img src="screenshots/timer.png" alt="Timer" loading="lazy"><p class="gallery-cap">Timer preset</p></div>
+        <div class="card-panel"><img src="screenshots/expanded.png" alt="Open island with the clock, date and a running timer" loading="lazy"><p class="gallery-cap">Open island with a timer</p></div>
+        <div class="card-panel"><img src="screenshots/recording.png" alt="Recording" loading="lazy"><p class="gallery-cap">Screen recording</p></div>
+        <div class="card-panel"><img src="screenshots/caps-lock.png" alt="Caps lock" loading="lazy"><p class="gallery-cap">Caps lock</p></div>
+        <div class="card-panel"><img src="screenshots/copied.png" alt="Copied text" loading="lazy"><p class="gallery-cap">Copied text</p></div>
+        <div class="card-panel"><img src="screenshots/call-buttons.png" alt="Call buttons" loading="lazy"><p class="gallery-cap">Notification with buttons</p></div>
+        <div class="card-panel"><img src="screenshots/screenshot-preview.png" alt="Screenshot preview" loading="lazy"><p class="gallery-cap">Screenshot preview</p></div>
+        <div class="card-panel"><img src="screenshots/download-speed.png" alt="Download speed" loading="lazy"><p class="gallery-cap">Live download speed</p></div>
+        <div class="card-panel"><img src="screenshots/quick-toggles.png" alt="Quick toggles" loading="lazy"><p class="gallery-cap">Quick toggles</p></div>
       </div>
     </section>
 
-    <section id="features" class="features" aria-labelledby="features-title">
-      <h2 id="features-title">What it shows</h2>
-      <p class="lede">The island stays small until something happens. Only the most important thing shows, and the rest waits its turn.</p>
-
-      <dl class="feature-list">
-        <div><dt>Nothing going on</dt><dd>You see the time and battery. Before a prayer or meeting, you see a countdown; open the island for the clock, dates, weather, meetings, today's row, clipboard history, quick toggles, phone controls, and focus chips.</dd></div>
-        <div><dt>Music</dt><dd>Any MPRIS player can show album art, a scrolling title and artist, and sound-level bars tinted from the art. Open it for lyrics, seeking, volume, shuffle, repeat, player switching, and play controls; short sounds do not take over.</dd></div>
-        <div><dt>Calls</dt><dd>After a microphone is held for more than eight seconds, a green pill shows the app, call timer, and mute button. It supports calls in Meet, Zoom, Teams, Slack, and Discord, and can quiet everyday notifications.</dd></div>
-        <div><dt>Notifications</dt><dd>Notifications replace KDE's pop-ups and keep up to two app buttons. Click to open, right-click to dismiss, hover to keep one open, or swipe a message away; Spectacle notifications show a thumbnail.</dd></div>
-        <div><dt>Meetings</dt><dd>Use a private iCal link for heads-ups, countdowns, and Join buttons for Google Meet, Zoom, or Teams. Recurring meetings, time zones, cancellations, moved or declined meetings, and all-day events are handled.</dd></div>
-        <div><dt>Prayer times</dt><dd>Prayer heads-ups, a soft chime or your adhan file, and a Prayed button use your rough location and the country's method. Times match AlAdhan, and Ramadan mode counts down to Iftar and the end of Suhoor.</dd></div>
-        <div><dt>Health and daily log</dt><dd>Water, stand-up, eye-rest, and posture reminders pause when you are away, locked, in a call, or focusing. The open island tracks water, prayers, active time, focus rounds, and a daily summary, with a break suggestion after two hours.</dd></div>
-        <div><dt>Focus timer</dt><dd>Run a Pomodoro with 25/5 defaults, custom lengths, a red work ring, and a green break ring. Everyday notifications wait and health reminders pause while you focus.</dd></div>
-        <div><dt>Downloads and speed</dt><dd>KDE downloads and file copies show the file, percentage, progress ring, and Done. A live speed pill appears when downloads stay above 1 MiB/s for a few seconds.</dd></div>
-        <div><dt>Work</dt><dd>See GitHub checks for your open pull requests, clipboard history (tap a recent copy to copy it again), and automatic quiet mode during calls or screen sharing. Quiet mode holds everyday notifications and shows a summary later; urgent notifications and calls still show.</dd></div>
-        <div><dt>Claude Code</dt><dd>An orange pill tracks your active session, and the open island shows your usage forecast. Press Meta+C to open Ask Claude, click to bring a session's window to the front, or approve any session's edits right from the island. You also get one-click prompts, "Ask Claude why" for copied errors, and a "Fix with Claude" button for failing pull requests.</dd></div>
-        <div><dt>Phone</dt><dd>KDE Connect shows your phone battery and lets you ring it. Calls can be muted, and incoming texts can be replied to from the island.</dd></div>
-        <div><dt>Privacy dots</dt><dd>An orange dot means the microphone is recording and a green dot means the webcam is on. Known recorders and ffmpeg screen grabs show a red REC pill with elapsed time.</dd></div>
-        <div><dt>Languages and screens</dt><dd>Choose Automatic, English, or العربية, with right-to-left layout, Arabic dates, and Hijri month names. Show one island on every screen, or keep it on the desktop's screen.</dd></div>
-        <div><dt>Everything else</dt><dd>Volume and brightness use a slim bar, with scroll for volume and click, drag, middle-click, and right-click controls. You also get quick toggles, timers, copied previews, keyboard and Caps Lock chips, charger and battery alerts, Bluetooth battery, Wi-Fi and VPN changes, heat warnings, software updates, and dimming ignored by the bar.</dd></div>
-      </dl>
-    </section>
-
-    <section class="proof" aria-labelledby="proof-title">
-      <h2 id="proof-title">Real screenshots, not mock-ups</h2>
-      <p class="lede">Taken on KDE Plasma 5 on Ubuntu 24.04 while testing each feature.</p>
-      <h3 class="shots-title">Small pills</h3>
-      <div class="shots">
-        <figure><img src="screenshots/idle-prayer.png" alt="Idle island: 2:51 PM, Maghrib at 4:55 PM, 78% battery" loading="lazy"><figcaption>Idle, with the next prayer</figcaption></figure>
-        <figure><img src="screenshots/focus.png" alt="Focus timer pill: Focus, 24:57 left" loading="lazy"><figcaption>Focus timer</figcaption></figure>
-        <figure><img src="screenshots/timer.png" alt="Timer with an orange ring at 0:58" loading="lazy"><figcaption>Timer</figcaption></figure>
-        <figure><img src="screenshots/download.png" alt="Download pill: Copying holiday-photos.zip, 55%" loading="lazy"><figcaption>Download or file copy</figcaption></figure>
-        <figure><img src="screenshots/recording.png" alt="Red REC pill while the screen is recorded" loading="lazy"><figcaption>Screen recording</figcaption></figure>
-        <figure><img src="screenshots/keyboard-layout.png" alt="Keyboard layout chip: Arabic" loading="lazy"><figcaption>Keyboard layout</figcaption></figure>
-        <figure><img src="screenshots/caps-lock.png" alt="Caps Lock on chip" loading="lazy"><figcaption>Caps Lock</figcaption></figure>
-        <figure><img src="screenshots/copied.png" alt="Copied chip with the start of the copied text" loading="lazy"><figcaption>Copied</figcaption></figure>
-        <figure><img src="screenshots/volume.png" alt="Volume level bar at 100" loading="lazy"><figcaption>Volume</figcaption></figure>
-        <figure><img src="screenshots/download-speed.png" alt="Download speed pill showing a live transfer rate" loading="lazy"><figcaption>Download speed</figcaption></figure>
-        <figure><img src="screenshots/call.png" alt="Green call pill with the app name, timer, and mute button" loading="lazy"><figcaption>Call</figcaption></figure>
-      </div>
-      <h3 class="shots-title">Messages</h3>
-      <div class="shots">
-        <figure><img src="screenshots/notification.png" alt="A notification inside the island" loading="lazy"><figcaption>Notification</figcaption></figure>
-        <figure><img src="screenshots/call-buttons.png" alt="Incoming call with Mute and Reply buttons" loading="lazy"><figcaption>Notification buttons</figcaption></figure>
-        <figure><img src="screenshots/screenshot-preview.png" alt="Screenshot saved, with a thumbnail and an Annotate button" loading="lazy"><figcaption>Screenshot preview</figcaption></figure>
-        <figure><img src="screenshots/meeting.png" alt="Meeting in 3 minutes, click to join" loading="lazy"><figcaption>Meeting heads-up</figcaption></figure>
-        <figure><img src="screenshots/meeting-now.png" alt="Team standup starting now, click to join" loading="lazy"><figcaption>Meeting starting</figcaption></figure>
-        <figure><img src="screenshots/prayer.png" alt="Prayer heads-up: Maghrib in 124 minutes" loading="lazy"><figcaption>Prayer heads-up</figcaption></figure>
-        <figure><img src="screenshots/reminder.png" alt="Health reminder: stand up and stretch" loading="lazy"><figcaption>Health reminder</figcaption></figure>
-      </div>
-      <h3 class="shots-title">Claude Code</h3>
-      <div class="shots">
-        <figure><img src="screenshots/claude-pill.png" alt="Orange Claude pill showing Editing IslandView.qml" loading="lazy"><figcaption>Live activity pill</figcaption></figure>
-        <figure><img src="screenshots/claude-ask.png" alt="Ask Claude input box" loading="lazy"><figcaption>Ask Claude box</figcaption></figure>
-      </div>
-      <div class="shots shots-wide">
-        <figure><img src="screenshots/claude-approval.png" alt="Claude wants to write README.md with Allow and Deny buttons" loading="lazy"><figcaption>Action approval</figcaption></figure>
-        <figure><img src="screenshots/claude-answer.png" alt="Claude's answer with Follow up and Terminal buttons" loading="lazy"><figcaption>Streaming answer</figcaption></figure>
-      </div>
-      <h3 class="shots-title">The open island</h3>
-      <div class="shots shots-wide">
-        <figure><img src="screenshots/quick-toggles.png" alt="Open island: clock, date, Hijri date, weather, quick toggles, focus and timer buttons" loading="lazy"><figcaption>Open island with quick toggles</figcaption></figure>
-        <figure><img src="screenshots/today-panel.png" alt="Open island with today's prayers, water, failing pull requests, clipboard history, and toggles" loading="lazy"><figcaption>Open island with today's prayers, water and clipboard</figcaption></figure>
-        <figure><img src="screenshots/arabic.png" alt="The open island in Arabic, laid out right to left" loading="lazy"><figcaption>Arabic interface</figcaption></figure>
+    <section id="install" class="install">
+      <h2>Install</h2>
+      <p class="install-reqs">Requirements: Plasma 5.27 (X11) or Plasma 6.0+ (X11/Wayland); GNOME 46-48 (Ubuntu 24.04+).</p>
+      
+      <div class="install-cards">
+        <div class="install-card">
+          <h3>KDE Plasma</h3>
+          <div class="code-block">
+            <code>git clone https://github.com/eslam733/kde-dynamic-island.git
+cd kde-dynamic-island
+./install.sh</code>
+            <button class="copy-btn">Copy</button>
+          </div>
+          <p class="uninstall-note">To remove: <code>./uninstall.sh</code></p>
+          <p class="settings-note">Open "Dynamic Island Settings" from your start menu to configure.</p>
+        </div>
+        
+        <div class="install-card">
+          <h3>GNOME</h3>
+          <div class="code-block">
+            <code>git clone https://github.com/eslam733/kde-dynamic-island.git
+cd kde-dynamic-island
+./gnome/install.sh</code>
+            <button class="copy-btn">Copy</button>
+          </div>
+          <p class="uninstall-note">To remove: <code>gnome-extensions uninstall dynamic-island@eslam733.github.io</code></p>
+          <p class="settings-note">Log out and back in after installing. Settings are in the Extensions app.</p>
+        </div>
       </div>
     </section>
 
-    <section id="install" class="install" aria-labelledby="install-title">
-      <h2 id="install-title">Install</h2>
-      <p class="lede">Works on KDE Plasma 5.27 and Plasma 6 (tested on 6.8), on X11 or Wayland. The installer finds your Plasma version on its own.</p>
-      <ol class="steps">
-        <li>
-          <p>Download the code.</p>
-          <div class="code"><code>git clone https://github.com/eslam733/kde-dynamic-island.git</code><button class="copy" type="button">Copy</button></div>
-        </li>
-        <li>
-          <p>Run the installer. It adds the island and restarts the Plasma shell, so your panel flickers for a moment.</p>
-          <div class="code"><code>cd kde-dynamic-island &amp;&amp; ./install.sh</code><button class="copy" type="button">Copy</button></div>
-        </li>
-        <li>
-          <p>Open the start menu and search for <strong>Dynamic Island Settings</strong> to set up reminders, prayer times and lyrics.</p>
-        </li>
-      </ol>
-      <p class="note">To remove it, run <code>./uninstall.sh</code>. That also gives KDE its own pop-ups back.</p>
+    <section class="privacy">
+      <h2>What it changes, and what it sends</h2>
+      <table class="privacy-table">
+        <tbody>
+          <tr>
+            <dt>ipinfo.io</dt>
+            <dd>Rough location for prayer times</dd>
+          </tr>
+          <tr>
+            <dt>AlAdhan</dt>
+            <dd>Today's Hijri date</dd>
+          </tr>
+          <tr>
+            <dt>Open-Meteo</dt>
+            <dd>Weather for rough coordinates</dd>
+          </tr>
+          <tr>
+            <dt>LRCLIB</dt>
+            <dd>Song title and artist for synced lyrics</dd>
+          </tr>
+          <tr>
+            <dt>Your calendar link</dt>
+            <dd>Downloads your calendar from the link you paste (link stays local)</dd>
+          </tr>
+          <tr>
+            <dt>GitHub</dt>
+            <dd>Reads open pull requests with your own <code>gh</code> login</dd>
+          </tr>
+          <tr>
+            <dt>Claude Code</dt>
+            <dd>Questions go to Anthropic through your own Claude Code and count toward your plan. It adds hooks and a status line to ~/.claude/settings.json; turning it off removes them.</dd>
+          </tr>
+        </tbody>
+      </table>
     </section>
 
-    <section class="changes" aria-labelledby="changes-title">
-      <h2 id="changes-title">What it changes, and what it sends</h2>
-      <ul>
-        <li>It turns off KDE's own volume and brightness pop-up, so you don't see two.</li>
-        <li>It switches on Do Not Disturb to hide KDE's notification pop-ups while the island shows them. Notifications still collect in KDE's history.</li>
-        <li>For prayer times it looks up your rough location from ipinfo.io, at most twice a day.</li>
-        <li>For the Hijri date it fetches today's date from AlAdhan once a day.</li>
-        <li>For the weather it fetches rough-coordinate forecasts from Open-Meteo every 30 minutes.</li>
-        <li>For lyrics it sends the song title and artist to LRCLIB. You can turn this off.</li>
-        <li>It downloads your calendar from the private link you paste in every 10 minutes. The calendar stays on your computer.</li>
-        <li>Through your own <code>gh</code> login, it checks your open GitHub pull requests every three minutes.</li>
-        <li>Claude Code integration runs locally (files in <code>~/.cache/dynamic-island/claude</code>, readable only by you). Questions go to Anthropic through your own Claude Code login and count toward your plan limits.</li>
-      </ul>
-    </section>
   </main>
 
-  <footer class="foot">
-    <p>Free and open source under the GPL. Made by <a href="https://github.com/eslam733">Eslam Mohamed</a>.</p>
+  <footer>
+    <p>Released under the GPL-2.0-or-later license. <a href="https://github.com/eslam733">Created by Eslam Mohamed</a>.</p>
   </footer>
 
-  <script src="island.js?v=6"></script>
+  <script src="island.js?v=7"></script>
 </body>
 </html>
