@@ -166,6 +166,10 @@
       <min>5</min>
       <max>120</max>
     </entry>
+    <entry name="firstRunDone" type="Bool">
+      <label>The first-start setup (start-menu entry, volume pop-up offer) has run</label>
+      <default>false</default>
+    </entry>
     <entry name="shortcutSet" type="Bool">
       <label>The default global shortcut (Meta+C) has been set once</label>
       <default>false</default>

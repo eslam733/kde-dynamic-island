@@ -1,14 +1,20 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Authors": [ { "Name": "Eslam Mohamed" } ],
+        "Authors": [
+            {
+                "Name": "Eslam Mohamed"
+            }
+        ],
         "Category": "Utilities",
-        "Description": "An iPhone-style Dynamic Island: music, notifications, volume, brightness, battery, Bluetooth, Wi-Fi, timers, health reminders and prayer times in a morphing pill at the top of the screen",
+        "Description": "An iPhone-style Dynamic Island at the top of the screen: music, calls, meetings, notifications, volume and brightness, downloads, timers, health reminders, prayer times, and Claude Code activity with approvals, in a black pill that changes shape.",
         "Icon": "view-media-playlist",
         "Id": "org.eslam.dynamicisland",
         "License": "GPL-2.0+",
         "Name": "Dynamic Island",
-        "Version": "1.0"
+        "Version": "1.0",
+        "Website": "https://kde-dynamic-island.vercel.app",
+        "BugReportUrl": "https://github.com/eslam733/kde-dynamic-island/issues"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

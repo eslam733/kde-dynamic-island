@@ -1442,6 +1442,10 @@ Item {
         } else if (name.indexOf("claude-fix:") === 0) {
             const what = name.slice(11);   // owner/name#number
             claudeFixPr(what.split("#")[0], parseInt(what.split("#")[1]));
+        } else if (name === "use-island-osd") {
+            // Plasma reads this at once; no restart needed.
+            src.run("kwriteconfig6 --file plasmarc --group OSD --key Enabled false 2>/dev/null"
+                + " || kwriteconfig5 --file plasmarc --group OSD --key Enabled false", null);
         } else if (name === "claude-explain") {
             claudeQuickPrompt("explain", cfg.claudeFolder || "~");
         } else if (name === "claude-open") {
@@ -1493,6 +1497,34 @@ Item {
         }
     }
     readonly property var github: ghChecks
+
+    // ---------------------------------------------------------------- first start
+    // A KDE Store install never runs install.sh: add the start-menu entry, and offer (never force)
+    // to turn off KDE's own volume/brightness pop-up, which the island replaces.
+    Timer {
+        interval: 8000
+        running: root.ready && !root.cfg.firstRunDone
+        onTriggered: {
+            root.cfg.firstRunDone = true;
+            const bin = decodeURIComponent(Qt.resolvedUrl("../bin/").toString().replace(/^file:\/\//, ""));
+            root.src.run("sh '" + bin.replace(/'/g, "'\\''") + "first-run.sh'", null);
+            root.src.run("kreadconfig6 --file plasmarc --group OSD --key Enabled 2>/dev/null"
+                + " || kreadconfig5 --file plasmarc --group OSD --key Enabled", function (out) {
+                if (String(out || "").trim() === "false") {
+                    return;
+                }
+                root.pushToast({
+                    icon: "audio-volume-high",
+                    caption: root.tr("Dynamic Island"),
+                    title: root.tr("Show volume and brightness in the island?"),
+                    body: root.tr("KDE's own pop-up then turns off."),
+                    accent: "#0a84ff",
+                    duration: 20000,
+                    actions: [{ name: "local:use-island-osd", label: root.tr("Use the island") }],
+                });
+            });
+        }
+    }
 
     // ---------------------------------------------------------------- Claude Code
     // What Claude Code is doing (its hooks), the plan usage (its status line), and questions asked

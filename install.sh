@@ -64,7 +64,7 @@ if (!found) { desktops()[0].addWidget('$ID', 0, 0, 16, 16); }"
 
 # Start-menu entry that opens the island's settings.
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
-install -m 755 "$HERE/dynamic-island-settings" "$HOME/.local/bin/dynamic-island-settings"
+install -m 755 "$HERE/shared/contents/bin/dynamic-island-settings" "$HOME/.local/bin/dynamic-island-settings"
 cat > "$HOME/.local/share/applications/dynamic-island-settings.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application

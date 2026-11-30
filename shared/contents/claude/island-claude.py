@@ -661,7 +661,9 @@ def cmd_install(args=None):
         sys.exit("~/.claude/settings.json is not valid JSON; nothing was changed.")
     ensure_dirs()
     before = json.dumps(settings, sort_keys=True)
-    command = "python3 '%s'" % HERE
+    # Does nothing once the widget is removed (e.g. from the KDE Store, where uninstall.sh never
+    # runs), instead of every hook failing on a missing file.
+    command = "test ! -f '%s' || python3 '%s'" % (HERE, HERE)
     hooks = settings.setdefault("hooks", {})
     for event in HOOK_EVENTS:
         entries = [e for e in hooks.get(event, []) if not ours(e)]
