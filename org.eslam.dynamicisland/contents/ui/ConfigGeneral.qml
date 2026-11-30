@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15 as QQC2
 import org.kde.kirigami 2.5 as Kirigami
+import "prayer.js" as Prayer
 
 Kirigami.FormLayout {
     property alias cfg_hideKdePopups: hideKdePopups.checked
@@ -11,6 +12,10 @@ Kirigami.FormLayout {
     property alias cfg_standMinutes: standMinutes.value
     property alias cfg_eyesMinutes: eyesMinutes.value
     property alias cfg_postureMinutes: postureMinutes.value
+    property alias cfg_prayerEnabled: prayerEnabled.checked
+    property alias cfg_prayerInIdle: prayerInIdle.checked
+    property alias cfg_prayerHeadsUpMinutes: prayerHeadsUp.value
+    property alias cfg_prayerChime: prayerChime.checked
 
     QQC2.CheckBox {
         id: hideKdePopups
@@ -41,4 +46,42 @@ Kirigami.FormLayout {
     MinutesBox { id: standMinutes; Kirigami.FormData.label: i18n("Stand up every:"); enabled: remindersEnabled.checked }
     MinutesBox { id: eyesMinutes; Kirigami.FormData.label: i18n("Rest eyes every:"); enabled: remindersEnabled.checked }
     MinutesBox { id: postureMinutes; Kirigami.FormData.label: i18n("Check posture every:"); enabled: remindersEnabled.checked }
+
+    Kirigami.Separator {
+        Kirigami.FormData.isSection: true
+        Kirigami.FormData.label: i18n("Prayer times")
+    }
+    QQC2.CheckBox {
+        id: prayerEnabled
+        text: i18n("Show Islamic prayer times")
+    }
+    QQC2.Label {
+        Kirigami.FormData.label: i18n("Location:")
+        enabled: prayerEnabled.checked
+        text: plasmoid.configuration.locationUpdated
+            ? i18n("%1, %2 (detected automatically)", plasmoid.configuration.locationCity, plasmoid.configuration.locationCountry)
+            : i18n("Detecting… (needs an internet connection once)")
+    }
+    QQC2.Label {
+        Kirigami.FormData.label: i18n("Calculation:")
+        enabled: prayerEnabled.checked
+        text: Prayer.METHODS[Prayer.methodForCountry(plasmoid.configuration.locationCountry)].name
+            + (Prayer.HANAFI[plasmoid.configuration.locationCountry] ? i18n(", Hanafi Asr") : "")
+    }
+    QQC2.CheckBox {
+        id: prayerInIdle
+        enabled: prayerEnabled.checked
+        text: i18n("Show the next prayer in the island")
+    }
+    MinutesBox {
+        id: prayerHeadsUp
+        Kirigami.FormData.label: i18n("Heads-up before prayer:")
+        enabled: prayerEnabled.checked
+        to: 60
+    }
+    QQC2.CheckBox {
+        id: prayerChime
+        enabled: prayerEnabled.checked
+        text: i18n("Soft chime at prayer time")
+    }
 }

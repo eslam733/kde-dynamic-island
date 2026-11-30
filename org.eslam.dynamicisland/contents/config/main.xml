@@ -36,6 +36,42 @@
       <label>Minutes between posture reminders (0 = off)</label>
       <default>0</default>
     </entry>
+    <entry name="prayerEnabled" type="Bool">
+      <label>Show Islamic prayer times</label>
+      <default>true</default>
+    </entry>
+    <entry name="prayerInIdle" type="Bool">
+      <label>Show the next prayer in the idle island</label>
+      <default>true</default>
+    </entry>
+    <entry name="prayerHeadsUpMinutes" type="Int">
+      <label>Minutes before each prayer to show a heads-up (0 = off)</label>
+      <default>10</default>
+    </entry>
+    <entry name="prayerChime" type="Bool">
+      <label>Play a soft chime at prayer time</label>
+      <default>true</default>
+    </entry>
+    <entry name="latitude" type="Double">
+      <label>Detected latitude</label>
+      <default>0</default>
+    </entry>
+    <entry name="longitude" type="Double">
+      <label>Detected longitude</label>
+      <default>0</default>
+    </entry>
+    <entry name="locationCity" type="String">
+      <label>Detected city</label>
+      <default></default>
+    </entry>
+    <entry name="locationCountry" type="String">
+      <label>Detected country code</label>
+      <default></default>
+    </entry>
+    <entry name="locationUpdated" type="String">
+      <label>When the location was last detected (ISO date)</label>
+      <default></default>
+    </entry>
     <entry name="openSettingsRequest" type="String">
       <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
       <default></default>

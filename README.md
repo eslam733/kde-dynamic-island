@@ -9,6 +9,8 @@ An iPhone-style Dynamic Island for KDE Plasma 5 on X11. It's a black pill at the
   &nbsp;
   <img src="screenshots/volume.png" alt="Volume" height="36">
 </p>
+<p align="center"><img src="screenshots/idle-prayer.png" alt="Idle with next prayer" height="28"></p>
+<p align="center"><img src="screenshots/prayer.png" alt="Prayer heads-up" width="398"></p>
 <p align="center"><img src="screenshots/notification.png" alt="Notification" width="398"></p>
 <p align="center"><img src="screenshots/reminder.png" alt="Health reminder" width="398"></p>
 <p align="center"><img src="screenshots/expanded.png" alt="Expanded panel" width="438"></p>
@@ -26,6 +28,7 @@ An iPhone-style Dynamic Island for KDE Plasma 5 on X11. It's a black pill at the
 | A Bluetooth device connects or disconnects | A short message (with its battery level if it reports one) |
 | The network connects or drops | A short message |
 | It's time to drink water, stand up, rest your eyes or check your posture | A health reminder |
+| A prayer is coming up or its time has come | 🕌 A heads-up 10 minutes before, then "It's time for Asr" with a soft chime |
 
 You can also:
 - **Click the island** to open the clock, battery and 1 / 5 / 15 / 25-minute timer buttons. A running timer shows a countdown ring.
@@ -42,6 +45,14 @@ You can also:
 | 🪑 Check your posture | off |
 
 Reminders pause while you're away (5 minutes without keyboard or mouse input, or the screen is locked). They also wait while your microphone is in use, which usually means you're on a call. A break of 5 minutes or more counts as standing up and resting your eyes, so those timers start over when you come back.
+
+### Prayer times
+
+The idle island shows the next prayer, for example "Maghrib 4:55 PM", which turns into a countdown ("Maghrib in 42m") during the last hour. A heads-up appears 10 minutes before each prayer, and at prayer time the island shows "It's time for …" for a minute with a soft chime.
+
+- **Location** is detected automatically from your internet connection (an [ipinfo.io](https://ipinfo.io) lookup, which sees your public IP address). It's checked at most twice a day and saved, so prayer times keep working offline.
+- **Times are calculated on the laptop.** They match [AlAdhan](https://aladhan.com) to the minute for Cairo, Makkah, New York and Karachi. London's Asr in late November came out 2 minutes early.
+- **The calculation method follows your country:** Egyptian General Authority (Egypt and nearby), Umm al-Qura (Saudi Arabia), Dubai, Kuwait, Qatar, Diyanet (Turkey), Karachi with Hanafi Asr (Pakistan, India, Bangladesh, Afghanistan), ISNA (US and Canada), JAKIM/Kemenag/MUIS (Southeast Asia), and Muslim World League everywhere else.
 
 ## Requirements
 
@@ -66,6 +77,7 @@ Open the start menu and search for **Dynamic Island Settings** (it's in the Sett
 - Hide the island when nothing is happening
 - Distance from the top of the screen
 - Turn the health reminders on or off and set each interval (0 = off)
+- Prayer times on or off, next prayer in the island, heads-up minutes, chime (and the detected location and calculation method)
 
 ## What it changes in KDE
 

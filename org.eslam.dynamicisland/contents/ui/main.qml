@@ -12,6 +12,7 @@ import org.kde.notificationmanager 1.0 as NotificationManager
 import org.kde.plasma.private.volume 0.1 as Vol
 import org.kde.bluezqt 1.0 as BluezQt
 import org.kde.plasma.networkmanagement 0.2 as PlasmaNM
+import "prayer.js" as Prayer
 
 Item {
     id: root
@@ -677,6 +678,119 @@ Item {
             accent: r.accent,
             duration: 10000,
         });
+    }
+
+    // ---------------------------------------------------------------- prayer times
+    readonly property bool prayerOn: Plasmoid.configuration.prayerEnabled
+    readonly property bool prayerInIdle: Plasmoid.configuration.prayerInIdle
+    readonly property string locationCity: Plasmoid.configuration.locationCity
+    readonly property string locationCountry: Plasmoid.configuration.locationCountry
+    readonly property bool hasLocation: Plasmoid.configuration.locationUpdated !== ""
+    readonly property string prayerMethod: Prayer.methodForCountry(locationCountry)
+    property var nextPrayer: null          // { key, name, time }
+    property var prayerAnnounced: ({})     // "<time>-adhan" / "<time>-soon" already shown
+
+    // The location comes from the internet connection's public IP (ipinfo.io), at most
+    // twice a day, and is saved so prayer times keep working offline.
+    function lookupLocation() {
+        const xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE || xhr.status !== 200) {
+                return;
+            }
+            try {
+                const info = JSON.parse(xhr.responseText);
+                const loc = (info.loc || "").split(",");
+                if (loc.length === 2 && !isNaN(parseFloat(loc[0])) && !isNaN(parseFloat(loc[1]))) {
+                    Plasmoid.configuration.latitude = parseFloat(loc[0]);
+                    Plasmoid.configuration.longitude = parseFloat(loc[1]);
+                    Plasmoid.configuration.locationCity = info.city || "";
+                    Plasmoid.configuration.locationCountry = info.country || "";
+                    Plasmoid.configuration.locationUpdated = new Date().toISOString();
+                    root.checkPrayer();
+                }
+            } catch (e) {
+                // Leave the saved location as it is.
+            }
+        };
+        xhr.open("GET", "https://ipinfo.io/json");
+        xhr.send();
+    }
+
+    // Every 10 minutes: look the location up again if it is missing or older than 12 hours.
+    Timer {
+        interval: 10 * 60 * 1000
+        repeat: true
+        running: root.prayerOn
+        triggeredOnStart: true
+        onTriggered: {
+            const updated = Date.parse(Plasmoid.configuration.locationUpdated);
+            if (!root.hasLocation || isNaN(updated) || Date.now() - updated > 12 * 3600 * 1000) {
+                root.lookupLocation();
+            }
+        }
+    }
+
+    Timer {
+        interval: 15000
+        repeat: true
+        running: root.prayerOn && root.hasLocation
+        triggeredOnStart: true
+        onTriggered: root.checkPrayer()
+    }
+    onPrayerOnChanged: if (!prayerOn) nextPrayer = null
+
+    function formatClock(date) {
+        return Qt.formatTime(date, Qt.locale().timeFormat(Locale.ShortFormat));
+    }
+
+    function checkPrayer() {
+        if (!prayerOn || !hasLocation) {
+            return;
+        }
+        const previous = nextPrayer;
+        const nowDate = new Date();
+        nextPrayer = Prayer.next(nowDate, Plasmoid.configuration.latitude, Plasmoid.configuration.longitude,
+                                 prayerMethod, !!Prayer.HANAFI[locationCountry]);
+        const nowMs = nowDate.getTime();
+        const place = locationCity || locationCountry;
+
+        // Adhan: the prayer we were waiting for has just started (skip if the laptop slept through it).
+        if (previous && ready) {
+            const startedAgo = nowMs - previous.time.getTime();
+            const tag = previous.time.getTime() + "-adhan";
+            if (startedAgo >= 0 && startedAgo < 5 * 60 * 1000 && !prayerAnnounced[tag]) {
+                prayerAnnounced[tag] = true;
+                if (Plasmoid.configuration.prayerChime) {
+                    playSound("/usr/share/sounds/freedesktop/stereo/complete.oga");
+                }
+                pushToast({
+                    emoji: "🕌",
+                    caption: i18n("Prayer time"),
+                    title: i18n("It's time for %1", previous.name),
+                    body: place ? i18n("%1 · %2", formatClock(previous.time), place) : formatClock(previous.time),
+                    accent: "#34c759",
+                    duration: 60000,
+                });
+            }
+        }
+
+        // Heads-up a few minutes before.
+        const headsUp = Plasmoid.configuration.prayerHeadsUpMinutes;
+        const left = nextPrayer.time.getTime() - nowMs;
+        const soonTag = nextPrayer.time.getTime() + "-soon";
+        if (ready && headsUp > 0 && left > 60 * 1000 && left <= headsUp * 60 * 1000 && !prayerAnnounced[soonTag]) {
+            prayerAnnounced[soonTag] = true;
+            const minutes = Math.ceil(left / 60000);
+            pushToast({
+                emoji: "🕌",
+                caption: i18n("Prayer"),
+                title: i18np("%2 in %1 minute", "%2 in %1 minutes", minutes, nextPrayer.name),
+                body: i18n("At %1", formatClock(nextPrayer.time)),
+                accent: "#34c759",
+                duration: 10000,
+            });
+        }
     }
 
     // ---------------------------------------------------------------- the window

@@ -34,9 +34,23 @@ Window {
         case "osd": return Qt.size(300, 38);
         case "toast": return Qt.size(400, 78);
         case "expanded": return Qt.size(440, island.hasPlayer ? 212 : 134);
-        default: return hiddenWhenIdle ? Qt.size(60, 8) : Qt.size(150 + mic, 30);
+        default: return hiddenWhenIdle ? Qt.size(60, 8) : Qt.size(idleWidth + mic, 30);
         }
     }
+    // Idle shows the clock and battery, plus the next prayer when that's turned on.
+    readonly property bool showPrayerInIdle: island.prayerOn && !!island.nextPrayer
+        && island.prayerInIdle
+    readonly property int idleWidth: showPrayerInIdle ? 268 : 150
+    readonly property string prayerIdleText: {
+        if (!showPrayerInIdle) {
+            return "";
+        }
+        const p = island.nextPrayer;
+        const minutes = Math.ceil((p.time.getTime() - island.now) / 60000);
+        return minutes <= 60 ? i18n("%1 in %2m", p.name, Math.max(0, minutes))
+                             : p.name + " " + island.formatClock(p.time);
+    }
+
     readonly property real targetRadius: mode === "expanded" ? 32 : mode === "toast" ? 28 : target.height / 2
 
     // Toast content stays readable while the toast fades out.
@@ -202,7 +216,7 @@ Window {
         // ------------------------------------------------------------ idle: clock + battery
         Layer {
             shown: win.mode === "idle" && !win.hiddenWhenIdle
-            width: 150
+            width: win.idleWidth
             height: 30
             anchors.horizontalCenterOffset: win.showMicDot ? -9 : 0
 
@@ -214,6 +228,27 @@ Window {
                 color: win.textColor
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
+            }
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.horizontalCenterOffset: -6
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                visible: win.showPrayerInIdle
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "🕌"
+                    font.family: "Noto Color Emoji"
+                    font.pixelSize: 11
+                }
+                PC3.Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: win.prayerIdleText
+                    color: "#8ee6a3"
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                }
             }
             Row {
                 anchors.right: parent.right
