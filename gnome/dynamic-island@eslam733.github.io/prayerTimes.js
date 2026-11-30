@@ -140,16 +140,11 @@ export class PrayerTimes {
         });
     }
 
-    // The countdown shown in the idle island during the last minutes before a prayer, or ''.
-    idleText(now) {
+    // The next prayer while the idle island should count down to it (its last minutes), or null.
+    idlePrayer(now) {
         if (!this.enabled || !this.nextPrayer)
-            return '';
+            return null;
         const minutes = Math.max(0, Math.ceil((this.nextPrayer.time.getTime() - now) / 60000));
-        if (minutes > this._settings.get_int('prayer-idle-minutes'))
-            return '';
-        const left = minutes >= 60
-            ? _('%dh %dm').format(Math.floor(minutes / 60), minutes % 60)
-            : _('%dm').format(minutes);
-        return _('%s in %s').format(this.nextPrayer.name, left);
+        return minutes <= this._settings.get_int('prayer-idle-minutes') ? this.nextPrayer : null;
     }
 }

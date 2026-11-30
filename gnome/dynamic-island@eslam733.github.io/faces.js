@@ -5,6 +5,7 @@
  */
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
@@ -55,7 +56,12 @@ function setText(actor, text) {
         actor.text = text;
 }
 
-// ------------------------------------------------------------ idle: clock + battery (+ prayer)
+// ------------------------------------------------------------ idle: clock + battery (+ countdown)
+// The idle island is wider while it counts down to a meeting or a prayer.
+export function idleWidth(upcoming) {
+    return upcoming ? 270 : 150;
+}
+
 export const IdleFace = GObject.registerClass(
 class IdleFace extends Face {
     _init(view) {
@@ -63,26 +69,39 @@ class IdleFace extends Face {
         this._view = view;
         const box = new St.BoxLayout({style_class: 'island-idle', x_expand: true});
         this._clock = label('island-clock');
-        this._prayer = new St.BoxLayout({style: 'spacing: 4px;'});
-        this._prayer.add_child(label('island-emoji-small', {text: '🕌'}));
-        this._prayerText = label('island-prayer-text');
-        this._prayer.add_child(this._prayerText);
+        this._upcoming = new St.BoxLayout({style: 'spacing: 4px;', x_expand: true});
+        this._upcomingEmoji = label('island-emoji-small');
+        this._upcomingName = label('island-upcoming-text');
+        this._upcomingWhen = label('island-upcoming-text');
+        this._upcomingWhen.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        for (const child of [spacer(), this._upcomingEmoji, this._upcomingName, this._upcomingWhen, spacer()])
+            this._upcoming.add_child(child);
+        this._filler = spacer(); // between the clock and the battery while there is no countdown
         this._battery = new St.BoxLayout({style: 'spacing: 5px;'});
         this._percent = label('island-battery-text');
         this._icon = new MiniBattery();
         this._battery.add_child(this._percent);
         this._battery.add_child(this._icon);
-        for (const child of [this._clock, spacer(), this._prayer, spacer(), this._battery])
+        this._clock.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        for (const child of [this._clock, this._upcoming, this._filler, this._battery])
             box.add_child(child);
         this.add_child(box);
     }
 
     update(logic) {
         setText(this._clock, logic.formatClock(new Date(logic.now)));
-        const prayerText = this._view.prayerIdleText;
-        this._prayer.visible = !!prayerText;
-        setText(this._prayerText, prayerText);
-        this.width = prayerText ? 250 : 150;
+        const upcoming = this._view.upcoming;
+        this._upcoming.visible = !!upcoming;
+        this._filler.visible = !upcoming;
+        if (upcoming) {
+            setText(this._upcomingEmoji, upcoming.emoji);
+            setText(this._upcomingName, upcoming.name);
+            setText(this._upcomingWhen, upcoming.when);
+            const style = `color: ${upcoming.color};`;
+            this._upcomingName.style = style;
+            this._upcomingWhen.style = style;
+        }
+        this.width = idleWidth(upcoming);
         const percent = logic.batteryPercent;
         this._battery.visible = percent >= 0;
         setText(this._percent, `${percent}%`);

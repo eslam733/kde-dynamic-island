@@ -130,6 +130,13 @@ The `gnome/` folder is a GNOME Shell extension version of the island, for **GNOM
   <img src="screenshots/gnome/idle-prayer.png" alt="GNOME: idle with next prayer" width="400">
 </p>
 <p align="center">
+  <img src="screenshots/gnome/idle-meeting.png" alt="GNOME: idle with a meeting countdown" width="400">
+</p>
+<p align="center">
+  <img src="screenshots/gnome/meeting.png" alt="GNOME: meeting heads-up" width="400">
+  <img src="screenshots/gnome/meeting-now.png" alt="GNOME: meeting starting now" width="400">
+</p>
+<p align="center">
   <img src="screenshots/gnome/notification.png" alt="GNOME: notification" width="400">
   <img src="screenshots/gnome/music.png" alt="GNOME: music" width="400">
 </p>
@@ -147,11 +154,12 @@ cd kde-dynamic-island
 Then log out and back in: GNOME only loads new or updated extensions at login. `install.sh` turns the extension on.
 
 - **Settings:** open the **Extensions** app and click the gear next to Dynamic Island, or run `gnome-extensions prefs dynamic-island@eslam733.github.io`. They are the same settings as on KDE.
+- **Meetings:** in Google Calendar on the web, open **Settings**, choose your calendar on the left, scroll to **Integrate calendar**, and copy **Secret address in iCal format**. Paste it into **Calendar link** under **Meetings** in the extension's settings. As on KDE, the link stays on your computer (see [Meetings](#meetings)).
 - **Remove:** `gnome-extensions uninstall dynamic-island@eslam733.github.io`
 
 ### What's the same
 
-Everything in [What it shows](#what-it-shows) works the same way, except download progress and the live sound level (see below): the clock and battery, the prayer countdown, notifications (click to open, right-click or swipe to dismiss, hover to keep), volume and brightness, music with album colours, sliding titles, the open panel with synced lyrics, progress and seeking, the timer, health reminders, prayer times, charger and battery alerts, Bluetooth, network and VPN messages, the microphone dot, scrolling for volume, middle-click and dragging.
+Everything in [What it shows](#what-it-shows) works the same way, except download progress and the live sound level (see below): the clock and battery, the meeting and prayer countdowns, meeting reminders with click-to-join, notifications (click to open, right-click or swipe to dismiss, hover to keep), volume and brightness, music with album colours, sliding titles, the open panel with synced lyrics, progress and seeking, the timer, health reminders, prayer times, charger and battery alerts, Bluetooth, network and VPN messages, the microphone dot, scrolling for volume, middle-click and dragging.
 
 ### What's different on GNOME
 
@@ -170,9 +178,9 @@ Everything in [What it shows](#what-it-shows) works the same way, except downloa
 
 ### How the GNOME version works
 
-It's an ES-module GNOME Shell extension (`dynamic-island@eslam733.github.io`) drawn with St and Clutter. It gets its data from MPRIS (music), UPower (battery), GNOME Shell's own sound connection (volume and microphone), GnomeBluetooth, NetworkManager, and ipinfo.io and lrclib.net (location and lyrics, as on KDE). While it is on, it hooks into GNOME's notification banners and volume/brightness pop-up, and it undoes both when it's turned off.
+It's an ES-module GNOME Shell extension (`dynamic-island@eslam733.github.io`) drawn with St and Clutter. It gets its data from MPRIS (music), UPower (battery), GNOME Shell's own sound connection (volume and microphone), GnomeBluetooth, NetworkManager, ipinfo.io and lrclib.net (location and lyrics, as on KDE), and your calendar's iCal link (meetings). While it is on, it hooks into GNOME's notification banners and volume/brightness pop-up, and it undoes both when it's turned off.
 
-The prayer-time math is shared with the KDE version: `install.sh` builds the extension's `prayer.js` from `shared/contents/ui/prayer.js`.
+The prayer-time math and the calendar reader are shared with the KDE version: `install.sh` builds the extension's `prayer.js` and `calendar.js` from the files of the same name in `shared/contents/ui/`.
 
 It was tested in a nested GNOME Shell 46 (Ubuntu session) on Ubuntu 24.04, but not yet on a real GNOME login.
 

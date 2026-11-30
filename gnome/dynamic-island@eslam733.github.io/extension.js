@@ -9,6 +9,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {IslandView} from './island.js';
 import {IslandLogic} from './logic.js';
 import {Lyrics} from './lyrics.js';
+import {Meetings} from './meetings.js';
 import {PrayerTimes} from './prayerTimes.js';
 import {Reminders} from './reminders.js';
 import {Audio} from './services/audio.js';
@@ -37,9 +38,11 @@ export default class DynamicIslandExtension extends Extension {
         });
         this._reminders = new Reminders(this._logic);
         this._prayer = new PrayerTimes(this._logic, this._http);
+        this._meetings = new Meetings(this._logic, this._http);
         this._lyrics = new Lyrics(this._logic, this._http);
         this._view = new IslandView({
-            logic: this._logic, prayer: this._prayer, lyrics: this._lyrics, settings: this._settings,
+            logic: this._logic, prayer: this._prayer, meetings: this._meetings, lyrics: this._lyrics,
+            settings: this._settings,
         });
         this._hooks = new ShellHooks({
             onNotification: notification => this._logic.pushToast(notificationToToast(notification)),
@@ -53,10 +56,12 @@ export default class DynamicIslandExtension extends Extension {
     disable() {
         this._hooks.destroy();
         this._view.destroy();
-        for (const part of [this._lyrics, this._prayer, this._reminders, this._logic, ...this._services])
+        for (const part of [this._lyrics, this._meetings, this._prayer, this._reminders, this._logic,
+            ...this._services])
             part.destroy();
         this._http.destroy();
-        this._hooks = this._view = this._lyrics = this._prayer = this._reminders = this._logic = null;
+        this._hooks = this._view = this._lyrics = this._meetings = this._prayer = this._reminders = null;
+        this._logic = null;
         this._services = this._music = this._power = this._audio = this._bluetooth = this._network = null;
         this._http = this._settings = null;
     }

@@ -17,12 +17,17 @@ rm -rf "${DEST:?}"
 mkdir -p "$DEST"
 cp -r "$HERE/$UUID/." "$DEST/"
 
-# The prayer-time math is shared with the KDE build: turn its QML JavaScript library into an
-# ES module (drop the ".pragma library" line and the CommonJS export at the end).
-{
-    sed -e '/^\.pragma library/d' -e '/^if (typeof module/,$d' "$HERE/../shared/contents/ui/prayer.js"
-    echo 'export {METHODS, HANAFI, methodForCountry, compute, next};'
-} > "$DEST/prayer.js"
+# The prayer-time math and the calendar reader are shared with the KDE build: turn each QML
+# JavaScript library into an ES module (drop the ".pragma library" line and the CommonJS export
+# at the end). Usage: as_module <file in shared/contents/ui> <names to export>
+as_module() {
+    {
+        sed -e '/^\.pragma library/d' -e '/^if (typeof module/,$d' "$HERE/../shared/contents/ui/$1"
+        echo "export {$2};"
+    } > "$DEST/$1"
+}
+as_module prayer.js 'METHODS, HANAFI, methodForCountry, compute, next'
+as_module calendar.js 'meetings, parseLines, ownerFromUrl'
 
 glib-compile-schemas "$DEST/schemas"
 

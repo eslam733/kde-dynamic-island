@@ -19,6 +19,15 @@
       <default>true</default>
       <summary>Show synced lyrics from lrclib.net in the music panel</summary>
     </key>
+    <key name="calendar-url" type="s">
+      <default>''</default>
+      <summary>Private iCal link of the calendar to read meetings from (e.g. Google Calendar's secret address)</summary>
+    </key>
+    <key name="meeting-minutes" type="i">
+      <range min="0" max="60"/>
+      <default>10</default>
+      <summary>Minutes before a meeting to show a heads-up (0 = off)</summary>
+    </key>
     <key name="reminders-enabled" type="b">
       <default>true</default>
       <summary>Show health reminders</summary>
