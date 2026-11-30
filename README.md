@@ -24,17 +24,23 @@ There is also a version for GNOME (Ubuntu's default desktop): see [GNOME](#gnome
 | When… | The island shows |
 |---|---|
 | Nothing is happening | The time and battery level |
-| Music is playing (any MPRIS player: Spotify, browsers, VLC…) | Album art, the song title and artist (sliding when they're long) and bars that follow the real sound level, tinted with the album art's colour. Click it for synced lyrics, a progress bar (click to seek) and previous / play-pause / next |
+| Music is playing (any MPRIS player: Spotify, browsers, VLC…) | Album art, the song title and artist (sliding when they're long) and bars that follow the real sound level, tinted with the album art's colour. Click it for synced lyrics, a progress bar (click to seek), volume, shuffle, repeat, and play controls. Chips let you switch between open players |
 | A download or file copy is running (Dolphin, browsers with Plasma Browser Integration, …) | The app icon, the file name, the percentage and a progress ring, then "Done" |
-| A notification arrives | App icon, title and text. Click to open it, right-click to dismiss, hover to keep it on screen |
+| A notification arrives | App icon, title, text, and up to two action buttons (e.g. Reply, Mute). Click to open it, right-click to dismiss, hover to keep it on screen |
 | You change volume or brightness | A slim level bar |
-| A microphone is recording | A green dot |
+| A webcam or microphone is in use, or the screen is being recorded | A green camera dot, an orange microphone dot, or a red REC pill |
+| You copy text or an image | A "Copied" chip |
+| You take a screenshot with Spectacle | A thumbnail of the picture |
+| You change the keyboard layout or press Caps Lock | A short chip |
 | The charger is plugged in or out, the battery is fully charged, or it drops to 20% / 10% / 5% | A short message |
+| Your phone is connected via KDE Connect | Its name and battery, a Ring button, low-battery warnings, and incoming calls with a Mute button |
 | A Bluetooth device connects or disconnects | A short message (with its battery level if it reports one) |
 | The network or a VPN connects or drops | A short message |
+| The laptop gets too hot (90 °C or more) | A warning |
+| Software updates are available | The update count (click to open Discover) |
 | It's time to drink water, stand up, rest your eyes or check your posture | A health reminder |
 | A meeting is coming up (Google Calendar or any calendar with an iCal link) | 📅 A heads-up 10 minutes before and "Starting now" when it begins. Click either to join the Google Meet, Zoom or Teams call. The idle island counts down ("Standup in 4m") |
-| A prayer is coming up or its time has come | 🕌 A heads-up 10 minutes before, then "It's time for Asr" with a soft chime |
+| A prayer is coming up or its time has come | 🕌 A heads-up 10 minutes before, then "It's time for Asr" with a soft chime or adhan |
 
 You can also:
 - **Click the island** to open the clock, battery and 1 / 5 / 15 / 25-minute timer buttons. A running timer shows a countdown ring.
@@ -42,6 +48,37 @@ You can also:
 - **Middle-click** it to play or pause.
 - **Swipe sideways** on a notification (touchpad or sideways scroll) to slide it away.
 - **Drag down** on the small island to open it; **drag up** to close it or dismiss a notification.
+- **Open the island** to see the weather, the Hijri date, a row of quick toggles (Wi-Fi, Bluetooth, night light, mic mute, quiet mode) and the rest of today's meetings. Quiet mode holds everyday notifications until it is turned off.
+- **Change the language to Arabic** (Settings → Language). The island reads right to left. Automatic follows the system language.
+- **Show the island on every screen** (Settings → Show on every screen). Otherwise it stays on the desktop's screen.
+
+### Phone
+
+Install the KDE Connect app on your phone and `kdeconnect` on your laptop, then pair them. The island shows the phone's battery, a Ring button, calls with a Mute button, and texts with a Reply button.
+
+### Focus timer
+
+A Pomodoro timer (25/5 by default). Health reminders pause and everyday notifications wait for the break, then show as one summary.
+
+### Weather
+
+The weather shows next to the clock and updates every 30 minutes via Open-Meteo. Only rough coordinates are sent.
+
+### Hijri date and Ramadan
+
+The Hijri date shows under the date. It updates from AlAdhan once a day (only today's date is sent), with an offline fallback and a +/- day adjustment setting. In Ramadan, the countdown says Iftar / Suhoor ends and starts an hour ahead, and Maghrib is announced as iftar.
+
+### Clipboard preview
+
+Copying text or an image shows a short preview. It never shows password-manager entries and can be turned off in the settings.
+
+### Updates
+
+The island checks for updates using PackageKit/pkcon a few minutes after start and every 6 hours. Clicking the message opens Discover.
+
+### Privacy dots
+
+An orange dot shows when a microphone is recording, and a green dot shows while a webcam is open. A red REC pill appears for known screen recorders and ffmpeg screen grabs.
 
 ### Meetings
 
@@ -94,18 +131,27 @@ cd kde-dynamic-island
 
 Open the start menu and search for **Dynamic Island Settings** (it's in the Settings category).
 
+- Language (Automatic / English / العربية)
+- Show on every screen
 - Hide KDE's own notification pop-ups
 - Hide the island when nothing is happening
 - Distance from the top of the screen
 - Meetings: your calendar link and how many minutes before a meeting the heads-up appears
 - Synced lyrics on or off
+- Clipboard chips on or off
 - Turn the health reminders on or off and set each interval (0 = off)
-- Prayer times on or off, how long before a prayer the countdown appears, heads-up minutes, chime (and the detected location and calculation method)
+- Prayer times on or off, how long before a prayer the countdown appears, heads-up minutes, chime or adhan audio file (and the detected location, calculation method, and Hijri adjustment)
+- Alerts: turn off privacy dots, heat warnings, update alerts, or keyboard layout chips
 
-## What it changes in KDE
+## What it changes, and what it sends
 
 - **KDE's own volume and brightness pop-up is turned off** (`plasmarc` → `[OSD] Enabled=false`) so you don't see both. `uninstall.sh` turns it back on.
 - **Do Not Disturb is switched on "until 2100".** Plasma has no setting that hides only its notification pop-ups, so this is how they're hidden while the island shows each notification. Notifications still go to the bell's history. Untick "Hide KDE's own popups" in Dynamic Island Settings to get KDE's pop-ups back.
+- **Location:** looks up your rough location from your internet connection via [ipinfo.io](https://ipinfo.io) at most twice a day.
+- **Hijri date:** fetches today's date from [AlAdhan](https://aladhan.com) once a day.
+- **Weather:** fetches the weather every 30 minutes from [Open-Meteo](https://open-meteo.com) using your rough coordinates.
+- **Lyrics:** sends the song's title and artist to [LRCLIB](https://lrclib.net).
+- **Meetings:** downloads your calendar from your private link. The link stays on your computer.
 
 ## How it works
 
@@ -123,7 +169,7 @@ The island gets its data from KDE's own modules: MPRIS (music), `org.kde.notific
 
 ## GNOME (Ubuntu's default desktop)
 
-The `gnome/` folder is a GNOME Shell extension version of the island, for **GNOME Shell 46 to 48** (Ubuntu 24.04 to 25.04). It looks and behaves like the KDE widget and sits just under GNOME's top bar.
+The `gnome/` folder is a GNOME Shell extension version of the island, for **GNOME Shell 46 to 48** (Ubuntu 24.04 to 25.04). It looks and behaves like the KDE widget and sits just under GNOME's top bar. These new features (weather, quick toggles, KDE Connect, etc.) are KDE-only for now.
 
 <p align="center">
   <img src="screenshots/gnome/idle.png" alt="GNOME: idle" width="400">
