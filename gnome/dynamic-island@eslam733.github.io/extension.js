@@ -51,9 +51,10 @@ export default class DynamicIslandExtension extends Extension {
         });
     }
 
-    // The extension also runs in the 'unlock-dialog' session mode so that a running timer and the
-    // reminder/prayer schedules survive locking the screen; the island hides itself while locked.
     disable() {
+        // The extension also runs in the 'unlock-dialog' session mode so that a running timer and
+        // the reminder/prayer schedules survive locking the screen; the island hides itself while
+        // locked. So disable() runs only when the extension is turned off or the user logs out.
         this._hooks.destroy();
         this._view.destroy();
         for (const part of [this._lyrics, this._meetings, this._prayer, this._reminders, this._logic,
