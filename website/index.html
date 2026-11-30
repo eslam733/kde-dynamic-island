@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <header class="top">
@@ -52,6 +52,7 @@
         <button data-show="meeting">Meeting</button>
         <button data-show="call">Call</button>
         <button data-show="panel">Quick toggles</button>
+        <button data-show="claude">Claude Code</button>
         <button data-show="focus">Focus</button>
         <button data-show="prayer">Prayer</button>
         <button data-show="job">Download</button>
@@ -77,6 +78,7 @@
         <div><dt>Focus timer</dt><dd>Run a Pomodoro with 25/5 defaults, custom lengths, a red work ring, and a green break ring. Everyday notifications wait and health reminders pause while you focus.</dd></div>
         <div><dt>Downloads and speed</dt><dd>KDE downloads and file copies show the file, percentage, progress ring, and Done. A live speed pill appears when downloads stay above 1 MiB/s for a few seconds.</dd></div>
         <div><dt>Work</dt><dd>See GitHub checks for your open pull requests, clipboard history (tap a recent copy to copy it again), and automatic quiet mode during calls or screen sharing. Quiet mode holds everyday notifications and shows a summary later; urgent notifications and calls still show.</dd></div>
+        <div><dt>Claude Code</dt><dd>An orange pill shows what your busiest session is doing ("Editing IslandView.qml") and how long it has been working. The open island shows your usage limits and an Ask Claude button to start a background session. The island asks for your OK before edits, and streams the answer when done.</dd></div>
         <div><dt>Phone</dt><dd>KDE Connect shows your phone battery and lets you ring it. Calls can be muted, and incoming texts can be replied to from the island.</dd></div>
         <div><dt>Privacy dots</dt><dd>An orange dot means the microphone is recording and a green dot means the webcam is on. Known recorders and ffmpeg screen grabs show a red REC pill with elapsed time.</dd></div>
         <div><dt>Languages and screens</dt><dd>Choose Automatic, English, or العربية, with right-to-left layout, Arabic dates, and Hijri month names. Show one island on every screen, or keep it on the desktop's screen.</dd></div>
@@ -111,6 +113,15 @@
         <figure><img src="screenshots/prayer.png" alt="Prayer heads-up: Maghrib in 124 minutes" loading="lazy"><figcaption>Prayer heads-up</figcaption></figure>
         <figure><img src="screenshots/reminder.png" alt="Health reminder: stand up and stretch" loading="lazy"><figcaption>Health reminder</figcaption></figure>
       </div>
+      <h3 class="shots-title">Claude Code</h3>
+      <div class="shots">
+        <figure><img src="screenshots/claude-pill.png" alt="Orange Claude pill showing Editing IslandView.qml" loading="lazy"><figcaption>Live activity pill</figcaption></figure>
+        <figure><img src="screenshots/claude-ask.png" alt="Ask Claude input box" loading="lazy"><figcaption>Ask Claude box</figcaption></figure>
+      </div>
+      <div class="shots shots-wide">
+        <figure><img src="screenshots/claude-approval.png" alt="Claude wants to write README.md with Allow and Deny buttons" loading="lazy"><figcaption>Action approval</figcaption></figure>
+        <figure><img src="screenshots/claude-answer.png" alt="Claude's answer with Follow up and Terminal buttons" loading="lazy"><figcaption>Streaming answer</figcaption></figure>
+      </div>
       <h3 class="shots-title">The open island</h3>
       <div class="shots shots-wide">
         <figure><img src="screenshots/quick-toggles.png" alt="Open island: clock, date, Hijri date, weather, quick toggles, focus and timer buttons" loading="lazy"><figcaption>Open island with quick toggles</figcaption></figure>
@@ -121,7 +132,7 @@
 
     <section id="install" class="install" aria-labelledby="install-title">
       <h2 id="install-title">Install</h2>
-      <p class="lede">Works on KDE Plasma 5.27 and Plasma 6, on X11 or Wayland. The installer finds your Plasma version on its own.</p>
+      <p class="lede">Works on KDE Plasma 5.27 and Plasma 6 (tested on 6.8), on X11 or Wayland. The installer finds your Plasma version on its own.</p>
       <ol class="steps">
         <li>
           <p>Download the code.</p>
@@ -149,6 +160,7 @@
         <li>For lyrics it sends the song title and artist to LRCLIB. You can turn this off.</li>
         <li>It downloads your calendar from the private link you paste in every 10 minutes. The calendar stays on your computer.</li>
         <li>Through your own <code>gh</code> login, it checks your open GitHub pull requests every three minutes.</li>
+        <li>Claude Code integration runs locally (files in <code>~/.cache/dynamic-island/claude</code>, readable only by you). Questions go to Anthropic through your own Claude Code login and count toward your plan limits.</li>
       </ul>
     </section>
   </main>
@@ -157,6 +169,6 @@
     <p>Free and open source under the GPL. Made by <a href="https://github.com/eslam733">Eslam Mohamed</a>.</p>
   </footer>
 
-  <script src="island.js?v=4"></script>
+  <script src="island.js?v=5"></script>
 </body>
 </html>

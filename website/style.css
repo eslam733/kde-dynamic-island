@@ -306,6 +306,12 @@ h1, h2 {
 .f-call .mute { width: 26px; height: 26px; border-radius: 50%; background: #2c2c2e; display: grid; place-items: center; }
 .f-call .mute svg { width: 15px; height: 15px; fill: #fff; }
 
+/* claude */
+.f-claude { width: 250px; height: 32px; padding: 0 14px 0 10px; gap: 8px; font-size: 13px; font-weight: 600; color: #e0896a; }
+.f-claude .asterisk { flex: none; font-size: 20px; line-height: 1; margin-top: 5px; }
+.f-claude .label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; font-weight: 500; }
+.f-claude .js-time { color: #a1a1a6; font-weight: 500; font-size: 12px; }
+
 /* download speed */
 .f-speed { width: 170px; height: 32px; padding: 0 14px 0 12px; justify-content: space-between; font-size: 13px; font-weight: 600; color: #64d2ff; }
 .f-speed .down svg { width: 16px; height: 16px; fill: #64d2ff; display: block; }

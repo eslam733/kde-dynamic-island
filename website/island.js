@@ -142,6 +142,19 @@
         }, 1000);
       },
     },
+    claude: {
+      size: [250, 32, 16],
+      html: () => `<div class="row f-claude"><span class="asterisk" aria-hidden="true">✱</span>
+        <span class="label">Editing IslandView.qml</span><span class="js-time">2:37</span></div>`,
+      start(face) {
+        let s = 157;
+        const time = face.querySelector(".js-time");
+        return setInterval(() => {
+          s += 1;
+          time.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        }, 1000);
+      },
+    },
     speed: {
       size: [170, 32, 16],
       html: () => `<div class="row f-speed"><span class="down">${icon.down}</span><span class="js-speed">2.4 MB/s</span></div>`,
@@ -222,8 +235,8 @@
 
   // The tour: something happens, then the island settles back to idle.
   const tour = ["idle", "toast", "idle", "music", "expanded", "music", "meeting", "call", "idle", "focus", "panel",
-                "idle", "prayer", "idle", "job", "speed", "osd", "idle", "reminder", "idle"];
-  const hold = { idle: 2400, expanded: 6200, job: 3000, osd: 2200, focus: 3200, panel: 4200, call: 4000, speed: 2800 };
+                "idle", "prayer", "idle", "job", "speed", "osd", "idle", "reminder", "idle", "claude"];
+  const hold = { idle: 2400, expanded: 6200, job: 3000, osd: 2200, focus: 3200, panel: 4200, call: 4000, speed: 2800, claude: 3500 };
   let step = 0;
   let tourTimer = null;
   function next() {

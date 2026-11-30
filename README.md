@@ -36,6 +36,7 @@
   - [Prayer times & Ramadan 🕌](#prayer-times--ramadan-)
   - [Health & daily log 💧](#health--daily-log-)
   - [Work & development 💻](#work--development-)
+  - [Claude Code](#claude-code)
   - [System alerts ⚠️](#system-alerts-️)
   - [Phone (KDE Connect) 📱](#phone-kde-connect-)
   - [Arabic & multiple screens 🌍](#arabic--multiple-screens-)
@@ -55,6 +56,7 @@
 - Heads-up countdowns for meetings and prayer times.
 - Focus timer, health reminders, and an end-of-day summary.
 - GitHub PR checks and clipboard history.
+- Claude Code activity, usage, and Ask Claude.
 - Arabic right-to-left interface and Hijri dates.
 - Privacy dots for microphone and webcam use.
 
@@ -163,6 +165,28 @@ Tools for developers.
   <img src="screenshots/copied.png" alt="Copied chip">
 </p>
 
+### Claude Code
+
+Claude Code activity in the island (KDE Plasma only; off by default).
+
+- **Requirements:** Claude Code must be installed and signed in. It uses your Claude login; no API key is needed.
+- **Live activity:** An orange pill shows what the busiest Claude Code session is doing and how long it has been working. A number badge appears when several sessions work at once; it turns orange "Needs your OK" when a session waits for permission. Works with Claude Code in the terminal and the Claude desktop app.
+- **Messages:** "Claude needs your OK", "Claude is done" for tasks that took 30 seconds or more (with the first line of the answer), and "Claude stopped with an error".
+- **Usage:** The open island shows the 5-hour and weekly plan limits, such as "5h 42% · week 18%", with messages at 80% and 95% of the 5-hour limit. This comes from Claude Code's status line and updates while you use `claude` in a terminal; an existing status line keeps showing. The desktop app does not run the status line.
+- **Ask Claude:** Type a question, choose the folder (the default comes from Settings and is `~` unless changed), and press Enter. Claude Code runs in the background and streams its answer into the island. Before a file edit or command, the island shows what Claude wants to do, with the path and Allow or Deny buttons. Nothing happens until you answer; requests are denied automatically after 10 minutes. You can Stop, Follow up, open the conversation in a Terminal with `claude --resume`, Close, or scroll the answer. "Last answer" in the Claude row reopens it.
+- Turn it on in **Settings → Claude Code → Show what Claude Code is doing, your usage, and Ask Claude**. It adds hooks and a status line to `~/.claude/settings.json`; a backup is kept at `~/.claude/settings.json.before-dynamic-island`. Turning it off removes them.
+
+<p align="center">
+  <img src="screenshots/claude-pill.png" alt="Claude Code activity pill" width="300">
+</p>
+<p align="center">
+  <img src="screenshots/claude-ask.png" alt="Ask Claude box" width="439">
+  <img src="screenshots/claude-approval.png" alt="Claude Code approval" width="440">
+</p>
+<p align="center">
+  <img src="screenshots/claude-answer.png" alt="Claude Code answer" width="440">
+</p>
+
 ### System alerts ⚠️
 
 Important system events.
@@ -226,10 +250,11 @@ Everything else stays local. It turns off KDE's volume/brightness OSD and turns 
 | LRCLIB | Song title and artist | When a song plays | Turn off synced lyrics |
 | Your calendar link | Downloads your calendar from the link you paste (the link stays on your computer) | Every 10 min | Remove the link |
 | GitHub | Reads your open pull requests with your own `gh` login | Every 3 min | Turn off GitHub checks |
+| Claude Code | Questions go to Anthropic through your own Claude Code, like any Claude Code use, and count toward your plan's limits. The island itself sends nothing new. | When you ask Claude | Turn off Claude Code |
 
 ## Install
 
-Requirements: Plasma 5.27 (X11, tested on Ubuntu 24.04) or Plasma 6.0+ (X11 + Wayland; written against KDE's 6.0–6.3 source, not yet tested on a real Plasma 6 machine); `pw-play` or `paplay` for sounds; `nmcli` for VPN alerts; `pkcon` for update alerts; `gh` for GitHub checks; `kdeconnect` for phone features.
+Requirements: Plasma 5.27 (X11, tested on Ubuntu 24.04) or Plasma 6.0+ (X11 + Wayland; tested on Plasma 6.8.1 on KDE neon Wayland in a virtual machine; music, battery, and Bluetooth are still untested on real Plasma 6 hardware); `pw-play` or `paplay` for sounds; `nmcli` for VPN alerts; `pkcon` for update alerts; `gh` for GitHub checks; `kdeconnect` for phone features; Claude Code for the optional Claude Code feature.
 
 ```bash
 git clone https://github.com/eslam733/kde-dynamic-island.git
@@ -244,6 +269,8 @@ To remove it and restore KDE's pop-ups:
 ./uninstall.sh
 ```
 
+This also removes the Claude Code hooks and status line if they were enabled.
+
 ## Settings
 
 Open the start menu and search for **Dynamic Island Settings**.
@@ -255,6 +282,7 @@ Open the start menu and search for **Dynamic Island Settings**.
 | Meetings | Your calendar link, minutes before the heads-up |
 | Focus timer | Focus and break lengths |
 | Calls and work | Call pill, auto quiet, GitHub checks, download speed, clipboard history |
+| Claude Code | Claude Code activity, usage, and Ask Claude |
 | Daily | Water goal, break suggestion interval, end-of-day summary time |
 | Alerts | Keyboard and Caps Lock chips, privacy dots, heat warnings, update alerts, Copied preview, phone (KDE Connect) |
 | Health reminders | On or off, and each reminder's interval |
@@ -314,6 +342,7 @@ Everything works the same way, except download progress and the live sound level
 - **Live sound level** for the music bars.
 - **GNOME 45.** GNOME 46 rewrote its notification system, and the island hooks into the new one.
 - **The "Dynamic Island Settings" start-menu entry.** On GNOME the Extensions app opens the settings.
+- **Claude Code.** It is available on KDE Plasma only.
 
 ## How it works
 
