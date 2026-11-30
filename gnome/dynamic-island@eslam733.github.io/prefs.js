@@ -43,6 +43,18 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         ]);
 
         const minutes = _('Minutes, 0 = off');
+
+        // A private link: shown as dots unless you reveal it.
+        const calendarUrl = new Adw.PasswordEntryRow({title: _('Calendar link')});
+        settings.bind('calendar-url', calendarUrl, 'text', Gio.SettingsBindFlags.DEFAULT);
+        const meetingMinutes = spinRow(settings, 'meeting-minutes', _('Heads-up before meetings'), minutes, 60);
+        const meetingsGroup = group(page, _('Meetings'), [calendarUrl, meetingMinutes]);
+        meetingsGroup.description = _('Google Calendar: Settings → your calendar → Integrate calendar → copy ' +
+            '"Secret address in iCal format". The link stays on this computer.');
+        const syncMeetingMinutes = () => (meetingMinutes.sensitive = calendarUrl.text.trim().length > 0);
+        calendarUrl.connect('changed', syncMeetingMinutes);
+        syncMeetingMinutes();
+
         const reminders = [
             spinRow(settings, 'water-minutes', _('Drink water every'), minutes, 240),
             spinRow(settings, 'stand-minutes', _('Stand up every'), minutes, 240),

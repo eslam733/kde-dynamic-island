@@ -179,7 +179,8 @@ export class IslandLogic extends EventEmitter {
     }
 
     // ------------------------------------------------------------ toasts
-    // A toast is { gicon, iconName, emoji, title, body, caption, accent, duration, notification }.
+    // A toast is { gicon, iconName, emoji, title, body, caption, accent, duration, notification, url }.
+    // `url` (a meeting link) is opened when the toast is clicked.
     pushToast(toast) {
         if (!this.ready)
             return;
@@ -209,9 +210,11 @@ export class IslandLogic extends EventEmitter {
     }
 
     activateToast() {
-        const notification = this.currentToast?.notification;
-        if (notification)
-            notification.activate();
+        const toast = this.currentToast;
+        if (toast?.url)
+            openLink(toast.url);
+        if (toast?.notification)
+            toast.notification.activate();
         this._nextToast();
     }
 
@@ -415,6 +418,17 @@ export class IslandLogic extends EventEmitter {
 
     formatSeconds(seconds) {
         return formatSeconds(seconds);
+    }
+}
+
+// Opens a web link (only http/https: meeting links come from a downloaded calendar).
+function openLink(url) {
+    if (!/^https?:\/\//i.test(url))
+        return;
+    try {
+        Gio.AppInfo.launch_default_for_uri(url, global.create_app_launch_context(0, -1));
+    } catch (e) {
+        console.warn(`Dynamic Island: couldn't open the meeting link: ${e.message}`);
     }
 }
 

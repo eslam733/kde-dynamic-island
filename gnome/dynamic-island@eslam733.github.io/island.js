@@ -11,8 +11,10 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+
 import {accentForArt} from './artColor.js';
-import {ExpandedFace, IdleFace, MusicFace, OsdFace, TimerFace, ToastFace} from './faces.js';
+import {ExpandedFace, IdleFace, MusicFace, OsdFace, TimerFace, ToastFace, idleWidth} from './faces.js';
 
 const MORPH_MS = 420;
 const MIC_DOT_ROOM = 18;
@@ -29,10 +31,11 @@ function fadeTo(actor, opacity) {
 
 export const IslandView = GObject.registerClass(
 class IslandView extends St.Widget {
-    _init({logic, prayer, lyrics, settings}) {
+    _init({logic, prayer, meetings, lyrics, settings}) {
         super._init({style_class: 'island-pill', reactive: true, track_hover: true, clip_to_allocation: true});
         this._logic = logic;
         this._prayer = prayer;
+        this._meetings = meetings;
         this._lyrics = lyrics;
         this._settings = settings;
         this.set_pivot_point(0.5, 0);
@@ -83,8 +86,22 @@ class IslandView extends St.Widget {
         return accentForArt(this._logic.music.artPath);
     }
 
-    get prayerIdleText() {
-        return this._prayer.idleText(this._logic.now);
+    // The idle countdown: a meeting within its heads-up window comes before the next prayer.
+    // { emoji, name, when, color } or null; the name may be shortened, `when` ("in 4m") never is.
+    get upcoming() {
+        const now = this._logic.now;
+        const meeting = this._meetings.nextMeeting(now);
+        const prayer = meeting ? null : this._prayer.idlePrayer(now);
+        if (!meeting && !prayer)
+            return null;
+        const target = meeting ? meeting.start : prayer.time;
+        const minutes = Math.max(0, Math.ceil((target.getTime() - now) / 60000));
+        const when = minutes >= 60
+            ? _('in %dh %dm').format(Math.floor(minutes / 60), minutes % 60)
+            : _('in %dm').format(minutes);
+        return meeting
+            ? {emoji: '📅', name: meeting.title, when, color: '#7fd3ff'}
+            : {emoji: '🕌', name: prayer.name, when, color: '#8ee6a3'};
     }
 
     get hasLyrics() {
@@ -118,7 +135,7 @@ class IslandView extends St.Widget {
         case 'osd': return [300, 38];
         case 'toast': return [400, 78];
         case 'expanded': return [440, this.expandedHeight];
-        default: return this._hiddenWhenIdle ? [60, 8] : [(this.prayerIdleText ? 250 : 150) + mic, 30];
+        default: return this._hiddenWhenIdle ? [60, 8] : [idleWidth(this.upcoming) + mic, 30];
         }
     }
 
