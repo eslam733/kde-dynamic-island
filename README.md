@@ -171,10 +171,14 @@ Claude Code activity in the island (KDE Plasma only; off by default).
 
 - **Requirements:** Claude Code must be installed and signed in. It uses your Claude login; no API key is needed.
 - **Live activity:** An orange pill shows what the busiest Claude Code session is doing and how long it has been working. A number badge appears when several sessions work at once; it turns orange "Needs your OK" when a session waits for permission. Works with Claude Code in the terminal and the Claude desktop app.
-- **Messages:** "Claude needs your OK", "Claude is done" for tasks that took 30 seconds or more (with the first line of the answer), and "Claude stopped with an error".
-- **Usage:** The open island shows the 5-hour and weekly plan limits, such as "5h 42% · week 18%", with messages at 80% and 95% of the 5-hour limit. This comes from Claude Code's status line and updates while you use `claude` in a terminal; an existing status line keeps showing. The desktop app does not run the status line.
-- **Ask Claude:** Type a question, choose the folder (the default comes from Settings and is `~` unless changed), and press Enter. Claude Code runs in the background and streams its answer into the island. Before a file edit or command, the island shows what Claude wants to do, with the path and Allow or Deny buttons. Nothing happens until you answer; requests are denied automatically after 10 minutes. You can Stop, Follow up, open the conversation in a Terminal with `claude --resume`, Close, or scroll the answer. "Last answer" in the Claude row reopens it.
-- Turn it on in **Settings → Claude Code → Show what Claude Code is doing, your usage, and Ask Claude**. It adds hooks and a status line to `~/.claude/settings.json`; a backup is kept at `~/.claude/settings.json.before-dynamic-island`. Turning it off removes them.
+- **Messages:** "Claude needs your OK", "Claude is done" for tasks that took 30 seconds or more (with the first line of the answer), and "Claude stopped with an error". Click one, or click the session text in the open island, to bring that session's terminal or Claude desktop window to the front.
+- **Usage:** The open island shows the 5-hour and weekly plan limits, such as "5h 62% · week 18% · limit ~12:10 AM", with messages at 80% and 95% of the 5-hour limit. The forecast needs a few minutes of status-line data from `claude` in a terminal; an existing status line keeps showing. The desktop app does not run the status line.
+- **Ask Claude:** Type a question, choose the folder (the default comes from Settings and is `~` unless changed), and press Enter. Claude Code runs in the background and streams its answer into the island. One-click requests are **Review changes**, **PR description**, **Explain copied**, and **Standup** (Yesterday / Today / Blockers from git log in the folder). Before a file edit or command, the island shows what Claude wants to do, with the path and Allow or Deny buttons. Nothing happens until you answer; requests are denied automatically after 10 minutes. You can Stop, Follow up, open the conversation in a Terminal with `claude --resume`, Close, or scroll the answer. "Last answer" in the Claude row reopens it.
+- **Session approvals:** When a terminal or desktop Claude Code session asks for permission, the island shows what it wants with **Allow**, **Deny**, and **In app**. **In app** hands the question back to Claude Code's own dialog. If you do not answer within **Settings → Claude Code → Then ask in Claude after (seconds)** (25 by default), Claude Code asks in its own window. The open island's Claude row shows the question too. **Answer every session's permission questions in the island** is on by default when Claude Code is on.
+- **Fix with Claude:** A failed pull-request check gets a **Fix with Claude** button, and the open island shows **Fix #N**. Claude finds the repository under `~/github`, `~/code`, `~/projects`, `~/src`, `~/dev`, `~/work`, `~/repos`, `~/git`, or `~`, reads the failing log with `gh`, and fixes the cause on the PR's branch. It checks out the branch only when the working tree is clean. Every edit and command waits for Allow; it never commits or pushes.
+- **Copied errors:** Copying a Laravel/PHP, Python, JavaScript, SQL, or shell error or stack trace shows "You copied an error" with **Ask Claude why** instead of the plain "Copied" chip.
+- **Keyboard shortcut:** Press **Meta+C** anywhere to open Ask Claude; press it again or Esc to close. Change it in **Settings → Keyboard Shortcuts**. With Claude off, it opens or closes the island. The shortcut and session approvals are not yet tested on Plasma 6 (tested on Plasma 5.27).
+- Turn it on in **Settings → Claude Code → Show what Claude Code is doing, your usage, and Ask Claude**. It adds hooks and a status line to `~/.claude/settings.json`; with session approvals enabled, it also adds a `PermissionRequest` hook. A backup is kept at `~/.claude/settings.json.before-dynamic-island`. Turning it off removes them.
 
 <p align="center">
   <img src="screenshots/claude-pill.png" alt="Claude Code activity pill" width="300">
@@ -250,7 +254,7 @@ Everything else stays local. It turns off KDE's volume/brightness OSD and turns 
 | LRCLIB | Song title and artist | When a song plays | Turn off synced lyrics |
 | Your calendar link | Downloads your calendar from the link you paste (the link stays on your computer) | Every 10 min | Remove the link |
 | GitHub | Reads your open pull requests with your own `gh` login | Every 3 min | Turn off GitHub checks |
-| Claude Code | Questions go to Anthropic through your own Claude Code, like any Claude Code use, and count toward your plan's limits. The island itself sends nothing new. | When you ask Claude | Turn off Claude Code |
+| Claude Code | Questions and approval answers go to Anthropic through your own Claude Code, like any Claude Code use, and count toward your plan's limits. The island itself sends nothing new. Session approval setup adds a `PermissionRequest` hook to `~/.claude/settings.json`. | When you ask Claude or approve a session request | Turn off Claude Code |
 
 ## Install
 
@@ -282,7 +286,7 @@ Open the start menu and search for **Dynamic Island Settings**.
 | Meetings | Your calendar link, minutes before the heads-up |
 | Focus timer | Focus and break lengths |
 | Calls and work | Call pill, auto quiet, GitHub checks, download speed, clipboard history |
-| Claude Code | Claude Code activity, usage, and Ask Claude |
+| Claude Code | Activity, usage forecast, Ask Claude, session approvals, keyboard shortcut, copied-error actions, and Fix with Claude |
 | Daily | Water goal, break suggestion interval, end-of-day summary time |
 | Alerts | Keyboard and Caps Lock chips, privacy dots, heat warnings, update alerts, Copied preview, phone (KDE Connect) |
 | Health reminders | On or off, and each reminder's interval |
