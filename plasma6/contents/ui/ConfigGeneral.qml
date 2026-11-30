@@ -26,6 +26,14 @@ KCM.SimpleKCM {
     property alias cfg_clipboardChips: form.cfg_clipboardChips
     property alias cfg_phoneEnabled: form.cfg_phoneEnabled
     property alias cfg_allScreens: form.cfg_allScreens
+    property alias cfg_callActivity: form.cfg_callActivity
+    property alias cfg_autoQuiet: form.cfg_autoQuiet
+    property alias cfg_githubChecks: form.cfg_githubChecks
+    property alias cfg_downloadSpeed: form.cfg_downloadSpeed
+    property alias cfg_clipboardHistory: form.cfg_clipboardHistory
+    property alias cfg_waterGoal: form.cfg_waterGoal
+    property alias cfg_breakMinutes: form.cfg_breakMinutes
+    property alias cfg_summaryHour: form.cfg_summaryHour
     property alias cfg_weatherEnabled: form.cfg_weatherEnabled
     property alias cfg_focusMinutes: form.cfg_focusMinutes
     property alias cfg_focusBreakMinutes: form.cfg_focusBreakMinutes

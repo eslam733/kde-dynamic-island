@@ -136,6 +136,46 @@
       <label>Show the island on every screen instead of only the desktop's screen</label>
       <default>false</default>
     </entry>
+    <entry name="callActivity" type="Bool">
+      <label>Show a call pill while an app uses the microphone for a call</label>
+      <default>true</default>
+    </entry>
+    <entry name="autoQuiet" type="Bool">
+      <label>Hold notifications during calls and while sharing the screen</label>
+      <default>true</default>
+    </entry>
+    <entry name="clipboardHistory" type="Bool">
+      <label>Keep the last few copied texts in the open island</label>
+      <default>true</default>
+    </entry>
+    <entry name="githubChecks" type="Bool">
+      <label>Tell me when the checks on my open GitHub pull requests finish (gh)</label>
+      <default>true</default>
+    </entry>
+    <entry name="downloadSpeed" type="Bool">
+      <label>Show the download speed during big downloads</label>
+      <default>true</default>
+    </entry>
+    <entry name="waterGoal" type="Int">
+      <label>Glasses of water to drink each day</label>
+      <default>8</default>
+    </entry>
+    <entry name="breakMinutes" type="Int">
+      <label>Suggest a break after this many minutes of continuous work (0 = off)</label>
+      <default>120</default>
+    </entry>
+    <entry name="summaryHour" type="Int">
+      <label>Hour for the end-of-day summary (0 = off)</label>
+      <default>18</default>
+    </entry>
+    <entry name="summaryShownDate" type="String">
+      <label>Last day the summary was shown</label>
+      <default></default>
+    </entry>
+    <entry name="dailyLog" type="String">
+      <label>Today's water, prayers and active time (JSON)</label>
+      <default></default>
+    </entry>
     <entry name="openSettingsRequest" type="String">
       <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
       <default></default>

@@ -18,6 +18,7 @@ Item {
 
     readonly property string mode: island.mode
     readonly property bool compactMode: mode === "idle" || mode === "music" || mode === "timer" || mode === "job"
+        || mode === "call" || mode === "net"
         || mode === "rec" || mode === "focus"
     // Privacy dots, like the iPhone: orange while a microphone records, green while the camera is on.
     readonly property bool showMicDot: island.micActive && compactMode
@@ -38,6 +39,8 @@ Item {
         case "timer": return Qt.size(196 + mic, 32);
         case "job": return Qt.size(300 + mic, 32);
         case "rec": return Qt.size(150 + mic, 32);
+        case "call": return Qt.size(250 + mic, 34);
+        case "net": return Qt.size(170 + mic, 32);
         case "focus": return Qt.size(210 + mic, 32);
         case "osd": return island.osdText ? Qt.size(Math.min(320, chipMetrics.width + 70), 34) : Qt.size(300, 38);
         case "toast": return Qt.size(400, toastHasActions ? 108 : 78);
@@ -88,7 +91,7 @@ Item {
     // with the quick-toggles row (46).
     readonly property int expandedHeight: (island.hasPlayer
         ? (island.lyrics.length ? 256 : 232) + 34 + (island.players.length > 1 ? 32 : 0)
-        : 134 + island.agenda.length * 36) + 46
+        : 134 + island.agenda.length * 36 + 42 + (island.clipHistory.length ? 38 : 0)) + 46
 
     // Music colours follow the album art (KDE's ImageColors), kept bright enough on black.
     Kirigami.ImageColors {
@@ -141,7 +144,7 @@ Item {
     // window shows a half-updated frame, which made the island jump during animations).
     // Room around the largest shape (440 × 256) for the springy overshoot.
     width: 440 + 2 * 28
-    height: 364 + 44
+    height: 404 + 44
 
     // ------------------------------------------------------------ jelly motion
     // Besides springing to its new size, the pill squashes and stretches for a moment, like the
@@ -498,6 +501,90 @@ Item {
                 width: 8; height: 8; radius: 4
                 color: win.green
                 visible: win.showCameraDot
+            }
+        }
+
+        // ------------------------------------------------------------ call (compact)
+        // Green like the iPhone's call pill: app, time in the call, and a mute button.
+        Layer {
+            shown: win.mode === "call"
+            width: 250
+            height: 34
+            anchors.horizontalCenterOffset: -win.dotsWidth / 2
+
+            Kirigami.Icon {
+                id: callIcon
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                height: 18
+                source: "call-start"
+                isMask: true
+                color: win.green
+            }
+            PC3.Label {
+                anchors.left: callIcon.right
+                anchors.leftMargin: 8
+                anchors.right: callTime.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.island.callApp
+                color: win.green
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            PC3.Label {
+                id: callTime
+                anchors.right: callMute.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.island.formatSeconds((win.island.now - win.island.callSince) / 1000)
+                color: win.textColor
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+            }
+            ToggleButton {
+                id: callMute
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: 26
+                implicitHeight: 26
+                icon: win.island.micMuted ? "microphone-sensitivity-muted" : "audio-input-microphone"
+                checked: win.island.micMuted
+                onColor: "#ff453a"
+                onClicked: win.island.toggleMicMute()
+            }
+        }
+
+        // ------------------------------------------------------------ download speed (compact)
+        Layer {
+            shown: win.mode === "net"
+            width: 170
+            height: 32
+            anchors.horizontalCenterOffset: -win.dotsWidth / 2
+
+            Kirigami.Icon {
+                id: netIcon
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16
+                height: 16
+                source: "download"
+                isMask: true
+                color: "#64d2ff"
+            }
+            PC3.Label {
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.island.netSpeedText
+                color: "#64d2ff"
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
             }
         }
 
@@ -1021,6 +1108,76 @@ Item {
                             onClicked: win.island.joinMeeting(modelData)
                         }
                     }
+                }
+
+                // Today: prayers ticked, water, active time, and failing pull requests
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: !win.island.hasPlayer
+                    spacing: 6
+                    Repeater {
+                        model: ["fajr", "dhuhr", "asr", "maghrib", "isha"]
+                        Rectangle {
+                            readonly property bool done: !!win.island.log.prayed[modelData]
+                            readonly property string fullName: modelData.charAt(0).toUpperCase() + modelData.slice(1)
+                            property bool hovered: false
+                            property bool pressed: false
+                            readonly property bool tappable: true
+                            function tap(x, y) { win.island.log.togglePrayed(modelData); }
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            radius: 13
+                            color: done ? "#34c759" : (hovered ? "#3a3a3c" : "#2c2c2e")
+                            Text {
+                                anchors.centerIn: parent
+                                text: win.island.tr(parent.fullName).charAt(0)
+                                color: parent.done ? "#000000" : "#a1a1a6"
+                                font.pixelSize: 11
+                                font.weight: Font.Bold
+                            }
+                        }
+                    }
+                    Chip {
+                        Layout.leftMargin: 6
+                        text: "💧 " + win.island.log.water + "/" + win.island.log.waterGoal
+                        textColor: "#64d2ff"
+                        onClicked: win.island.handleLocalAction("water")
+                    }
+                    PC3.Label {
+                        text: win.island.tr("%1 today", win.island.log.formatDuration(win.island.log.activeMs))
+                        color: win.subtleColor
+                        font.pixelSize: 11
+                    }
+                    Item { Layout.fillWidth: true }
+                    Chip {
+                        visible: win.island.github.failingCount > 0
+                        text: win.island.trp("%1 PR failing", "%1 PRs failing", win.island.github.failingCount)
+                        textColor: "#ff453a"
+                        onClicked: Qt.openUrlExternally(win.island.github.failing[0].url)
+                    }
+                }
+
+                // Recently copied texts: tap one to copy it again
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: !win.island.hasPlayer && win.island.clipHistory.length > 0
+                    spacing: 6
+                    Kirigami.Icon {
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        source: "edit-paste"
+                        isMask: true
+                        color: win.subtleColor
+                    }
+                    Repeater {
+                        model: win.island.clipHistory.slice(0, 4)
+                        Chip {
+                            readonly property string oneLine: modelData.replace(/\s+/g, " ").trim()
+                            text: oneLine.length > 16 ? oneLine.slice(0, 16) + "…" : oneLine
+                            onClicked: win.island.recopy(modelData)
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
                 }
 
                 // Quick toggles, and your phone (KDE Connect)

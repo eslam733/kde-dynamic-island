@@ -142,7 +142,32 @@ var AR = {
   "Dhuhr": "الظهر",
   "Asr": "العصر",
   "Maghrib": "المغرب",
-  "Isha": "العشاء"
+  "Isha": "العشاء",
+  "Calls and work": "المكالمات والعمل",
+  "Call pill with a mute button while you're in a call": "فقاعة مكالمة مع زر كتم الصوت أثناء المكالمة",
+  "Hold notifications during calls and screen sharing": "إيقاف الإشعارات أثناء المكالمات ومشاركة الشاشة",
+  "Tell me when checks on my GitHub pull requests finish (gh)": "أخبرني عند اكتمال فحوصات طلبات السحب على GitHub (gh)",
+  "Download speed during big downloads": "سرعة التنزيل أثناء التنزيلات الكبيرة",
+  "Keep the last few copied texts in the open island": "الاحتفاظ بآخر النصوص المنسوخة في الجزيرة المفتوحة",
+  "Daily": "يوميًا",
+  "Water goal (glasses):": "هدف الماء (أكواب):",
+  "Suggest a break after:": "اقتراح استراحة بعد:",
+  "End-of-day summary at:": "ملخص نهاية اليوم عند:",
+  "%1 today": "%1 اليوم",
+  "Drank one": "شربت كوبًا",
+  "Prayed": "أديت الصلاة",
+  "Browser call": "مكالمة عبر المتصفح",
+  "Call": "مكالمة",
+  "Copied again": "نُسخت مجددًا",
+  "Take a break": "خذ استراحة",
+  "You've been working for %1": "لقد كنت تعمل لمدة %1",
+  "Stand up, stretch and rest your eyes for a few minutes": "انهض وتمدد وأرح عينيك لبضع دقائق",
+  "Water: %1 of %2": "الماء: %1 من %2",
+  "Your day": "يومك",
+  "%1 active · %2 focus rounds": "نشاط %1 · %2 جولات تركيز",
+  "Water %1 of %2 · Prayers %3 of 5": "الماء %1 من %2 · الصلوات %3 من 5",
+  "Checks passed": "نجحت الفحوصات",
+  "Checks failed": "فشلت الفحوصات"
 };
 var AR_PLURAL = {
   "%1 minute before": ["قبل دقيقة", "قبل دقيقتين", "قبل %1 دقائق", "قبل %1 دقيقة"],
@@ -153,7 +178,8 @@ var AR_PLURAL = {
   "%1 update available": ["تحديث متاح", "تحديثان متاحان", "%1 تحديثات متاحة", "%1 تحديثًا متاحًا"],
   "%1 notification": ["إشعار", "إشعاران", "%1 إشعارات", "%1 إشعارًا"],
   "%1 focus round done": ["اكتملت جولة تركيز", "اكتملتا جولتا تركيز", "اكتملت %1 جولات تركيز", "اكتملت %1 جولة تركيز"],
-  "%1 minute": ["دقيقة", "دقيقتان", "%1 دقائق", "%1 دقيقة"]
+  "%1 minute": ["دقيقة", "دقيقتان", "%1 دقائق", "%1 دقيقة"],
+  "%1 PR failing": ["PR فاشل", "PR فاشلان", "%1 طلبات PR فاشلة", "%1 طلب PR فاشل"]
 };
 function fill(text, args) {
     var out = String(text);

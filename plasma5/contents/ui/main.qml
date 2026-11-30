@@ -233,6 +233,7 @@ Item {
 
         Vol.SourceOutputModel { id: sourceOutputs }
         property bool micActive: false
+        property string micClient: ""   // the app holding the microphone, e.g. "Google Chrome"
         Instantiator {
             id: micStreams
             model: sourceOutputs
@@ -247,13 +248,16 @@ Item {
         }
         function updateMic() {
             let active = false;
+            let client = "";
             for (let i = 0; i < micStreams.count; ++i) {
                 const stream = micStreams.objectAt(i);
                 if (stream && stream.recording) {
                     active = true;
+                    client = client || stream.client;
                 }
             }
             micActive = active;
+            micClient = client;
         }
 
         // ---------------------------------------------------------- live audio level (for the bars)
@@ -461,6 +465,12 @@ Item {
             if (sourceModel.defaultSource) {
                 sourceModel.defaultSource.muted = !sourceModel.defaultSource.muted;
             }
+        }
+
+        // Put text back on the clipboard (clipboard history); remembered so it doesn't echo as "Copied".
+        function setClipboard(text) {
+            clipboard.last = text;
+            clipboard.content = text;
         }
 
         // ---------------------------------------------------------- shell commands

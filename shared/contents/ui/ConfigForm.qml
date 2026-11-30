@@ -30,6 +30,14 @@ Kirigami.FormLayout {
     property alias cfg_clipboardChips: clipboardChips.checked
     property alias cfg_phoneEnabled: phoneEnabled.checked
     property alias cfg_allScreens: allScreens.checked
+    property alias cfg_callActivity: callActivity.checked
+    property alias cfg_autoQuiet: autoQuiet.checked
+    property alias cfg_githubChecks: githubChecks.checked
+    property alias cfg_downloadSpeed: downloadSpeed.checked
+    property alias cfg_clipboardHistory: clipboardHistory.checked
+    property alias cfg_waterGoal: waterGoal.value
+    property alias cfg_breakMinutes: breakMinutes.value
+    property alias cfg_summaryHour: summaryHour.value
     property alias cfg_weatherEnabled: weatherEnabled.checked
     property alias cfg_focusMinutes: focusMinutes.value
     property alias cfg_focusBreakMinutes: focusBreakMinutes.value
@@ -107,6 +115,41 @@ Kirigami.FormLayout {
         from: 1
         to: 60
         stepSize: 1
+    }
+
+    Kirigami.Separator {
+        Kirigami.FormData.isSection: true
+        Kirigami.FormData.label: t("Calls and work")
+    }
+    QQC2.CheckBox { id: callActivity; text: t("Call pill with a mute button while you're in a call") }
+    QQC2.CheckBox { id: autoQuiet; text: t("Hold notifications during calls and screen sharing") }
+    QQC2.CheckBox { id: githubChecks; text: t("Tell me when checks on my GitHub pull requests finish (gh)") }
+    QQC2.CheckBox { id: downloadSpeed; text: t("Download speed during big downloads") }
+    QQC2.CheckBox { id: clipboardHistory; text: t("Keep the last few copied texts in the open island") }
+
+    Kirigami.Separator {
+        Kirigami.FormData.isSection: true
+        Kirigami.FormData.label: t("Daily")
+    }
+    QQC2.SpinBox {
+        id: waterGoal
+        Kirigami.FormData.label: t("Water goal (glasses):")
+        from: 1
+        to: 20
+    }
+    MinutesBox {
+        id: breakMinutes
+        Kirigami.FormData.label: t("Suggest a break after:")
+        to: 240
+        stepSize: 15
+    }
+    QQC2.SpinBox {
+        id: summaryHour
+        Kirigami.FormData.label: t("End-of-day summary at:")
+        from: 0
+        to: 23
+        textFromValue: function (value) { return value === 0 ? t("Off") : value + ":00"; }
+        valueFromText: function (text) { return parseInt(text, 10) || 0; }
     }
 
     Kirigami.Separator {

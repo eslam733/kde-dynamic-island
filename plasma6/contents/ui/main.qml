@@ -231,6 +231,7 @@ PlasmoidItem {
 
         Vol.SourceOutputModel { id: sourceOutputs }
         property bool micActive: false
+        property string micClient: ""   // the app holding the microphone, e.g. "Google Chrome"
         Instantiator {
             id: micStreams
             model: sourceOutputs
@@ -245,13 +246,16 @@ PlasmoidItem {
         }
         function updateMic() {
             let active = false;
+            let client = "";
             for (let i = 0; i < micStreams.count; ++i) {
                 const stream = micStreams.objectAt(i);
                 if (stream && stream.recording) {
                     active = true;
+                    client = client || stream.client;
                 }
             }
             micActive = active;
+            micClient = client;
         }
 
         // ---------------------------------------------------------- live audio level (for the bars)
@@ -391,6 +395,13 @@ PlasmoidItem {
         Connections {
             target: clipLoader.item
             function onCopied(text, isImage) { sys.copied(text, isImage); }
+        }
+        // Put text back on the clipboard (clipboard history); remembered so it doesn't echo as "Copied".
+        function setClipboard(text) {
+            if (clipLoader.item) {
+                clipLoader.item.last = text;
+                clipLoader.item.content = text;
+            }
         }
 
         // ---------------------------------------------------------- quick toggles

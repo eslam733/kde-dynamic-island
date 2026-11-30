@@ -40,7 +40,9 @@ Item {
     readonly property string mode: osdActive ? "osd"
         : currentToast ? "toast"
         : expanded ? "expanded"
+        : showCall ? "call"
         : jobActive ? "job"
+        : netDownloading ? "net"
         : recording ? "rec"
         : focusPhase ? "focus"
         : timerRunning ? "timer"
@@ -59,7 +61,7 @@ Item {
         interval: 500
         repeat: true
         running: root.mode === "idle" || root.expanded || root.timerRunning || root.isPlaying || root.recording
-            || root.focusPhase !== ""
+            || root.focusPhase !== "" || root.callActive
             || root.prayerOn
         triggeredOnStart: true
         onTriggered: root.now = Date.now()
@@ -167,6 +169,12 @@ Item {
     // One of the app's own buttons on a notification (e.g. "Mute", "Reply").
     function invokeToastAction(name) {
         const toast = currentToast;
+        // The island's own buttons (e.g. "Drank one", "Prayed") start with "local:".
+        if (name.indexOf("local:") === 0) {
+            handleLocalAction(name.slice(6));
+            nextToast();
+            return;
+        }
         if (toast && toast.notification) {
             src.invokeNotificationAction(toast.notification, name);
             toast.notification = null;
@@ -179,11 +187,15 @@ Item {
         target: root.src
         ignoreUnknownSignals: true
         function onCopied(text, isImage) {
-            if (!root.cfg.clipboardChips) {
-                return;
-            }
             const line = (text || "").replace(/\s+/g, " ").trim();
             if (!isImage && !line) {
+                return;
+            }
+            // Clipboard history: the last 5 copied texts (images and password-manager entries are skipped).
+            if (!isImage && root.cfg.clipboardHistory) {
+                root.clipHistory = [text].concat(root.clipHistory.filter(function (t) { return t !== text; })).slice(0, 5);
+            }
+            if (!root.cfg.clipboardChips) {
                 return;
             }
             root.showChip("edit-paste", isImage ? tr("Image copied")
@@ -212,7 +224,7 @@ Item {
                 }
             }
             // While focusing or in quiet mode, everyday notifications wait (urgent ones and calls still show).
-            if ((root.focusPhase === "work" || root.quietMode) && toast.accent !== "#ff453a" && toast.emoji !== "📞") {
+            if ((root.focusPhase === "work" || root.quietMode || root.autoQuiet) && toast.accent !== "#ff453a" && toast.emoji !== "📞") {
                 root.heldNotifications.push(toast);
                 return;
             }
@@ -655,7 +667,7 @@ Item {
     Timer {
         interval: 30000
         repeat: true
-        running: root.remindersOn
+        running: true   // also feeds the daily log's active time, so it runs even with reminders off
         onTriggered: root.src.run(
             "dbus-send --session --print-reply --dest=org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver.GetSessionIdleTime;"
             + " dbus-send --session --print-reply --dest=org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver.GetActive",
@@ -668,6 +680,11 @@ Item {
         const idleMs = idleMatch ? parseInt(idleMatch[1], 10) : 0;
         const locked = /boolean\s+true/.test(output || "");
         const nowMs = Date.now();
+
+        dailyLog.recordActivity(idleMs, locked || idleMs >= awayAfterMs);
+        if (!remindersOn) {
+            return;
+        }
 
         // No reminders while you're away; a break of 5+ minutes counts as having moved and rested.
         if (locked || idleMs >= awayAfterMs) {
@@ -712,6 +729,7 @@ Item {
 
     function showReminder(r) {
         pushToast({
+            actions: r.key === "water" ? [{ name: "local:water", label: tr("Drank one") }] : [],
             emoji: r.emoji,
             caption: r.caption,
             title: r.titles[Math.floor(Math.random() * r.titles.length)],
@@ -814,6 +832,7 @@ Item {
                     body: place ? tr("%1 · %2", formatClock(previous.time), place) : formatClock(previous.time),
                     accent: "#34c759",
                     duration: 60000,
+                    actions: [{ name: "local:prayed:" + previous.key, label: tr("Prayed") }],
                 });
             }
         }
@@ -970,16 +989,25 @@ Item {
     Timer {
         interval: 5000
         repeat: true
-        running: root.privacyDots
+        running: root.privacyDots || !!root.cfg.autoQuiet
         triggeredOnStart: true
         onTriggered: root.src.run(
             "fuser /dev/video* 2>/dev/null | tr -d ' \\n'; echo '|';"
-            + " ps -eo comm=,args= | grep -E '^(simplescreenrec|kazam|vokoscreenNG|peek|wf-recorder|gpu-screen-reco|kooha|recordmydesktop)[[:space:]]|^ffmpeg .*(x11grab|kmsgrab)' | grep -v grep | head -n 1",
+            + " ps -eo comm=,args= | grep -E '^(simplescreenrec|kazam|vokoscreenNG|peek|wf-recorder|gpu-screen-reco|kooha|recordmydesktop)[[:space:]]|^ffmpeg .*(x11grab|kmsgrab)' | grep -v grep | head -n 1;"
+            // Screen sharing: the small "… is sharing your screen" bars browsers open (X11), or a
+            // screencast stream in PipeWire (Wayland, through the desktop portal).
+            + " echo '|'; { xwininfo -root -tree 2>/dev/null | grep -ciE 'is sharing (your screen|a window|this tab|a tab)|sharing indicator';"
+            + " pw-cli ls Node 2>/dev/null | grep -ciE 'screencast|screen-cast'; } | paste -sd+ | bc",
             root.onPrivacyPoll)
     }
     onPrivacyDotsChanged: if (!privacyDots) { cameraActive = false; recording = false; }
+    property bool sharingScreen: false
     function onPrivacyPoll(output) {
         const parts = (output || "").split("|");
+        sharingScreen = (parseInt((parts[2] || "").trim(), 10) || 0) > 0;
+        if (!privacyDots) {
+            return;
+        }
         cameraActive = parts[0].trim().length > 0;
         const rec = (parts[1] || "").trim().length > 0;
         if (rec && !recording) {
@@ -1306,4 +1334,137 @@ Item {
             src.run("kdeconnect-cli -d '" + phone.id.replace(/[^A-Za-z0-9_-]/g, "") + "' --ring", null);
         }
     }
+
+    // ---------------------------------------------------------------- live call activity
+    // A microphone held for more than 8 s is treated as a call (shorter: a voice note or dictation).
+    // Short mic drops (an app reopening the stream) don't end it.
+    readonly property string micClient: src.micClient || ""
+    property bool callActive: false
+    property double callSince: 0
+    readonly property bool showCall: callActive && cfg.callActivity
+    Timer {
+        id: callConfirm
+        interval: 8000
+        onTriggered: if (root.micActive) { root.callActive = true; root.callSince = Date.now() - 8000; }
+    }
+    Timer {
+        id: callEnd
+        interval: 4000
+        onTriggered: if (!root.micActive) root.callActive = false
+    }
+    onMicActiveChanged: {
+        if (micActive) {
+            callEnd.stop();
+            if (!callActive) callConfirm.restart();
+        } else {
+            callConfirm.stop();
+            callEnd.restart();
+        }
+    }
+    readonly property string callApp: {
+        const c = micClient.toLowerCase();
+        if (/chrom|brave|edge|vivaldi|opera/.test(c)) return tr("Browser call");
+        if (/firefox/.test(c)) return tr("Browser call");
+        if (/zoom/.test(c)) return "Zoom";
+        if (/teams/.test(c)) return "Teams";
+        if (/slack/.test(c)) return "Slack";
+        if (/discord/.test(c)) return "Discord";
+        return micClient || tr("Call");
+    }
+
+    // ---------------------------------------------------------------- auto quiet mode
+    // Hold everyday notifications while in a call or sharing the screen.
+    readonly property bool screenSharing: sharingScreen
+    readonly property bool autoQuiet: !!cfg.autoQuiet && (callActive || screenSharing)
+    onAutoQuietChanged: {
+        if (!autoQuiet && !quietMode && focusPhase !== "work") {
+            releaseHeldNotifications();
+        }
+    }
+
+    // ---------------------------------------------------------------- clipboard history
+    property var clipHistory: []
+    function recopy(text) {
+        src.setClipboard(text);
+        showChip("edit-paste", tr("Copied again"));
+    }
+
+    // ---------------------------------------------------------------- daily log: water, prayers, active time
+    DailyLog {
+        id: dailyLog
+        cfg: root.cfg
+        now: root.now
+        waterGoal: root.cfg.waterGoal > 0 ? root.cfg.waterGoal : 8
+        breakAfterMinutes: root.cfg.breakMinutes
+        onBreakSuggested: function (minutes) {
+            root.pushToast({
+                emoji: "🧘",
+                caption: root.tr("Take a break"),
+                title: root.tr("You've been working for %1", dailyLog.formatDuration(minutes * 60000)),
+                body: root.tr("Stand up, stretch and rest your eyes for a few minutes"),
+                accent: "#30d158",
+                duration: 10000,
+            });
+        }
+    }
+    readonly property var log: dailyLog
+    function handleLocalAction(name) {
+        if (name === "water") {
+            dailyLog.addWater();
+            showChip("edit-paste", tr("Water: %1 of %2", dailyLog.water, dailyLog.waterGoal));
+        } else if (name.indexOf("prayed:") === 0) {
+            dailyLog.setPrayed(name.slice(7), true);
+        }
+    }
+
+    // End-of-day summary, once a day after the chosen hour (0 = off).
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.cfg.summaryHour > 0
+        onTriggered: {
+            const d = new Date();
+            const today = Qt.formatDate(d, "yyyy-MM-dd");
+            if (d.getHours() < root.cfg.summaryHour || root.cfg.summaryShownDate === today || !root.ready) {
+                return;
+            }
+            root.cfg.summaryShownDate = today;
+            root.pushToast({
+                emoji: "📊",
+                caption: root.tr("Your day"),
+                title: root.tr("%1 active · %2 focus rounds", dailyLog.formatDuration(dailyLog.activeMs), root.focusRounds),
+                body: root.tr("Water %1 of %2 · Prayers %3 of 5", dailyLog.water, dailyLog.waterGoal, dailyLog.prayedCount),
+                accent: "#0a84ff",
+                duration: 12000,
+            });
+        }
+    }
+
+    // ---------------------------------------------------------------- GitHub checks
+    GitHubChecks {
+        id: ghChecks
+        run: root.src.run
+        enabled: !!root.cfg.githubChecks
+        onCheckFinished: function (repo, number, title, url, passed) {
+            root.pushToast({
+                icon: passed ? "emblem-success" : "emblem-error",
+                caption: passed ? root.tr("Checks passed") : root.tr("Checks failed"),
+                title: title,
+                body: repo + " #" + number,
+                accent: passed ? "#30d158" : "#ff453a",
+                duration: 10000,
+                url: url,
+            });
+        }
+    }
+    readonly property var github: ghChecks
+
+    // ---------------------------------------------------------------- download speed
+    NetSpeed {
+        id: netSpeed
+        run: root.src.run
+        enabled: !!root.cfg.downloadSpeed
+    }
+    readonly property bool netDownloading: netSpeed.downloading
+    readonly property string netSpeedText: netSpeed.speedText
 }
