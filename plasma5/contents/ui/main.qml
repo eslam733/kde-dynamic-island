@@ -14,6 +14,7 @@ import org.kde.bluezqt 1.0 as BluezQt
 import org.kde.plasma.networkmanagement 0.2 as PlasmaNM
 import org.kde.plasma.workspace.keyboardlayout 1.0 as KbLayout
 import org.kde.kquickcontrolsaddons 2.0 as KQCA
+import org.kde.plasma.private.nightcolorcontrol 1.0 as NightColor
 
 Item {
     id: root
@@ -40,9 +41,10 @@ Item {
             id: mpris
             engine: "mpris2"
             connectedSources: sources
-            readonly property var current: data["@multiplex"]
+            readonly property var current: data[sys.currentSource] || data["@multiplex"]
+            onSourceRemoved: if (source === sys.currentSource) sys.currentSource = "@multiplex"
             onNewData: {
-                if (sourceName === "@multiplex" && data.Position !== undefined) {
+                if (sourceName === sys.currentSource && data.Position !== undefined) {
                     sys.positionBase = data.Position;
                     sys.positionStamp = Date.now();
                 }
@@ -54,6 +56,10 @@ Item {
         // only count a player that has something loaded.
         readonly property bool hasPlayer: mpris.sources.length > 1 && !!player && !!metadata
             && player.PlaybackStatus !== "Stopped" && !!(metadata["xesam:title"] || metadata["xesam:url"])
+            && !finishedClip
+        // A tab sound that played to its end stays "Paused" at the end; that's finished, not music.
+        readonly property bool finishedClip: !!player && !!metadata && player.PlaybackStatus === "Paused"
+            && (metadata["mpris:length"] || 0) > 0 && (player.Position || 0) >= (metadata["mpris:length"] || 0) - 1500000
         readonly property bool isPlaying: hasPlayer && player.PlaybackStatus === "Playing"
         readonly property string trackTitle: metadata ? (metadata["xesam:title"] || "") : ""
         readonly property string trackArtist: metadata && metadata["xesam:artist"]
@@ -71,7 +77,7 @@ Item {
             if (!hasPlayer) {
                 return;
             }
-            const service = mpris.serviceForSource("@multiplex");
+            const service = mpris.serviceForSource(sys.currentSource);
             const op = service.operationDescription(operation);
             for (const key in (args || {})) {
                 op[key] = args[key];
@@ -84,6 +90,28 @@ Item {
         function nextTrack() { mprisCall("Next"); }
         function raisePlayer() { mprisCall("Raise"); }
         function seekTo(microseconds) { mprisCall("SetPosition", { microseconds: microseconds }); }
+
+        // Which player the island follows: "@multiplex" (KDE picks the active one) or a chosen one.
+        property string currentSource: "@multiplex"
+        readonly property var players: {
+            const list = [];
+            for (const source of mpris.sources) {
+                if (source !== "@multiplex" && mpris.data[source]) {
+                    list.push({ id: source, name: mpris.data[source].Identity || source });
+                }
+            }
+            return list;
+        }
+        readonly property string currentPlayerId: currentSource === "@multiplex"
+            ? (mpris.data["@multiplex"] ? (mpris.data["@multiplex"]["Source Name"] || "") : "") : currentSource
+        function selectPlayer(id) { currentSource = id; requestPosition(); }
+        readonly property var shuffle: player && typeof player.Shuffle === "boolean" ? player.Shuffle : undefined
+        readonly property var loopStatus: player && typeof player.LoopStatus === "string" ? player.LoopStatus : undefined
+        function toggleShuffle() { mprisCall("SetShuffle", { on: !shuffle }); }
+        function cycleLoop() {
+            const next = { "None": "Playlist", "Playlist": "Track", "Track": "None" }[loopStatus] || "Playlist";
+            mprisCall("SetLoopStatus", { status: next });
+        }
 
         // ---------------------------------------------------------- notifications
         signal notificationArrived(var toast)
@@ -392,6 +420,46 @@ Item {
                 }
                 last = key;
                 sys.copied(text, isImage);
+            }
+        }
+
+        // ---------------------------------------------------------- quick toggles
+        PlasmaNM.EnabledConnections { id: nmEnabled }
+        PlasmaNM.AvailableDevices { id: nmDevices }
+        PlasmaNM.Handler { id: nmHandler }
+        readonly property bool wifiAvailable: nmDevices.wirelessDeviceAvailable
+        readonly property bool wifiOn: nmEnabled.wirelessEnabled
+        function setWifi(on) { nmHandler.enableWireless(on); }
+
+        readonly property bool bluetoothAvailable: BluezQt.Manager.adapters.length > 0
+        readonly property bool bluetoothOn: BluezQt.Manager.bluetoothOperational
+        function setBluetooth(on) {
+            // Same as KDE's Bluetooth widget: unblock, then power the adapters.
+            BluezQt.Manager.bluetoothBlocked = !on;
+            for (let i = 0; i < BluezQt.Manager.adapters.length; ++i) {
+                BluezQt.Manager.adapters[i].powered = on;
+            }
+        }
+
+        NightColor.Monitor { id: nightMonitor }
+        NightColor.Inhibitor { id: nightInhibitor }
+        readonly property bool nightLightAvailable: nightMonitor.available && nightMonitor.enabled
+        readonly property bool nightLightOn: nightLightAvailable && nightInhibitor.state !== NightColor.Inhibitor.Inhibited
+            && nightInhibitor.state !== NightColor.Inhibitor.Inhibiting
+        function toggleNightLight() {
+            if (nightInhibitor.state === NightColor.Inhibitor.Inhibited || nightInhibitor.state === NightColor.Inhibitor.Inhibiting) {
+                nightInhibitor.uninhibit();
+            } else {
+                nightInhibitor.inhibit();
+            }
+        }
+
+        Vol.SourceModel { id: sourceModel }
+        readonly property bool micAvailable: !!sourceModel.defaultSource
+        readonly property bool micMuted: sourceModel.defaultSource ? sourceModel.defaultSource.muted : false
+        function toggleMicMute() {
+            if (sourceModel.defaultSource) {
+                sourceModel.defaultSource.muted = !sourceModel.defaultSource.muted;
             }
         }
 

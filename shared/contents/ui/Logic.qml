@@ -191,8 +191,19 @@ Item {
                 toast.thumbnail = file;
                 toast.caption = i18n("Screenshot");
             }
-            // While focusing, everyday notifications wait for the break (urgent ones still show).
-            if (root.focusPhase === "work" && toast.accent !== "#ff453a") {
+            // Phone calls and texts from KDE Connect.
+            if (/kdeconnect/i.test(toast.desktopEntry || "")) {
+                const isCall = (toast.actions || []).some(function (a) { return /mute/i.test(a.label); })
+                    || /call/i.test((toast.title || "") + " " + (toast.body || ""));
+                toast.caption = isCall ? i18n("Incoming call") : i18n("Phone");
+                if (isCall) {
+                    toast.emoji = "📞";
+                    toast.accent = "#30d158";
+                    toast.duration = 30000;
+                }
+            }
+            // While focusing or in quiet mode, everyday notifications wait (urgent ones and calls still show).
+            if ((root.focusPhase === "work" || root.quietMode) && toast.accent !== "#ff453a" && toast.emoji !== "📞") {
                 root.heldNotifications.push(toast);
                 return;
             }
@@ -231,7 +242,9 @@ Item {
             pauseLinger.restart();
         }
     }
+    // Short clips (chat sounds, voice notes under 20 s) don't turn the small island into the music pill.
     readonly property bool musicActive: hasPlayer && (isPlaying || recentlyPlaying)
+        && !(trackLength > 0 && trackLength < 20e6)
 
     // Players only report the position now and then; count forward from the last report.
     readonly property double position: {
@@ -1205,5 +1218,83 @@ Item {
         running: true
         triggeredOnStart: true
         onTriggered: root.fetchHijri()
+    }
+
+    // ---------------------------------------------------------------- quick toggles
+    readonly property bool wifiAvailable: !!src.wifiAvailable
+    readonly property bool wifiOn: !!src.wifiOn
+    readonly property bool bluetoothAvailable: !!src.bluetoothAvailable
+    readonly property bool bluetoothOn: !!src.bluetoothOn
+    readonly property bool nightLightAvailable: !!src.nightLightAvailable
+    readonly property bool nightLightOn: !!src.nightLightOn
+    readonly property bool micAvailable: !!src.micAvailable
+    readonly property bool micMuted: !!src.micMuted
+    function toggleWifi() { src.setWifi(!wifiOn); }
+    function toggleBluetooth() { src.setBluetooth(!bluetoothOn); }
+    function toggleNightLight() { src.toggleNightLight(); }
+    function toggleMicMute() { src.toggleMicMute(); }
+
+    // Quiet mode: the island holds everyday notifications until it's turned off (KDE keeps them too).
+    property bool quietMode: false
+    function toggleQuiet() {
+        quietMode = !quietMode;
+        if (!quietMode) {
+            releaseHeldNotifications();
+        }
+    }
+
+    // ---------------------------------------------------------------- music extras
+    readonly property var players: src.players || []
+    readonly property string currentPlayerId: src.currentPlayerId || ""
+    readonly property var shuffle: src.shuffle
+    readonly property var loopStatus: src.loopStatus
+    readonly property int volumePercent: src.volumePercent || 0
+    function selectPlayer(id) { src.selectPlayer(id); }
+    function toggleShuffle() { src.toggleShuffle(); }
+    function cycleLoop() { src.cycleLoop(); }
+    function setVolume(percent) { src.setVolumePercent(Math.max(0, Math.min(100, Math.round(percent)))); }
+
+    // ---------------------------------------------------------------- phone (KDE Connect)
+    // Once a minute, if KDE Connect is installed: the first paired, reachable phone and its battery.
+    // Calls and texts arrive as ordinary notifications (styled above).
+    property var phone: null   // { id, name, charge, charging }
+    property bool phoneLowWarned: false
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.cfg.phoneEnabled
+        triggeredOnStart: true
+        onTriggered: root.src.run(
+            "command -v kdeconnect-cli >/dev/null || exit 0;"
+            + " kdeconnect-cli -a --id-name-only 2>/dev/null | head -n 1 | { read id name; [ -n \"$id\" ] || exit 0;"
+            + " p=/modules/kdeconnect/devices/$id;"
+            + " get() { dbus-send --session --print-reply --dest=org.kde.kdeconnect $p/battery org.freedesktop.DBus.Properties.Get string:org.kde.kdeconnect.device.battery string:$1 2>/dev/null; };"
+            + " old() { dbus-send --session --print-reply --dest=org.kde.kdeconnect $p org.kde.kdeconnect.device.battery.$1 2>/dev/null; };"
+            + " c=$( (get charge || old charge) | grep -oE 'int32 -?[0-9]+' | grep -oE -- '-?[0-9]+$');"
+            + " ch=$( (get isCharging || old isCharging) | grep -oE 'boolean (true|false)');"
+            + " echo \"$id|$name|$c|$ch\"; }",
+            root.onPhonePoll)
+    }
+    function onPhonePoll(output) {
+        const parts = (output || "").trim().split("|");
+        if (parts.length < 4 || !parts[0]) {
+            phone = null;
+            return;
+        }
+        const charge = parts[2] === "" ? -1 : parseInt(parts[2], 10);
+        const charging = /true/.test(parts[3]);
+        phone = { id: parts[0], name: parts[1], charge: isNaN(charge) ? -1 : charge, charging: charging };
+        if (charge >= 0 && charge <= 15 && !charging && !phoneLowWarned) {
+            phoneLowWarned = true;
+            pushToast({ emoji: "📱", caption: i18n("Phone battery low"), title: i18n("%1 at %2%", parts[1], charge),
+                        body: i18n("Plug in your phone"), accent: "#ff453a", duration: 8000 });
+        } else if (charge > 20 || charging) {
+            phoneLowWarned = false;
+        }
+    }
+    function ringPhone() {
+        if (phone) {
+            src.run("kdeconnect-cli -d '" + phone.id.replace(/[^A-Za-z0-9_-]/g, "") + "' --ring", null);
+        }
     }
 }

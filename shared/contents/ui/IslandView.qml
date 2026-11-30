@@ -84,8 +84,11 @@ Item {
 
     // The music panel grows a line when the song has synced lyrics.
     // Without music it shows the clock and, below it, the rest of today's meetings (30 px each).
-    readonly property int expandedHeight: island.hasPlayer ? (island.lyrics.length ? 256 : 232)
-        : 134 + island.agenda.length * 36
+    // Music adds a volume row (34) and, with several players, a row to switch (32); both modes end
+    // with the quick-toggles row (46).
+    readonly property int expandedHeight: (island.hasPlayer
+        ? (island.lyrics.length ? 256 : 232) + 34 + (island.players.length > 1 ? 32 : 0)
+        : 134 + island.agenda.length * 36) + 46
 
     // Music colours follow the album art (KDE's ImageColors), kept bright enough on black.
     Kirigami.ImageColors {
@@ -138,7 +141,7 @@ Item {
     // window shows a half-updated frame, which made the island jump during animations).
     // Room around the largest shape (440 × 256) for the springy overshoot.
     width: 440 + 2 * 28
-    height: 256 + 44
+    height: 364 + 44
 
     // ------------------------------------------------------------ jelly motion
     // Besides springing to its new size, the pill squashes and stretches for a moment, like the
@@ -880,6 +883,71 @@ Item {
                         }
                         IconButton { icon: "media-skip-forward"; size: 22; onClicked: win.island.nextTrack() }
                     }
+
+                    // Volume, shuffle and repeat
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        spacing: 10
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
+                            source: win.island.volumeIcon(win.island.volumePercent, false)
+                            isMask: true
+                            color: win.subtleColor
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                            height: 16
+                            readonly property bool tappable: true
+                            function tap(x, y) { win.island.setVolume(100 * x / width); }
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width
+                                height: 5
+                                radius: 2.5
+                                color: "#3a3a3c"
+                                Rectangle {
+                                    width: parent.width * Math.min(100, win.island.volumePercent) / 100
+                                    height: parent.height
+                                    radius: 2.5
+                                    color: win.textColor
+                                }
+                            }
+                        }
+                        ToggleButton {
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            visible: win.island.shuffle !== undefined
+                            icon: "media-playlist-shuffle"
+                            checked: win.island.shuffle === true
+                            onColor: win.musicAccent
+                            onClicked: win.island.toggleShuffle()
+                        }
+                        ToggleButton {
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            visible: win.island.loopStatus !== undefined
+                            icon: win.island.loopStatus === "Track" ? "media-repeat-single" : "media-repeat-all"
+                            checked: win.island.loopStatus === "Playlist" || win.island.loopStatus === "Track"
+                            onColor: win.musicAccent
+                            onClicked: win.island.cycleLoop()
+                        }
+                    }
+
+                    // Switch between players when more than one is open
+                    RowLayout {
+                        visible: win.island.players.length > 1
+                        spacing: 6
+                        Repeater {
+                            model: win.island.players
+                            Chip {
+                                text: modelData.name
+                                textColor: modelData.id === win.island.currentPlayerId ? win.musicAccent : "#ffffff"
+                                onClicked: win.island.selectPlayer(modelData.id)
+                            }
+                        }
+                    }
                 }
 
                 // Clock (only when there is no music)
@@ -946,6 +1014,59 @@ Item {
                             textColor: "#7fd3ff"
                             onClicked: win.island.joinMeeting(modelData)
                         }
+                    }
+                }
+
+                // Quick toggles, and your phone (KDE Connect)
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    ToggleButton {
+                        visible: win.island.wifiAvailable
+                        icon: win.island.wifiOn ? "network-wireless-on" : "network-wireless-off"
+                        checked: win.island.wifiOn
+                        onClicked: win.island.toggleWifi()
+                    }
+                    ToggleButton {
+                        visible: win.island.bluetoothAvailable
+                        icon: win.island.bluetoothOn ? "network-bluetooth-activated" : "network-bluetooth"
+                        checked: win.island.bluetoothOn
+                        onClicked: win.island.toggleBluetooth()
+                    }
+                    ToggleButton {
+                        visible: win.island.nightLightAvailable
+                        icon: "redshift-status-on"
+                        checked: win.island.nightLightOn
+                        onColor: "#ff9f0a"
+                        onClicked: win.island.toggleNightLight()
+                    }
+                    ToggleButton {
+                        visible: win.island.micAvailable
+                        icon: win.island.micMuted ? "microphone-sensitivity-muted" : "audio-input-microphone"
+                        checked: win.island.micMuted
+                        onColor: "#ff453a"
+                        onClicked: win.island.toggleMicMute()
+                    }
+                    ToggleButton {
+                        icon: win.island.quietMode ? "notifications-disabled" : "notifications"
+                        checked: win.island.quietMode
+                        onColor: "#5e5ce6"
+                        onClicked: win.island.toggleQuiet()
+                    }
+                    Item { Layout.fillWidth: true }
+                    PC3.Label {
+                        visible: !!win.island.phone
+                        text: win.island.phone ? (win.island.phone.charge >= 0
+                            ? i18n("%1 %2%", win.island.phone.name, win.island.phone.charge) : win.island.phone.name) : ""
+                        color: win.island.phone && win.island.phone.charging ? win.green : win.subtleColor
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 120
+                    }
+                    Chip {
+                        visible: !!win.island.phone
+                        text: i18n("Ring")
+                        onClicked: win.island.ringPhone()
                     }
                 }
 

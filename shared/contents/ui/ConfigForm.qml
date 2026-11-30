@@ -26,6 +26,7 @@ Kirigami.FormLayout {
     property alias cfg_heatWarnings: heatWarnings.checked
     property alias cfg_updateAlerts: updateAlerts.checked
     property alias cfg_clipboardChips: clipboardChips.checked
+    property alias cfg_phoneEnabled: phoneEnabled.checked
     property alias cfg_weatherEnabled: weatherEnabled.checked
     property alias cfg_focusMinutes: focusMinutes.value
     property alias cfg_focusBreakMinutes: focusBreakMinutes.value
@@ -92,6 +93,7 @@ Kirigami.FormLayout {
     QQC2.CheckBox { id: heatWarnings; text: i18n("Warn when the CPU runs too hot") }
     QQC2.CheckBox { id: updateAlerts; text: i18n("Software updates available") }
     QQC2.CheckBox { id: clipboardChips; text: i18n("A short preview of what you copy (never passwords)") }
+    QQC2.CheckBox { id: phoneEnabled; text: i18n("My phone via KDE Connect: battery, calls, texts, Ring") }
 
     Kirigami.Separator {
         Kirigami.FormData.isSection: true

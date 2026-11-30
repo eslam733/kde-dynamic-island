@@ -124,6 +124,10 @@
       <label>Show a short preview of what you copy</label>
       <default>true</default>
     </entry>
+    <entry name="phoneEnabled" type="Bool">
+      <label>Show your phone (KDE Connect): battery, calls and texts</label>
+      <default>true</default>
+    </entry>
     <entry name="openSettingsRequest" type="String">
       <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
       <default></default>

@@ -23,6 +23,7 @@ KCM.SimpleKCM {
     property alias cfg_heatWarnings: form.cfg_heatWarnings
     property alias cfg_updateAlerts: form.cfg_updateAlerts
     property alias cfg_clipboardChips: form.cfg_clipboardChips
+    property alias cfg_phoneEnabled: form.cfg_phoneEnabled
     property alias cfg_weatherEnabled: form.cfg_weatherEnabled
     property alias cfg_focusMinutes: form.cfg_focusMinutes
     property alias cfg_focusBreakMinutes: form.cfg_focusBreakMinutes

@@ -42,7 +42,10 @@ PlasmoidItem {
         // Browsers stay registered as "Stopped" players with no song after a tab played media;
         // only count a player that has something loaded.
         readonly property bool hasPlayer: !!player && (player.track || "") !== ""
-            && player.playbackStatus !== Mpris.PlaybackStatus.Stopped
+            && player.playbackStatus !== Mpris.PlaybackStatus.Stopped && !finishedClip
+        // A tab sound that played to its end stays "Paused" at the end; that's finished, not music.
+        readonly property bool finishedClip: !!player && player.playbackStatus === Mpris.PlaybackStatus.Paused
+            && player.length > 0 && player.position >= player.length - 1500000
         readonly property bool isPlaying: !!player && player.playbackStatus === Mpris.PlaybackStatus.Playing
         readonly property string trackTitle: player ? (player.track || "") : ""
         readonly property string trackArtist: player ? (player.artist || "") : ""
@@ -71,6 +74,42 @@ PlasmoidItem {
         function nextTrack() { if (player) player.Next(); }
         function raisePlayer() { if (player) player.Raise(); }
         function seekTo(microseconds) { if (player) player.position = microseconds; }
+
+        // All players, for switching which one the island follows.
+        property var players: []
+        Instantiator {
+            id: playerEntries
+            model: mpris2Model
+            delegate: QtObject {
+                required property int index
+                required property string identity
+            }
+            onObjectAdded: Qt.callLater(sys.updatePlayers)
+            onObjectRemoved: Qt.callLater(sys.updatePlayers)
+        }
+        function updatePlayers() {
+            const list = [];
+            for (let i = 0; i < playerEntries.count; ++i) {
+                const p = playerEntries.objectAt(i);
+                if (p) list.push({ id: String(p.index), name: p.identity });
+            }
+            players = list;
+        }
+        readonly property string currentPlayerId: String(mpris2Model.currentIndex)
+        function selectPlayer(id) { mpris2Model.currentIndex = parseInt(id, 10); }
+        readonly property var shuffle: !player || player.shuffle === Mpris.ShuffleStatus.Unknown ? undefined
+            : player.shuffle === Mpris.ShuffleStatus.On
+        readonly property var loopStatus: !player || player.loopStatus === Mpris.LoopStatus.Unknown ? undefined
+            : player.loopStatus === Mpris.LoopStatus.Track ? "Track"
+            : player.loopStatus === Mpris.LoopStatus.Playlist ? "Playlist" : "None"
+        function toggleShuffle() {
+            if (player) player.shuffle = shuffle ? Mpris.ShuffleStatus.Off : Mpris.ShuffleStatus.On;
+        }
+        function cycleLoop() {
+            if (!player) return;
+            player.loopStatus = loopStatus === "None" ? Mpris.LoopStatus.Playlist
+                : loopStatus === "Playlist" ? Mpris.LoopStatus.Track : Mpris.LoopStatus.None;
+        }
 
         // ---------------------------------------------------------- notifications
         signal notificationArrived(var toast)
@@ -352,6 +391,38 @@ PlasmoidItem {
         Connections {
             target: clipLoader.item
             function onCopied(text, isImage) { sys.copied(text, isImage); }
+        }
+
+        // ---------------------------------------------------------- quick toggles
+        PlasmaNM.EnabledConnections { id: nmEnabled }
+        PlasmaNM.AvailableDevices { id: nmDevices }
+        PlasmaNM.Handler { id: nmHandler }
+        readonly property bool wifiAvailable: nmDevices.wirelessDeviceAvailable
+        readonly property bool wifiOn: nmEnabled.wirelessEnabled
+        function setWifi(on) { nmHandler.enableWireless(on); }
+
+        readonly property bool bluetoothAvailable: BluezQt.Manager.adapters.length > 0
+        readonly property bool bluetoothOn: BluezQt.Manager.bluetoothOperational
+        function setBluetooth(on) {
+            BluezQt.Manager.bluetoothBlocked = !on;
+            for (let i = 0; i < BluezQt.Manager.adapters.length; ++i) {
+                BluezQt.Manager.adapters[i].powered = on;
+            }
+        }
+
+        // Night light: Plasma 6.2+'s brightness module, loaded so a missing module only hides the toggle.
+        Loader { id: nightLoader; source: "NightLight6.qml" }
+        readonly property bool nightLightAvailable: !!nightLoader.item && nightLoader.item.enabled
+        readonly property bool nightLightOn: nightLightAvailable && nightLoader.item.running && !nightLoader.item.inhibited
+        function toggleNightLight() { if (nightLoader.item) nightLoader.item.toggleInhibition(); }
+
+        Vol.SourceModel { id: sourceModel }
+        readonly property bool micAvailable: !!sourceModel.defaultSource
+        readonly property bool micMuted: sourceModel.defaultSource ? sourceModel.defaultSource.muted : false
+        function toggleMicMute() {
+            if (sourceModel.defaultSource) {
+                sourceModel.defaultSource.muted = !sourceModel.defaultSource.muted;
+            }
         }
 
         // ---------------------------------------------------------- shell commands
