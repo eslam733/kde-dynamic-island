@@ -22,6 +22,8 @@ Kirigami.FormLayout {
     property alias cfg_prayerChime: prayerChime.checked
     property alias cfg_lyricsEnabled: lyricsEnabled.checked
     property alias cfg_calendarUrl: calendarUrl.text
+    property alias cfg_claudeEnabled: claudeEnabled.checked
+    property alias cfg_claudeFolder: claudeFolder.text
     property alias cfg_meetingMinutes: meetingMinutes.value
     property alias cfg_keyboardChips: keyboardChips.checked
     property alias cfg_privacyIndicators: privacyIndicators.checked
@@ -126,6 +128,28 @@ Kirigami.FormLayout {
     QQC2.CheckBox { id: githubChecks; text: t("Tell me when checks on my GitHub pull requests finish (gh)") }
     QQC2.CheckBox { id: downloadSpeed; text: t("Download speed during big downloads") }
     QQC2.CheckBox { id: clipboardHistory; text: t("Keep the last few copied texts in the open island") }
+
+    Kirigami.Separator {
+        Kirigami.FormData.isSection: true
+        Kirigami.FormData.label: "Claude Code"
+    }
+    QQC2.CheckBox {
+        id: claudeEnabled
+        text: t("Show what Claude Code is doing, your usage, and Ask Claude")
+    }
+    QQC2.Label {
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+        wrapMode: Text.Wrap
+        font: Kirigami.Theme.smallFont
+        opacity: 0.7
+        text: t("Adds hooks and a status line to ~/.claude/settings.json (a backup is kept); turning this off removes them. Questions asked from the island use your Claude login, and Claude asks you in the island before it edits files or runs commands.")
+    }
+    QQC2.TextField {
+        id: claudeFolder
+        Kirigami.FormData.label: t("Ask in folder:")
+        enabled: claudeEnabled.checked
+        placeholderText: "~"
+    }
 
     Kirigami.Separator {
         Kirigami.FormData.isSection: true

@@ -19,7 +19,7 @@ Item {
     readonly property string mode: island.mode
     readonly property bool compactMode: mode === "idle" || mode === "music" || mode === "timer" || mode === "job"
         || mode === "call" || mode === "net"
-        || mode === "rec" || mode === "focus"
+        || mode === "rec" || mode === "focus" || mode === "claude"
     // Privacy dots, like the iPhone: orange while a microphone records, green while the camera is on.
     readonly property bool showMicDot: island.micActive && compactMode
     readonly property bool showCameraDot: island.cameraActive && compactMode
@@ -41,10 +41,11 @@ Item {
         case "rec": return Qt.size(150 + mic, 32);
         case "call": return Qt.size(250 + mic, 34);
         case "net": return Qt.size(170 + mic, 32);
+        case "claude": return Qt.size(300 + mic, 32);
         case "focus": return Qt.size(210 + mic, 32);
         case "osd": return island.osdText ? Qt.size(Math.min(320, chipMetrics.width + 70), 34) : Qt.size(300, 38);
         case "toast": return Qt.size(400, toastHasActions ? 108 : 78);
-        case "expanded": return Qt.size(440, expandedHeight);
+        case "expanded": return island.claudePanel ? Qt.size(440, claudePanelHeight) : Qt.size(440, expandedHeight);
         default: return hiddenWhenIdle ? Qt.size(60, 8) : Qt.size(idleWidth + mic, 30);
         }
     }
@@ -92,6 +93,25 @@ Item {
     readonly property int expandedHeight: (island.hasPlayer
         ? (island.lyrics.length ? 256 : 232) + 34 + (island.players.length > 1 ? 32 : 0)
         : 134 + island.agenda.length * 36 + 42 + (island.clipHistory.length ? 38 : 0)) + 46
+        + (island.claudeOn ? 38 : 0)
+    // The Claude page: header, question, answer, a row of buttons, and Allow / Deny when asked.
+    readonly property int claudePanelHeight: 320 + (island.claude.approvals.length ? 78 : 0)
+
+    // The Claude pill: what the busiest session is doing, or that one waits for you.
+    readonly property var claudeSession: island.claude.waitingSession
+        || (island.claude.activeSessions.length ? island.claude.activeSessions[0] : null)
+    readonly property bool claudeNeedsYou: island.claude.approvals.length > 0 || !!island.claude.waitingSession
+    readonly property string claudePillText: island.claude.approvals.length ? island.tr("Needs your OK")
+        : island.claude.waitingSession ? island.tr("%1 needs your OK", island.claude.waitingSession.project || "Claude")
+        : island.claude.askBusy ? (island.claude.ask.step || island.tr("Thinking"))
+        : claudeSession ? (claudeSession.step || island.tr("Thinking")) : ""
+    readonly property real claudeStarted: island.claude.askBusy ? (island.claude.ask.started || 0)
+        : claudeSession ? (claudeSession.started || 0) : 0
+    readonly property int claudeCount: island.claude.activeSessions.length + (island.claude.askBusy ? 1 : 0)
+
+    function scrollClaude(pixels) {
+        claudePage.scrollBy(pixels);
+    }
 
     // Music colours follow the album art (KDE's ImageColors), kept bright enough on black.
     Kirigami.ImageColors {
@@ -242,6 +262,9 @@ Item {
         if (mode === "toast" || mode === "expanded") {
             return;
         }
+        // From the Claude pill, a question asked here opens on its answer.
+        island.claudePanel = mode === "claude" && !!island.claude.ask
+            && (island.claude.askBusy || island.claude.approvals.length > 0);
         island.osdActive = false;
         island.expanded = true;
     }
@@ -569,6 +592,73 @@ Item {
             }
         }
 
+        // ------------------------------------------------------------ Claude (compact)
+        Layer {
+            shown: win.mode === "claude"
+            width: 300
+            height: 32
+            anchors.horizontalCenterOffset: -win.dotsWidth / 2
+
+            Kirigami.Icon {
+                id: claudePillIcon
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16
+                height: 16
+                source: win.island.claudeIcon
+                // Spins slowly while Claude works.
+                RotationAnimation on rotation {
+                    running: win.mode === "claude" && !win.claudeNeedsYou
+                    from: 0
+                    to: 360
+                    duration: 2400
+                    loops: Animation.Infinite
+                }
+            }
+            PC3.Label {
+                anchors.left: claudePillIcon.right
+                anchors.leftMargin: 8
+                anchors.right: claudeTime.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.claudePillText
+                color: win.claudeNeedsYou ? win.orange : win.textColor
+                font.pixelSize: 13
+                font.weight: win.claudeNeedsYou ? Font.DemiBold : Font.Medium
+                elide: Text.ElideRight
+            }
+            PC3.Label {
+                id: claudeTime
+                anchors.right: claudeCountBadge.visible ? claudeCountBadge.left : parent.right
+                anchors.rightMargin: claudeCountBadge.visible ? 6 : 14
+                anchors.verticalCenter: parent.verticalCenter
+                visible: win.claudeStarted > 0
+                text: win.island.formatSeconds(Math.max(0, win.island.now / 1000 - win.claudeStarted))
+                color: win.subtleColor
+                font.pixelSize: 12
+            }
+            // How many sessions are busy, when more than one.
+            Rectangle {
+                id: claudeCountBadge
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                visible: win.claudeCount > 1
+                width: 20
+                height: 20
+                radius: 10
+                color: win.island.claudeColor
+                Text {
+                    anchors.centerIn: parent
+                    text: win.claudeCount
+                    color: "black"
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
+            }
+        }
+
         // ------------------------------------------------------------ download speed (compact)
         Layer {
             shown: win.mode === "net"
@@ -856,10 +946,19 @@ Item {
             }
         }
 
+        // ------------------------------------------------------------ Claude page (open island)
+        ClaudePanel {
+            id: claudePage
+            win: win
+            shown: win.mode === "expanded" && win.island.claudePanel
+            width: 440
+            height: win.claudePanelHeight
+        }
+
         // ------------------------------------------------------------ expanded
         Layer {
             id: expandedLayer
-            shown: win.mode === "expanded"
+            shown: win.mode === "expanded" && !win.island.claudePanel
             width: 440
             height: win.expandedHeight
 
@@ -1189,6 +1288,38 @@ Item {
                         }
                     }
                     Item { Layout.fillWidth: true }
+                }
+
+                // Claude Code: what it is doing or your usage, and asking it something
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: win.island.claudeOn
+                    spacing: 8
+                    Kirigami.Icon {
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        source: win.island.claudeIcon
+                    }
+                    PC3.Label {
+                        Layout.fillWidth: true
+                        text: win.claudeSession
+                            ? (win.claudeSession.project || "Claude") + " · " + (win.claudeSession.state === "waiting"
+                                ? win.island.tr("needs your OK") : (win.claudeSession.step || win.island.tr("Thinking")))
+                            : win.island.claudeUsageText || "Claude"
+                        color: win.claudeSession && win.claudeSession.state === "waiting" ? win.orange : win.subtleColor
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                    }
+                    Chip {
+                        visible: !!win.island.claude.ask && !!win.island.claude.ask.prompt
+                        text: win.island.claude.askBusy ? win.island.tr("Working…") : win.island.tr("Last answer")
+                        onClicked: win.island.claudePanel = true
+                    }
+                    Chip {
+                        text: win.island.tr("Ask Claude")
+                        textColor: win.island.claudeColor
+                        onClicked: win.island.claudeOpenAsk(false)
+                    }
                 }
 
                 // Quick toggles, and your phone (KDE Connect)

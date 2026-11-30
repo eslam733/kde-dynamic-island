@@ -3,11 +3,13 @@
 // a small window over the pill takes clicks. main.qml makes one of these per screen.
 import QtQuick 2.15
 import QtQuick.Window 2.15
+import org.kde.plasma.core 2.0 as PlasmaCore
 
 QtObject {
     id: islandWindows
     property var island
     property rect screenRect
+    property bool primary: true   // the Ask Claude box opens on the first screen only
 
     property Window drawWindow: Window {
         flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
@@ -42,6 +44,32 @@ QtObject {
         IslandMouseArea {
             anchors.fill: parent
             view: view
+        }
+    }
+
+    // The Ask Claude box, under the island; unlike the island it takes the keyboard.
+    // A Plasma dialog, because KWin lets Plasma's own dialogs take focus (a plain window's
+    // requestActivate() is refused by focus-stealing prevention). Clicking elsewhere hides it.
+    property PlasmaCore.Dialog askWindow: PlasmaCore.Dialog {
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        hideOnWindowDeactivate: true
+        x: islandWindows.drawWindow.x + Math.round((islandWindows.drawWindow.width - askBox.width) / 2)
+        y: islandWindows.drawWindow.y + view.target.height + 10
+        visible: islandWindows.drawWindow.armed && islandWindows.primary && islandWindows.island.claudeAskOpen
+        onVisibleChanged: {
+            if (visible) {
+                askBox.reset();
+                requestActivate();
+            } else {
+                islandWindows.island.claudeAskOpen = false;
+            }
+        }
+
+        mainItem: AskBox {
+            id: askBox
+            island: islandWindows.island
         }
     }
 }

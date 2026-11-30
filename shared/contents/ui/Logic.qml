@@ -41,6 +41,7 @@ Item {
         : currentToast ? "toast"
         : expanded ? "expanded"
         : showCall ? "call"
+        : claudeBusy ? "claude"
         : jobActive ? "job"
         : netDownloading ? "net"
         : recording ? "rec"
@@ -51,7 +52,7 @@ Item {
 
     Timer {
         interval: 900
-        running: root.expanded && !root.hovering
+        running: root.expanded && !root.hovering && !root.claudeAskOpen
         onTriggered: root.expanded = false
     }
 
@@ -61,7 +62,7 @@ Item {
         interval: 500
         repeat: true
         running: root.mode === "idle" || root.expanded || root.timerRunning || root.isPlaying || root.recording
-            || root.focusPhase !== "" || root.callActive
+            || root.focusPhase !== "" || root.callActive || root.claudeBusy
             || root.prayerOn
         triggeredOnStart: true
         onTriggered: root.now = Date.now()
@@ -154,6 +155,9 @@ Item {
         }
         if (toast && toast.command) {
             src.run(toast.command, null);
+        }
+        if (toast && toast.local) {
+            handleLocalAction(toast.local);
         }
         if (toast && toast.notification) {
             src.invokeNotification(toast.notification);
@@ -1414,6 +1418,11 @@ Item {
             showChip("edit-paste", tr("Water: %1 of %2", dailyLog.water, dailyLog.waterGoal));
         } else if (name.indexOf("prayed:") === 0) {
             dailyLog.setPrayed(name.slice(7), true);
+        } else if (name.indexOf("claude-allow:") === 0 || name.indexOf("claude-deny:") === 0) {
+            claudeBridge.answer(name.slice(name.indexOf(":") + 1), name.indexOf("claude-allow:") === 0);
+        } else if (name === "claude-open") {
+            claudePanel = true;
+            expanded = true;
         }
     }
 
@@ -1458,6 +1467,201 @@ Item {
         }
     }
     readonly property var github: ghChecks
+
+    // ---------------------------------------------------------------- Claude Code
+    // What Claude Code is doing (its hooks), the plan usage (its status line), and questions asked
+    // from the island, whose file edits and commands wait for Allow / Deny here.
+    readonly property string claudeScript: decodeURIComponent(
+        Qt.resolvedUrl("../claude/island-claude.py").toString().replace(/^file:\/\//, ""))
+    readonly property string claudeIcon: Qt.resolvedUrl("../claude/sparkle.svg").toString()
+    readonly property color claudeColor: "#e0896a"
+    readonly property bool claudeOn: !!cfg.claudeEnabled
+    readonly property var claude: claudeBridge
+    // A Claude session or a question from the island is busy, or waits for an answer.
+    readonly property bool claudeBusy: claudeOn
+        && (claudeBridge.activeSessions.length > 0 || claudeBridge.askBusy || claudeBridge.approvals.length > 0)
+    property bool claudePanel: false      // the open island shows the island's own Claude conversation
+    property bool claudeAskOpen: false    // the Ask box is open
+    property bool claudeFollowUp: false   // the Ask box continues the last conversation
+    property real claudeWarnedReset: 0    // the 5-hour window already warned about…
+    property int claudeWarned: 0          // …and at which level (80 or 95 %)
+
+    // Adds the hooks and the status line to ~/.claude/settings.json when turned on (and at each
+    // start, in case the widget moved); removes them when turned off.
+    onClaudeOnChanged: if (!claudeOn) claudeBridge.uninstall()
+    Timer {
+        interval: 4000
+        running: root.claudeOn
+        onTriggered: claudeBridge.install()
+    }
+
+    ClaudeBridge {
+        id: claudeBridge
+        run: root.src.run
+        scriptPath: root.claudeScript
+        enabled: root.claudeOn
+        onSessionNeedsApproval: function (session) {
+            root.pushToast({
+                icon: root.claudeIcon,
+                caption: root.tr("Claude needs your OK"),
+                title: session.project || "Claude",
+                body: session.message || session.step || "",
+                accent: "#ff9f0a",
+                duration: 12000,
+            });
+        }
+        onSessionFinished: function (session) {
+            // Quick replies don't need a message; longer tasks do, since you may have looked away.
+            if ((session.finished || 0) - (session.started || 0) < 30) {
+                return;
+            }
+            root.pushToast({
+                icon: root.claudeIcon,
+                caption: root.tr("Claude is done"),
+                title: session.project || "Claude",
+                body: session.message || "",
+                accent: root.claudeColor,
+                duration: 8000,
+            });
+        }
+        onSessionFailed: function (session) {
+            root.pushToast({
+                icon: root.claudeIcon,
+                caption: root.tr("Claude stopped with an error"),
+                title: session.project || "Claude",
+                body: session.message || "",
+                accent: "#ff453a",
+                duration: 8000,
+            });
+        }
+        onApprovalRequested: function (approval) {
+            if (root.expanded && root.claudePanel) {
+                return;   // the open island already shows Allow / Deny
+            }
+            root.pushToast({
+                icon: root.claudeIcon,
+                caption: root.tr("Claude wants to"),
+                title: approval.what,
+                body: approval.detail || "",
+                accent: "#ff9f0a",
+                duration: 60000,
+                actions: [
+                    { name: "local:claude-allow:" + approval.id, label: root.tr("Allow") },
+                    { name: "local:claude-deny:" + approval.id, label: root.tr("Deny") },
+                ],
+            });
+        }
+        onAskFinished: function (ask) {
+            if (root.expanded && root.claudePanel) {
+                return;
+            }
+            const done = ask.state === "done";
+            root.pushToast({
+                icon: root.claudeIcon,
+                caption: done ? root.tr("Claude answered") : ask.state === "stopped"
+                    ? root.tr("Claude stopped") : root.tr("Claude ran into a problem"),
+                title: ask.prompt || "",
+                body: done ? root.claudeFirstLine(ask.text) : (ask.message || ""),
+                accent: done ? root.claudeColor : "#ff453a",
+                duration: 10000,
+                local: "claude-open",
+            });
+        }
+    }
+
+    // A message when the 5-hour limit passes 80 % and 95 %, once per window.
+    Connections {
+        target: claudeBridge
+        function onUsageChanged() {
+            const window = claudeBridge.usage && claudeBridge.usage.five_hour;
+            if (!window || typeof window.used !== "number") {
+                return;
+            }
+            if (window.resets !== root.claudeWarnedReset) {
+                root.claudeWarnedReset = window.resets || 0;
+                root.claudeWarned = 0;
+            }
+            const level = window.used >= 95 ? 95 : window.used >= 80 ? 80 : 0;
+            if (level > root.claudeWarned) {
+                root.claudeWarned = level;
+                root.pushToast({
+                    icon: root.claudeIcon,
+                    caption: root.tr("Claude usage"),
+                    title: root.tr("%1% of your 5-hour limit used", Math.round(window.used)),
+                    body: window.resets ? root.tr("Resets %1", root.claudeResetText(window.resets)) : "",
+                    accent: level >= 95 ? "#ff453a" : "#ff9f0a",
+                    duration: 10000,
+                });
+            }
+        }
+    }
+
+    function claudeFirstLine(text) {
+        const lines = String(text || "").split("\n");
+        for (let i = 0; i < lines.length; ++i) {
+            const line = lines[i].replace(/^[#>*\-\s]+/, "").trim();
+            if (line) {
+                return line;
+            }
+        }
+        return "";
+    }
+
+    // "in 2h 10m" until a reset time given in Unix seconds.
+    function claudeResetText(resetsAt) {
+        const m = Math.max(0, Math.round((resetsAt * 1000 - Date.now()) / 60000));
+        return m >= 60 ? tr("in %1h %2m", Math.floor(m / 60), m % 60) : tr("in %1m", m);
+    }
+
+    // "5h 42% · week 18%", or "" before Claude Code has reported any usage.
+    readonly property string claudeUsageText: {
+        const u = claudeBridge.usage;
+        if (!u) {
+            return "";
+        }
+        const parts = [];
+        if (u.five_hour && typeof u.five_hour.used === "number") {
+            parts.push(tr("5h %1%", Math.round(u.five_hour.used)));
+        }
+        if (u.seven_day && typeof u.seven_day.used === "number") {
+            parts.push(tr("week %1%", Math.round(u.seven_day.used)));
+        }
+        return parts.join(" · ");
+    }
+
+    function claudeOpenAsk(followUp) {
+        const ask = claudeBridge.ask;
+        claudeFollowUp = !!followUp && !!ask && !!ask.session;
+        claudePanel = claudeFollowUp;
+        claudeAskOpen = true;
+        expanded = true;
+    }
+
+    function claudeSend(prompt, folder) {
+        prompt = String(prompt || "").trim();
+        if (!prompt) {
+            return;
+        }
+        folder = String(folder || "").trim() || "~";
+        cfg.claudeFolder = folder;
+        claudeBridge.askClaude(folder, prompt, claudeFollowUp);   // the helper expands "~"
+        claudeAskOpen = false;
+        claudePanel = true;
+        expanded = true;
+    }
+
+    // Continues the island's conversation in a terminal, where everything Claude did is visible.
+    function claudeOpenTerminal() {
+        const ask = claudeBridge.ask;
+        if (!ask || !ask.session) {
+            return;
+        }
+        const inner = "claude --resume " + claudeBridge.quote(ask.session);
+        src.run("cd " + claudeBridge.quote(ask.folder) + " && (konsole -e \"${SHELL:-bash}\" -lic "
+            + claudeBridge.quote(inner) + " || x-terminal-emulator -e \"${SHELL:-bash}\" -lic "
+            + claudeBridge.quote(inner) + ") >/dev/null 2>&1 &", null);
+        expanded = false;
+    }
 
     // ---------------------------------------------------------------- download speed
     NetSpeed {

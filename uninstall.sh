@@ -9,6 +9,9 @@ else KPKG=kpackagetool5; KWRITE=kwriteconfig5; KREAD=kreadconfig5; SYCOCA=kbuild
 
 dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
     "string:desktops().forEach(function (d) { d.widgets().forEach(function (w) { if (w.type == '$ID') w.remove(); }); });"
+# Take the island's hooks and status line out of Claude Code's settings (if they were added).
+CLAUDE_HELPER="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$ID/contents/claude/island-claude.py"
+[ -f "$CLAUDE_HELPER" ] && python3 "$CLAUDE_HELPER" uninstall >/dev/null 2>&1
 $KPKG -t Plasma/Applet -r "$ID"
 rm -f "$HOME/.local/bin/dynamic-island-settings" "$HOME/.local/share/applications/dynamic-island-settings.desktop"
 $SYCOCA >/dev/null 2>&1 || true

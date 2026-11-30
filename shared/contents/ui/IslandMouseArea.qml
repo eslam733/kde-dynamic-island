@@ -61,6 +61,11 @@ MouseArea {
             return;
         }
         sidewaysScroll = 0;
+        // On the Claude page the wheel scrolls the answer instead of changing the volume.
+        if (view.mode === "expanded" && view.island.claudePanel) {
+            view.scrollClaude(-wheel.angleDelta.y / 2);
+            return;
+        }
         verticalScroll += wheel.angleDelta.y;
         while (Math.abs(verticalScroll) >= 120) {
             view.island.changeVolume(verticalScroll > 0 ? 1 : -1);

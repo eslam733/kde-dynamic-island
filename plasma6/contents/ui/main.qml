@@ -498,8 +498,10 @@ PlasmoidItem {
         model: root.islandScreens
         delegate: IslandWindows {
             required property var modelData
+            required property int index
             island: logic
             screenRect: modelData
+            primary: index === 0
         }
     }
 }

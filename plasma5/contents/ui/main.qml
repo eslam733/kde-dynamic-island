@@ -516,6 +516,7 @@ Item {
         delegate: IslandWindows {
             island: logic
             screenRect: modelData
+            primary: index === 0
         }
     }
 }

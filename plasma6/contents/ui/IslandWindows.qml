@@ -9,6 +9,7 @@ QtObject {
     id: islandWindows
     property var island
     property rect screenRect
+    property bool primary: true   // the Ask Claude box opens on the first screen only
     property bool armed: false
 
     property Timer armTimer: Timer { interval: 400; running: true; onTriggered: islandWindows.armed = true }
@@ -44,6 +45,31 @@ QtObject {
             width: Math.max(1, view.target.width)
             height: Math.max(1, view.target.height)
             view: view
+        }
+    }
+
+    // The Ask Claude box, under the island; unlike the island it takes the keyboard.
+    // Clicking somewhere else hides it (hideOnWindowDeactivate), which closes it.
+    property PlasmaCore.Dialog askWindow: PlasmaCore.Dialog {
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        hideOnWindowDeactivate: true
+        x: islandWindows.drawWindow.x + Math.round((view.width - askBox.width) / 2)
+        y: islandWindows.drawWindow.y + view.target.height + 10
+        visible: islandWindows.armed && islandWindows.primary && islandWindows.island.claudeAskOpen
+        onVisibleChanged: {
+            if (visible) {
+                askBox.reset();
+                requestActivate();
+            } else {
+                islandWindows.island.claudeAskOpen = false;
+            }
+        }
+
+        mainItem: AskBox {
+            id: askBox
+            island: islandWindows.island
         }
     }
 }

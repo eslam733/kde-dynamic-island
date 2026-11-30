@@ -152,6 +152,14 @@
       <label>Tell me when the checks on my open GitHub pull requests finish (gh)</label>
       <default>true</default>
     </entry>
+    <entry name="claudeEnabled" type="Bool">
+      <label>Show Claude Code in the island (adds hooks and a status line to ~/.claude/settings.json)</label>
+      <default>false</default>
+    </entry>
+    <entry name="claudeFolder" type="String">
+      <label>Folder that questions asked from the island start in</label>
+      <default>~</default>
+    </entry>
     <entry name="downloadSpeed" type="Bool">
       <label>Show the download speed during big downloads</label>
       <default>true</default>
