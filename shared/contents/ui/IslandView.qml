@@ -17,7 +17,7 @@ Item {
     property var island
 
     readonly property string mode: island.mode
-    readonly property bool compactMode: mode === "idle" || mode === "music" || mode === "timer"
+    readonly property bool compactMode: mode === "idle" || mode === "music" || mode === "timer" || mode === "job"
     readonly property bool showMicDot: island.micActive && compactMode
     readonly property bool hiddenWhenIdle: mode === "idle" && island.hideWhenIdle && !island.micActive
 
@@ -32,9 +32,10 @@ Item {
         switch (mode) {
         case "music": return Qt.size(320 + mic, 32);
         case "timer": return Qt.size(196 + mic, 32);
+        case "job": return Qt.size(300 + mic, 32);
         case "osd": return Qt.size(300, 38);
         case "toast": return Qt.size(400, 78);
-        case "expanded": return Qt.size(440, island.hasPlayer ? 232 : 134);
+        case "expanded": return Qt.size(440, expandedHeight);
         default: return hiddenWhenIdle ? Qt.size(60, 8) : Qt.size(idleWidth + mic, 30);
         }
     }
@@ -54,6 +55,40 @@ Item {
         return i18n("%1 in %2", island.nextPrayer.name, left);
     }
 
+    // The music panel grows a line when the song has synced lyrics.
+    readonly property int expandedHeight: island.hasPlayer ? (island.lyrics.length ? 256 : 232) : 134
+
+    // Music colours follow the album art (KDE's ImageColors), kept bright enough on black.
+    Kirigami.ImageColors {
+        id: artColors
+        source: win.island.artUrl
+    }
+    Connections {
+        target: win.island
+        function onArtUrlChanged() { artColors.update(); }
+    }
+    Component.onCompleted: artColors.update()
+    readonly property color musicAccent: {
+        const c = artColors.dominant;
+        if (!win.island.artUrl || !c || artColors.palette.length === 0) {
+            return "#7fd1ff";
+        }
+        return Qt.hsla(c.hslHue, Math.max(0.45, c.hslSaturation), Math.max(0.62, c.hslLightness), 1);
+    }
+
+    // Sideways swipe on a notification slides it out before it is dismissed.
+    property real toastShift: 0
+    function swipeAway(direction) {
+        swipeOut.to = direction * 140;
+        swipeOut.restart();
+    }
+    SequentialAnimation {
+        id: swipeOut
+        property alias to: slide.to
+        NumberAnimation { id: slide; target: win; property: "toastShift"; duration: 180; easing.type: Easing.InCubic }
+        ScriptAction { script: { win.island.dismissToast(); win.toastShift = 0; } }
+    }
+
     readonly property real targetRadius: mode === "expanded" ? 32 : mode === "toast" ? 28 : target.height / 2
 
     // Toast content stays readable while the toast fades out.
@@ -69,8 +104,27 @@ Item {
 
     // Fixed size: the window holding this view never moves or resizes (resizing an X11
     // window shows a half-updated frame, which made the island jump during animations).
-    width: 440 + 2 * 24
-    height: 232 + 24
+    // Room around the largest shape (440 × 256) for the springy overshoot.
+    width: 440 + 2 * 28
+    height: 256 + 44
+
+    // ------------------------------------------------------------ jelly motion
+    // Besides springing to its new size, the pill squashes and stretches for a moment, like the
+    // iPhone's island: wider-and-flatter when it grows, narrower-and-taller when it shrinks.
+    property real squash: 0
+    property int squashDirection: 1
+    property size previousTarget: target
+    onTargetChanged: {
+        const grew = target.width * target.height >= previousTarget.width * previousTarget.height;
+        previousTarget = target;
+        squashDirection = grew ? 1 : -1;
+        jelly.restart();
+    }
+    SequentialAnimation {
+        id: jelly
+        NumberAnimation { target: win; property: "squash"; to: 1; duration: 130; easing.type: Easing.OutQuad }
+        NumberAnimation { target: win; property: "squash"; to: 0; duration: 420; easing.type: Easing.OutElastic; easing.amplitude: 1; easing.period: 0.45 }
+    }
 
     // ------------------------------------------------------------ mouse handling
     // Interactive items declare `tappable: true` and `function tap(x, y)`, and may have
@@ -162,8 +216,15 @@ Item {
         Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
         Kirigami.Theme.inherit: false
 
-        Behavior on width { NumberAnimation { duration: win.duration; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
-        Behavior on height { NumberAnimation { duration: win.duration; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+        Behavior on width { NumberAnimation { duration: win.duration; easing.type: Easing.OutBack; easing.overshoot: 1.35 } }
+        Behavior on height { NumberAnimation { duration: win.duration + 40; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+
+        transform: Scale {
+            origin.x: pill.width / 2
+            origin.y: 0
+            xScale: 1 + 0.035 * win.squash * win.squashDirection
+            yScale: 1 - 0.06 * win.squash * win.squashDirection
+        }
         Behavior on radius { NumberAnimation { duration: win.duration; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 250 } }
 
@@ -260,7 +321,55 @@ Item {
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 active: win.island.isPlaying && parent.visible
-                barColor: "#7fd1ff"
+                level: win.island.audioLevel
+                barColor: win.musicAccent
+            }
+        }
+
+        // ------------------------------------------------------------ download / copy (compact)
+        Layer {
+            shown: win.mode === "job"
+            width: 300
+            height: 32
+
+            Kirigami.Icon {
+                id: jobIcon
+                anchors.left: parent.left
+                anchors.leftMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                height: 18
+                source: win.island.jobIcon
+            }
+            Marquee {
+                anchors.left: jobIcon.right
+                anchors.leftMargin: 8
+                anchors.right: jobPercent.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                height: 18
+                running: parent.visible
+                text: win.island.jobTitle
+            }
+            Text {
+                id: jobPercent
+                anchors.right: jobRing.left
+                anchors.rightMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.island.jobPercent + "%"
+                color: "#64d2ff"
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+            ProgressRing {
+                id: jobRing
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                height: 18
+                color: "#64d2ff"
+                value: win.island.jobPercent / 100
             }
         }
 
@@ -353,6 +462,8 @@ Item {
         // ------------------------------------------------------------ toast
         Layer {
             shown: win.mode === "toast"
+            anchors.horizontalCenterOffset: win.toastShift
+            opacity: shown ? 1 - Math.min(1, Math.abs(win.toastShift) / 140) : 0
             width: 400
             height: 78
 
@@ -469,7 +580,7 @@ Item {
             id: expandedLayer
             shown: win.mode === "expanded"
             width: 440
-            height: win.island.hasPlayer ? 232 : 134
+            height: win.expandedHeight
 
             ColumnLayout {
                 anchors.fill: parent
@@ -520,8 +631,25 @@ Item {
                         EqBars {
                             Layout.alignment: Qt.AlignTop
                             active: win.island.isPlaying && expandedLayer.visible
-                            barColor: "#7fd1ff"
+                            level: win.island.audioLevel
+                            barColor: win.musicAccent
                         }
+                    }
+
+                    // Current line of the synced lyrics.
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        visible: win.island.lyrics.length > 0
+                        text: win.island.currentLyric || "♪"
+                        color: win.musicAccent
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        onTextChanged: { opacity = 0.2; opacity = 1; }
                     }
 
                     RowLayout {
@@ -549,7 +677,8 @@ Item {
                                         ? parent.width * Math.min(1, win.island.position / win.island.trackLength) : 0
                                     height: parent.height
                                     radius: 2.5
-                                    color: win.textColor
+                                    color: win.musicAccent
+                                    Behavior on color { ColorAnimation { duration: 400 } }
                                 }
                             }
                         }

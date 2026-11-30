@@ -191,6 +191,66 @@ PlasmoidItem {
             micActive = active;
         }
 
+        // ---------------------------------------------------------- live audio level (for the bars)
+        // Only measured while the island shows the music, so nothing runs otherwise.
+        Vol.VolumeMonitor {
+            id: levelMeter
+            target: logic.isPlaying && (logic.mode === "music" || logic.mode === "expanded") ? sys.sink : null
+        }
+        readonly property real audioLevel: levelMeter.target && levelMeter.available ? levelMeter.volume : -1
+
+        // ---------------------------------------------------------- downloads & file copies (KDE "jobs")
+        signal jobFinished(string title, string icon, bool failed)
+        property bool jobActive: false
+        property int jobPercent: 0
+        property string jobTitle: ""
+        property string jobIcon: ""
+        NotificationManager.Notifications {
+            id: jobs
+            showNotifications: false
+            showJobs: true
+            showExpired: true
+            showDismissed: true
+            groupMode: NotificationManager.Notifications.GroupDisabled
+        }
+        Instantiator {
+            id: jobEntries
+            model: jobs
+            delegate: QtObject {
+                readonly property int state: model.jobState
+                readonly property int percent: model.percentage || 0
+                readonly property string title: model.summary || model.applicationName || ""
+                readonly property string icon: model.applicationIconName || "folder-download"
+                readonly property bool failed: !!model.jobError
+                readonly property bool running: state !== NotificationManager.Notifications.JobStateStopped
+                property bool wasRunning: running
+                onRunningChanged: {
+                    if (wasRunning && !running) {
+                        sys.jobFinished(title, icon, failed);
+                    }
+                    wasRunning = running;
+                    sys.updateJobs();
+                }
+                onPercentChanged: sys.updateJobs()
+                onTitleChanged: sys.updateJobs()
+            }
+            onObjectAdded: sys.updateJobs()
+            onObjectRemoved: Qt.callLater(sys.updateJobs)
+        }
+        function updateJobs() {
+            for (let i = 0; i < jobEntries.count; ++i) {
+                const job = jobEntries.objectAt(i);
+                if (job && job.running) {
+                    jobActive = true;
+                    jobPercent = job.percent;
+                    jobTitle = job.title;
+                    jobIcon = job.icon;
+                    return;
+                }
+            }
+            jobActive = false;
+        }
+
         // ---------------------------------------------------------- battery & brightness
         // Plasma 6.1+ and 6.2+ have new modules for these; 6.0 still has the old data engine.
         // Each Loader tries the new one and falls back if it can't be loaded.

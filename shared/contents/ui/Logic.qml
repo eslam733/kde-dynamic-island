@@ -29,6 +29,7 @@ Item {
     readonly property string mode: osdActive ? "osd"
         : currentToast ? "toast"
         : expanded ? "expanded"
+        : jobActive ? "job"
         : timerRunning ? "timer"
         : musicActive ? "music"
         : "idle"
@@ -45,6 +46,7 @@ Item {
         interval: 500
         repeat: true
         running: root.mode === "idle" || root.expanded || root.timerRunning || root.isPlaying
+            || root.prayerOn
         triggeredOnStart: true
         onTriggered: root.now = Date.now()
     }
@@ -173,8 +175,94 @@ Item {
         return Math.max(0, Math.min(trackLength || Infinity, src.positionBase + extra));
     }
 
-    onTrackTitleChanged: src.requestPosition()
+    onTrackTitleChanged: {
+        src.requestPosition();
+        lyricsDelay.restart();
+    }
     onExpandedChanged: if (expanded) src.requestPosition()
+
+    // Live sound level 0..1 for the bars, or -1 when not measured (the bars then just dance).
+    readonly property real audioLevel: src.audioLevel !== undefined ? src.audioLevel : -1
+
+    // ---------------------------------------------------------------- synced lyrics (lrclib.net)
+    // Looked up once per song when lyrics are on; only the title, artist and length are sent.
+    readonly property bool lyricsOn: cfg.lyricsEnabled
+    property var lyrics: []            // [{ time: microseconds, text }]
+    property string lyricsKey: ""
+    readonly property string currentLyric: {
+        if (!lyrics.length || !hasPlayer) {
+            return "";
+        }
+        let line = "";
+        for (let i = 0; i < lyrics.length && lyrics[i].time <= position + 300000; ++i) {
+            line = lyrics[i].text;
+        }
+        return line;
+    }
+    Timer {
+        id: lyricsDelay
+        interval: 800 // wait until the title and artist have both settled
+        onTriggered: root.fetchLyrics()
+    }
+    onTrackArtistChanged: lyricsDelay.restart()
+    onLyricsOnChanged: lyricsDelay.restart()
+
+    function parseLrc(text) {
+        const out = [];
+        for (const raw of (text || "").split("\n")) {
+            const m = /^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/.exec(raw.trim());
+            if (m) {
+                out.push({ time: (parseInt(m[1], 10) * 60 + parseFloat(m[2])) * 1e6, text: m[3].trim() });
+            }
+        }
+        return out;
+    }
+
+    function fetchLyrics() {
+        const key = trackArtist + "\u0001" + trackTitle;
+        if (!lyricsOn || !trackTitle) {
+            lyrics = [];
+            lyricsKey = "";
+            return;
+        }
+        if (key === lyricsKey) {
+            return;
+        }
+        lyricsKey = key;
+        lyrics = [];
+        const xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE || xhr.status !== 200 || root.lyricsKey !== key) {
+                return;
+            }
+            try {
+                const results = JSON.parse(xhr.responseText);
+                const seconds = root.trackLength / 1e6;
+                // Prefer a synced match whose length is within 5 s of the playing song.
+                let best = null;
+                for (const r of results) {
+                    if (!r.syncedLyrics) {
+                        continue;
+                    }
+                    if (!best || (seconds > 0 && Math.abs(r.duration - seconds) < Math.abs(best.duration - seconds))) {
+                        best = r;
+                    }
+                }
+                if (best && (seconds <= 0 || Math.abs(best.duration - seconds) <= 5)) {
+                    root.lyrics = root.parseLrc(best.syncedLyrics);
+                }
+            } catch (e) {
+                // No lyrics then.
+            }
+        };
+        let url = "https://lrclib.net/api/search?track_name=" + encodeURIComponent(trackTitle);
+        if (trackArtist) {
+            url += "&artist_name=" + encodeURIComponent(trackArtist);
+        }
+        xhr.open("GET", url);
+        xhr.setRequestHeader("Lrclib-Client", "kde-dynamic-island (https://github.com/eslam733/kde-dynamic-island)");
+        xhr.send();
+    }
 
     function playPause() { src.playPause(); }
     function previousTrack() { src.previousTrack(); }
@@ -206,6 +294,26 @@ Item {
         src.setVolumePercent(Math.max(0, Math.min(100, src.volumePercent + steps * 5)));
     }
 
+    // ---------------------------------------------------------------- downloads & file copies
+    readonly property bool jobActive: !!src.jobActive
+    readonly property int jobPercent: src.jobPercent || 0
+    readonly property string jobTitle: src.jobTitle || ""
+    readonly property string jobIcon: src.jobIcon || "folder-download"
+
+    Connections {
+        target: root.src
+        ignoreUnknownSignals: true
+        function onJobFinished(title, icon, failed) {
+            root.pushToast({
+                icon: icon,
+                caption: failed ? i18n("Failed") : i18n("Done"),
+                title: title,
+                body: "",
+                accent: failed ? "#ff453a" : "#30d158",
+            });
+        }
+    }
+
     // ---------------------------------------------------------------- microphone in use
     readonly property bool micActive: src.micActive
 
@@ -235,7 +343,30 @@ Item {
             });
         }
     }
-    onBatteryPercentChanged: checkLowBattery()
+    onBatteryPercentChanged: {
+        checkLowBattery();
+        checkFullBattery();
+    }
+    onBatteryStateChanged: checkFullBattery()
+
+    // "Fully charged" once per charge (reset when unplugged).
+    property bool fullAnnounced: true
+    function checkFullBattery() {
+        if (!pluggedIn) {
+            fullAnnounced = false;
+            return;
+        }
+        if (!fullAnnounced && batteryPercent >= 0 && (batteryState === "FullyCharged" || batteryPercent >= 100)) {
+            fullAnnounced = true;
+            pushToast({
+                icon: "battery-full-charging",
+                caption: i18n("Fully charged"),
+                title: i18n("%1%", batteryPercent),
+                body: i18n("You can unplug your charger"),
+                accent: "#30d158",
+            });
+        }
+    }
 
     function checkLowBattery() {
         if (pluggedIn || batteryPercent < 0 || batteryState === "Charging") {
@@ -289,7 +420,38 @@ Item {
         return disconnected ? "offline" : "online:" + name;
     }
 
+    // VPNs: NetworkManager's list of active connections, read with nmcli when the network changes.
+    property var vpnNames: null   // null until the first reading
+    function checkVpn() {
+        src.run("nmcli -t -f TYPE,NAME connection show --active", function (output) {
+            const now = [];
+            for (const line of (output || "").split("\n")) {
+                const sep = line.indexOf(":");
+                const type = line.slice(0, sep);
+                if (sep > 0 && (type === "vpn" || type === "wireguard")) {
+                    now.push(line.slice(sep + 1).replace(/\\:/g, ":"));
+                }
+            }
+            const before = root.vpnNames;
+            root.vpnNames = now;
+            if (before === null) {
+                return;
+            }
+            for (const name of now) {
+                if (before.indexOf(name) === -1) {
+                    root.pushToast({ icon: "network-vpn", caption: i18n("VPN connected"), title: name, body: "", accent: "#0a84ff" });
+                }
+            }
+            for (const name of before) {
+                if (now.indexOf(name) === -1) {
+                    root.pushToast({ icon: "network-vpn", caption: i18n("VPN disconnected"), title: name, body: "", accent: "#ff9f0a" });
+                }
+            }
+        });
+    }
+
     function onNetworkSettled() {
+        checkVpn();
         if ((src.networkStatus || "").indexOf("Connecting") !== -1) {
             return;
         }
@@ -312,6 +474,7 @@ Item {
     Component.onCompleted: {
         src.setKdePopupsHidden(cfg.hideKdePopups);
         announcedNetwork = currentNetwork();
+        checkVpn();
     }
 
     // ---------------------------------------------------------------- timer

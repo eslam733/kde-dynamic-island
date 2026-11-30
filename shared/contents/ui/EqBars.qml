@@ -1,36 +1,69 @@
-// Little dancing equaliser bars shown while music plays.
+// Little equaliser bars shown while music plays. When the real sound level is available
+// (`level` 0..1) the bars follow it, each with its own weight and wobble so they don't move
+// as one block; otherwise they play a looping dance.
 import QtQuick 2.15
 
 Row {
     id: bars
     property bool active: false
+    property real level: -1
     property color barColor: "white"
+    readonly property bool live: active && level >= 0
 
     spacing: 2
     height: 16
 
+    // Drives the per-bar wobble while following the real level.
+    property real phase: 0
+    Timer {
+        interval: 50
+        repeat: true
+        running: bars.live
+        onTriggered: bars.phase += 0.05
+    }
+
     Repeater {
-        model: [ [9, 14, 5, 12], [14, 6, 12, 8], [6, 12, 15, 7], [12, 7, 10, 15] ]
+        model: [
+            { steps: [9, 14, 5, 12], weight: 0.8, speed: 7.1 },
+            { steps: [14, 6, 12, 8], weight: 1.0, speed: 5.3 },
+            { steps: [6, 12, 15, 7], weight: 0.9, speed: 6.2 },
+            { steps: [12, 7, 10, 15], weight: 0.7, speed: 8.4 },
+        ]
         Rectangle {
-            readonly property var steps: modelData
+            id: bar
+            readonly property var spec: modelData
+            readonly property real liveHeight: {
+                const wobble = 0.7 + 0.3 * Math.abs(Math.sin(bars.phase * spec.speed + index));
+                return 3 + 13 * Math.min(1, Math.max(0, bars.level) * spec.weight * wobble * 1.1);
+            }
             width: 3
             height: 3
             radius: 1.5
             anchors.verticalCenter: parent.verticalCenter
             color: bars.barColor
+            Behavior on color { ColorAnimation { duration: 400 } }
+
+            states: State {
+                when: bars.live
+                PropertyChanges { target: bar; height: bar.liveHeight }
+            }
+            Behavior on height {
+                enabled: bars.live
+                NumberAnimation { duration: 70 }
+            }
 
             Connections {
                 target: bars
-                function onActiveChanged() { if (!bars.active) height = 3; }
+                function onActiveChanged() { if (!bars.active) bar.height = 3; }
             }
 
             SequentialAnimation on height {
-                running: bars.active
+                running: bars.active && !bars.live
                 loops: Animation.Infinite
-                NumberAnimation { to: steps[0]; duration: 190 + index * 23; easing.type: Easing.InOutSine }
-                NumberAnimation { to: steps[1]; duration: 210 + index * 17; easing.type: Easing.InOutSine }
-                NumberAnimation { to: steps[2]; duration: 170 + index * 29; easing.type: Easing.InOutSine }
-                NumberAnimation { to: steps[3]; duration: 230 + index * 11; easing.type: Easing.InOutSine }
+                NumberAnimation { to: bar.spec.steps[0]; duration: 190 + index * 23; easing.type: Easing.InOutSine }
+                NumberAnimation { to: bar.spec.steps[1]; duration: 210 + index * 17; easing.type: Easing.InOutSine }
+                NumberAnimation { to: bar.spec.steps[2]; duration: 170 + index * 29; easing.type: Easing.InOutSine }
+                NumberAnimation { to: bar.spec.steps[3]; duration: 230 + index * 11; easing.type: Easing.InOutSine }
             }
         }
     }

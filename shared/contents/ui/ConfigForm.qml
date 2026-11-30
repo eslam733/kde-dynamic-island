@@ -17,6 +17,7 @@ Kirigami.FormLayout {
     property alias cfg_prayerIdleMinutes: prayerIdleMinutes.value
     property alias cfg_prayerHeadsUpMinutes: prayerHeadsUp.value
     property alias cfg_prayerChime: prayerChime.checked
+    property alias cfg_lyricsEnabled: lyricsEnabled.checked
     // Filled in by Plasma from the saved settings; only shown here, never edited.
     property string cfg_locationCity
     property string cfg_locationCountry
@@ -37,6 +38,12 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: i18n("Distance from top (px):")
         from: 0
         to: 80
+    }
+
+    QQC2.CheckBox {
+        id: lyricsEnabled
+        Kirigami.FormData.label: i18n("Music:")
+        text: i18n("Show synced lyrics (looks songs up on lrclib.net)")
     }
 
     Kirigami.Separator {

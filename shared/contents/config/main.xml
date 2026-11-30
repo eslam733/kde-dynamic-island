@@ -72,6 +72,10 @@
       <label>When the location was last detected (ISO date)</label>
       <default></default>
     </entry>
+    <entry name="lyricsEnabled" type="Bool">
+      <label>Show synced lyrics from lrclib.net in the music panel</label>
+      <default>true</default>
+    </entry>
     <entry name="openSettingsRequest" type="String">
       <label>Written by the "Dynamic Island Settings" launcher to ask the widget to open this dialog</label>
       <default></default>

@@ -20,13 +20,14 @@ An iPhone-style Dynamic Island for KDE Plasma 5 and Plasma 6 (X11 and Wayland). 
 | When… | The island shows |
 |---|---|
 | Nothing is happening | The time and battery level |
-| Music is playing (any MPRIS player: Spotify, browsers, VLC…) | Album art, the song title and artist (sliding when they're long) and dancing bars. Click it for a progress bar (click to seek) and previous / play-pause / next |
+| Music is playing (any MPRIS player: Spotify, browsers, VLC…) | Album art, the song title and artist (sliding when they're long) and bars that follow the real sound level, tinted with the album art's colour. Click it for synced lyrics, a progress bar (click to seek) and previous / play-pause / next |
+| A download or file copy is running (Dolphin, browsers with Plasma Browser Integration, …) | The app icon, the file name, the percentage and a progress ring, then "Done" |
 | A notification arrives | App icon, title and text. Click to open it, right-click to dismiss, hover to keep it on screen |
 | You change volume or brightness | A slim level bar |
 | A microphone is recording | A green dot |
-| The charger is plugged in or out, or the battery drops to 20% / 10% / 5% | A short message |
+| The charger is plugged in or out, the battery is fully charged, or it drops to 20% / 10% / 5% | A short message |
 | A Bluetooth device connects or disconnects | A short message (with its battery level if it reports one) |
-| The network connects or drops | A short message |
+| The network or a VPN connects or drops | A short message |
 | It's time to drink water, stand up, rest your eyes or check your posture | A health reminder |
 | A prayer is coming up or its time has come | 🕌 A heads-up 10 minutes before, then "It's time for Asr" with a soft chime |
 
@@ -34,6 +35,12 @@ You can also:
 - **Click the island** to open the clock, battery and 1 / 5 / 15 / 25-minute timer buttons. A running timer shows a countdown ring.
 - **Scroll** over it to change the volume.
 - **Middle-click** it to play or pause.
+- **Swipe sideways** on a notification (touchpad or sideways scroll) to slide it away.
+- **Drag down** on the small island to open it; **drag up** to close it or dismiss a notification.
+
+### Synced lyrics
+
+When a song is playing, the island looks it up on [LRCLIB](https://lrclib.net), a free lyrics database, and shows the current line in the open music panel. Only the song's title and artist are sent. You can turn this off in the settings.
 
 ### Health reminders
 
@@ -58,7 +65,7 @@ During the 30 minutes before each prayer, the idle island shows a countdown such
 
 - **KDE Plasma 5.27** on X11. Tested on Ubuntu 24.04.
 - **KDE Plasma 6.0 or newer**, on X11 or Wayland. This build was written against KDE's Plasma 6.0–6.3 source code but hasn't been run on a real Plasma 6 machine yet. If something doesn't show up, please [open an issue](https://github.com/eslam733/kde-dynamic-island/issues) with the output of `journalctl --user -u plasma-plasmashell | grep dynamicisland`.
-- `pw-play` (PipeWire) or `paplay` (PulseAudio) for the timer and prayer sounds.
+- `pw-play` (PipeWire) or `paplay` (PulseAudio) for the timer and prayer sounds, and `nmcli` (NetworkManager) for VPN alerts.
 
 `install.sh` detects your Plasma version and installs the matching build.
 
@@ -78,6 +85,7 @@ Open the start menu and search for **Dynamic Island Settings** (it's in the Sett
 - Hide KDE's own notification pop-ups
 - Hide the island when nothing is happening
 - Distance from the top of the screen
+- Synced lyrics on or off
 - Turn the health reminders on or off and set each interval (0 = off)
 - Prayer times on or off, how long before a prayer the countdown appears, heads-up minutes, chime (and the detected location and calculation method)
 
@@ -99,6 +107,10 @@ The widget opens two small always-on-top windows:
 - **A click window.** It's invisible and sits exactly over the pill to catch clicks, hover and scrolling.
 
 The island gets its data from KDE's own modules: MPRIS (music), `org.kde.notificationmanager` (notifications), `org.kde.plasma.private.volume` (volume and microphone), PowerDevil (battery and brightness), BluezQt (Bluetooth) and plasma-nm (network).
+
+## Thanks
+
+Several features (download progress, synced lyrics via LRCLIB, album-colour tints, live audio bars, swipe gestures, the springy motion) were inspired by [DynamicNotch](https://github.com/jackson-storm/DynamicNotch) for macOS. No code was copied. This project is written in QML for KDE.
 
 ## License
 
