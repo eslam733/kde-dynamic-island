@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opens the Dynamic Island settings window (used by the start-menu entry).
 # The widget watches the "openSettingsRequest" setting and opens its settings when it changes.
-qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:
 desktops().forEach(function (d) {
     d.widgets().forEach(function (w) {
         if (w.type == 'org.eslam.dynamicisland') {
@@ -9,5 +9,4 @@ desktops().forEach(function (d) {
             w.writeConfig('openSettingsRequest', String(Date.now()));
         }
     });
-});
-" >/dev/null
+});"

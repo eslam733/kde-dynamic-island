@@ -1,0 +1,317 @@
+/*
+ * Dynamic Island — Plasma 6 build (X11 and Wayland).
+ * `sys` turns Plasma 6's modules into the plain properties, signals and functions that the
+ * shared Logic.qml expects; two Plasma dialogs host the shared IslandView. Dialogs of the
+ * "notification" type can be placed anywhere on Wayland (plain windows can't).
+ */
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasma5support as P5Support
+import org.kde.plasma.private.mpris as Mpris
+import org.kde.notificationmanager as NotificationManager
+import org.kde.plasma.private.volume as Vol
+import org.kde.bluezqt as BluezQt
+import org.kde.plasma.networkmanagement as PlasmaNM
+
+PlasmoidItem {
+    id: root
+
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    preferredRepresentation: compactRepresentation
+    compactRepresentation: Item {
+        Layout.preferredWidth: 1
+        Layout.preferredHeight: 1
+    }
+
+    Logic {
+        id: logic
+        src: sys
+        cfg: Plasmoid.configuration
+        screenGeometry: root.screenGeometry
+    }
+
+    Item {
+        id: sys
+
+        // ---------------------------------------------------------- music
+        Mpris.Mpris2Model { id: mpris2Model }
+        readonly property var player: mpris2Model.currentPlayer
+        readonly property bool hasPlayer: !!player && (player.track || "") !== ""
+        readonly property bool isPlaying: !!player && player.playbackStatus === Mpris.PlaybackStatus.Playing
+        readonly property string trackTitle: player ? (player.track || "") : ""
+        readonly property string trackArtist: player ? (player.artist || "") : ""
+        readonly property string artUrl: player ? (player.artUrl || "") : ""
+        readonly property double trackLength: player ? (player.length || 0) : 0
+        readonly property string playerIcon: player ? (player.iconName || "media-playback-start") : ""
+        readonly property bool canSeek: !!player && player.canSeek
+        readonly property real rate: player ? (player.rate || 1) : 1
+        property double positionBase: 0
+        property double positionStamp: Date.now()
+
+        function takePosition() {
+            positionBase = player ? player.position : 0;
+            positionStamp = Date.now();
+        }
+        onPlayerChanged: takePosition()
+        Connections {
+            target: sys.player
+            ignoreUnknownSignals: true
+            function onPositionChanged() { sys.takePosition(); }
+        }
+
+        function requestPosition() { if (player) player.updatePosition(); }
+        function playPause() { if (player) player.PlayPause(); }
+        function previousTrack() { if (player) player.Previous(); }
+        function nextTrack() { if (player) player.Next(); }
+        function raisePlayer() { if (player) player.Raise(); }
+        function seekTo(microseconds) { if (player) player.position = microseconds; }
+
+        // ---------------------------------------------------------- notifications
+        signal notificationArrived(var toast)
+
+        NotificationManager.Settings { id: notificationSettings }
+        NotificationManager.Notifications {
+            id: notifications
+            showExpired: false
+            showDismissed: false
+            showJobs: false
+            sortMode: NotificationManager.Notifications.SortByDate
+            groupMode: NotificationManager.Notifications.GroupDisabled
+        }
+        property var seenNotifications: ({})
+        Instantiator {
+            model: notifications
+            delegate: QtObject {
+                readonly property int row: index
+                readonly property var notificationId: model.notificationId
+                readonly property bool hasDefaultAction: model.hasDefaultAction || false
+                Component.onCompleted: sys.onNotificationAdded(this, model)
+            }
+        }
+        function onNotificationAdded(entry, model) {
+            const id = entry.notificationId;
+            if (seenNotifications[id]) {
+                return;
+            }
+            seenNotifications[id] = true;
+            if (!logic.ready || model.type !== NotificationManager.Notifications.NotificationType) {
+                return;
+            }
+            notificationArrived({
+                image: model.image || null,
+                icon: model.iconName || model.applicationIconName || "preferences-desktop-notification",
+                caption: model.applicationName || "",
+                title: model.summary || model.applicationName || "",
+                body: model.body || "",
+                accent: model.urgency === NotificationManager.Notifications.CriticalUrgency ? "#ff453a" : "",
+                notification: entry,
+            });
+        }
+        function notificationIndex(entry) {
+            // The entry is destroyed when its row disappears; its row stays current otherwise.
+            try {
+                return entry && entry.row >= 0 ? notifications.index(entry.row, 0) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+        function expireNotification(entry) {
+            const idx = notificationIndex(entry);
+            if (idx) {
+                notifications.expire(idx);
+            }
+        }
+        function invokeNotification(entry) {
+            const idx = notificationIndex(entry);
+            if (!idx) {
+                return;
+            }
+            if (entry.hasDefaultAction) {
+                notifications.invokeDefaultAction(idx, NotificationManager.Notifications.Close);
+            } else {
+                notifications.expire(idx);
+            }
+        }
+        function setKdePopupsHidden(hidden) {
+            const until = notificationSettings.notificationsInhibitedUntil;
+            const ours = until && !isNaN(until.getTime()) && until.getFullYear() >= 2100;
+            if (hidden && !ours) {
+                notificationSettings.notificationsInhibitedUntil = new Date(2100, 0, 1);
+                notificationSettings.save();
+            } else if (!hidden && ours) {
+                notificationSettings.notificationsInhibitedUntil = undefined;
+                notificationSettings.save();
+            }
+        }
+        function openSettings() { Plasmoid.internalAction("configure").trigger(); }
+
+        // ---------------------------------------------------------- volume & microphone
+        signal volumeTouched()
+        Vol.SinkModel { id: sinkModel }
+        readonly property var sink: sinkModel.preferredSink
+        readonly property int volumePercent: sink ? Math.round(sink.volume / Vol.PulseAudio.NormalVolume * 100) : 0
+        readonly property bool muted: sink ? sink.muted : false
+        Connections {
+            target: sys.sink
+            ignoreUnknownSignals: true
+            function onVolumeChanged() { sys.volumeTouched(); }
+            function onMutedChanged() { sys.volumeTouched(); }
+        }
+        function setVolumePercent(percent) {
+            if (sink) {
+                sink.muted = false;
+                sink.volume = Math.round(Vol.PulseAudio.NormalVolume * percent / 100);
+            }
+        }
+
+        Vol.SourceOutputModel { id: sourceOutputs }
+        property bool micActive: false
+        Instantiator {
+            id: micStreams
+            model: sourceOutputs
+            delegate: QtObject {
+                readonly property string client: model.Client ? (model.Client.name || "") : ""
+                readonly property bool recording: !model.VirtualStream && !model.Corked
+                    && client !== "plasmashell" && client.indexOf("pavucontrol") === -1
+                onRecordingChanged: sys.updateMic()
+            }
+            onObjectAdded: sys.updateMic()
+            onObjectRemoved: Qt.callLater(sys.updateMic)
+        }
+        function updateMic() {
+            let active = false;
+            for (let i = 0; i < micStreams.count; ++i) {
+                const stream = micStreams.objectAt(i);
+                if (stream && stream.recording) {
+                    active = true;
+                }
+            }
+            micActive = active;
+        }
+
+        // ---------------------------------------------------------- battery & brightness
+        // Plasma 6.1+ and 6.2+ have new modules for these; 6.0 still has the old data engine.
+        // Each Loader tries the new one and falls back if it can't be loaded.
+        signal brightnessTouched(int percent)
+        readonly property int batteryPercent: battery.item ? battery.item.percent : -1
+        readonly property var pluggedIn: battery.item ? battery.item.pluggedIn : undefined
+        readonly property string batteryState: battery.item ? battery.item.state : ""
+
+        Loader {
+            id: battery
+            source: "Battery6.qml"
+            onStatusChanged: if (status === Loader.Error) source = "BatteryLegacy.qml"
+        }
+        Loader {
+            id: brightness
+            source: "Brightness6.qml"
+            onStatusChanged: if (status === Loader.Error) source = "BrightnessLegacy.qml"
+        }
+        Connections {
+            target: brightness.item
+            function onTouched(percent) { sys.brightnessTouched(percent); }
+        }
+
+        // ---------------------------------------------------------- Bluetooth
+        signal bluetoothChanged(string name, string icon, bool connected, int batteryPercent)
+        property var bluetoothState: ({})
+        Connections {
+            target: BluezQt.Manager
+            function onDeviceChanged(device) { sys.onBluetoothDevice(device); }
+            function onDeviceAdded(device) { sys.onBluetoothDevice(device); }
+        }
+        function onBluetoothDevice(device) {
+            if (!device) {
+                return;
+            }
+            const was = bluetoothState[device.ubi];
+            bluetoothState[device.ubi] = device.connected;
+            if (was !== undefined && was !== device.connected) {
+                bluetoothChanged(device.name, device.icon, device.connected,
+                                 device.battery ? device.battery.percentage : -1);
+            }
+        }
+        Component.onCompleted: {
+            const devices = BluezQt.Manager.devices;
+            for (let i = 0; i < devices.length; ++i) {
+                bluetoothState[devices[i].ubi] = devices[i].connected;
+            }
+        }
+
+        // ---------------------------------------------------------- network
+        signal networkTouched()
+        PlasmaNM.NetworkStatus {
+            id: nmStatus
+            onNetworkStatusChanged: sys.networkTouched()
+            onActiveConnectionsChanged: sys.networkTouched()
+        }
+        readonly property string networkStatus: nmStatus.networkStatus
+        readonly property string activeConnections: nmStatus.activeConnections
+
+        // ---------------------------------------------------------- shell commands
+        P5Support.DataSource {
+            id: shell
+            engine: "executable"
+            property var callbacks: ({})
+            onNewData: (sourceName, data) => {
+                const callback = callbacks[sourceName];
+                delete callbacks[sourceName];
+                disconnectSource(sourceName);
+                if (callback) {
+                    callback(data.stdout || "");
+                }
+            }
+        }
+        // Runs a shell command; `callback(stdout)` is optional.
+        function run(command, callback) {
+            if (shell.callbacks[command]) {
+                return; // the same command is still running
+            }
+            shell.callbacks[command] = callback || function () {};
+            shell.connectSource(command);
+        }
+    }
+
+    // ------------------------------------------------------------------ windows
+    // The island is drawn in a fixed-size dialog that ignores the mouse, so it never moves or
+    // resizes; a small dialog over the pill takes clicks.
+    property bool armed: false
+    Timer { interval: 400; running: true; onTriggered: root.armed = true }
+
+    PlasmaCore.Dialog {
+        id: drawWindow
+        type: PlasmaCore.Dialog.Notification
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+            | Qt.WindowTransparentForInput
+        hideOnWindowDeactivate: false
+        x: logic.screenGeometry.x + Math.round((logic.screenGeometry.width - view.width) / 2)
+        y: logic.screenGeometry.y + logic.topMargin
+        visible: root.armed
+
+        mainItem: IslandView {
+            id: view
+            island: logic
+        }
+    }
+
+    PlasmaCore.Dialog {
+        type: PlasmaCore.Dialog.Notification
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+        hideOnWindowDeactivate: false
+        x: drawWindow.x + Math.round((view.width - view.target.width) / 2)
+        y: drawWindow.y
+        visible: root.armed && !view.hiddenWhenIdle
+
+        mainItem: IslandMouseArea {
+            width: Math.max(1, view.target.width)
+            height: Math.max(1, view.target.height)
+            view: view
+        }
+    }
+}

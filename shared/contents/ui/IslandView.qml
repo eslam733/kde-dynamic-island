@@ -1,16 +1,17 @@
 /*
- * The floating window and the black pill that morphs between modes.
- * All data and decisions come from `island` (main.qml).
+ * The black pill that morphs between modes, shared by the Plasma 5 and Plasma 6 builds.
+ * All data and decisions come from `island` (Logic.qml). Each build's main.qml puts this
+ * view in a click-through window and adds a small window over the pill for the mouse,
+ * calling setHot() / tappableAt() / handleClick() from here.
+ * (Imports use version numbers that exist in both Qt 5 and Qt 6.)
  */
 import QtQuick 2.15
-import QtQuick.Window 2.15
 import QtQuick.Layouts 1.15
-import org.kde.plasma.core 2.0 as PlasmaCore
 import org.kde.plasma.components 3.0 as PC3
+import org.kde.kirigami 2.20 as Kirigami
 import org.kde.kquickcontrolsaddons 2.0 as KQCA
-import QtGraphicalEffects 1.15
 
-Window {
+Item {
     id: win
 
     property var island
@@ -29,11 +30,11 @@ Window {
     readonly property size target: {
         const mic = showMicDot ? 18 : 0;
         switch (mode) {
-        case "music": return Qt.size(232 + mic, 32);
+        case "music": return Qt.size(320 + mic, 32);
         case "timer": return Qt.size(196 + mic, 32);
         case "osd": return Qt.size(300, 38);
         case "toast": return Qt.size(400, 78);
-        case "expanded": return Qt.size(440, island.hasPlayer ? 212 : 134);
+        case "expanded": return Qt.size(440, island.hasPlayer ? 232 : 134);
         default: return hiddenWhenIdle ? Qt.size(60, 8) : Qt.size(idleWidth + mic, 30);
         }
     }
@@ -66,22 +67,10 @@ Window {
         }
     }
 
-    // This window draws the island. It never moves or resizes (resizing an X11 window
-    // shows a half-updated frame, which made the island jump at the end of animations)
-    // and it ignores the mouse: clicks go through it to whatever is underneath.
-    // `clickWindow` below sits exactly over the pill and catches the mouse instead.
-    flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-        | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
-    color: "transparent"
+    // Fixed size: the window holding this view never moves or resizes (resizing an X11
+    // window shows a half-updated frame, which made the island jump during animations).
     width: 440 + 2 * 24
-    height: 212 + 24
-    x: island.screenGeometry.x + Math.round((island.screenGeometry.width - width) / 2)
-    y: island.screenGeometry.y + island.topMargin
-    // Qt only shows a window declared inside a widget once it is told to after loading.
-    transientParent: null
-    property bool armed: false
-    Timer { interval: 400; running: true; onTriggered: win.armed = true }
-    visible: armed
+    height: 232 + 24
 
     // ------------------------------------------------------------ mouse handling
     // Interactive items declare `tappable: true` and `function tap(x, y)`, and may have
@@ -155,44 +144,6 @@ Window {
         }
     }
 
-    Window {
-        id: clickWindow
-        flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-        color: "transparent"
-        transientParent: null
-        x: win.x + Math.round((win.width - win.target.width) / 2)
-        y: win.y
-        width: Math.max(1, win.target.width)
-        height: Math.max(1, win.target.height)
-        visible: win.armed && !win.hiddenWhenIdle
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            cursorShape: win.hotItem ? Qt.PointingHandCursor : Qt.ArrowCursor
-            property int wheelAccumulator: 0
-
-            onContainsMouseChanged: {
-                win.island.hovering = containsMouse;
-                if (!containsMouse) {
-                    win.setHot(null);
-                }
-            }
-            onPositionChanged: win.setHot(win.tappableAt(mouse.x, mouse.y))
-            onPressed: if (win.hotItem && win.hotItem.pressed !== undefined) win.hotItem.pressed = true
-            onReleased: if (win.hotItem && win.hotItem.pressed !== undefined) win.hotItem.pressed = false
-            onClicked: win.handleClick(mouse.button, mouse.x, mouse.y)
-            onWheel: {
-                wheelAccumulator += wheel.angleDelta.y;
-                while (Math.abs(wheelAccumulator) >= 120) {
-                    win.island.changeVolume(wheelAccumulator > 0 ? 1 : -1);
-                    wheelAccumulator -= wheelAccumulator > 0 ? 120 : -120;
-                }
-            }
-        }
-    }
-
     Rectangle {
         id: pill
 
@@ -207,8 +158,9 @@ Window {
         clip: true
         opacity: win.hiddenWhenIdle ? 0 : 1
 
-        PlasmaCore.ColorScope.colorGroup: PlasmaCore.Theme.ComplementaryColorGroup
-        PlasmaCore.ColorScope.inherit: false
+        // Light-on-dark colours for icons and text, like KDE's on-screen displays.
+        Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+        Kirigami.Theme.inherit: false
 
         Behavior on width { NumberAnimation { duration: win.duration; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
         Behavior on height { NumberAnimation { duration: win.duration; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
@@ -277,7 +229,7 @@ Window {
         // ------------------------------------------------------------ music (compact)
         Layer {
             shown: win.mode === "music"
-            width: 232
+            width: 320
             height: 32
 
             RoundedImage {
@@ -290,7 +242,20 @@ Window {
                 source: win.island.artUrl
                 fallbackIcon: win.island.playerIcon
             }
+            // Song title (and artist), sliding slowly when it doesn't fit.
+            Marquee {
+                anchors.left: parent.left
+                anchors.leftMargin: 38
+                anchors.right: compactBars.left
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                height: 18
+                running: parent.visible
+                text: win.island.trackTitle
+                secondaryText: win.island.trackArtist
+            }
             EqBars {
+                id: compactBars
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
@@ -345,7 +310,7 @@ Window {
             width: 300
             height: 38
 
-            PlasmaCore.IconItem {
+            Kirigami.Icon {
                 id: osdIcon
                 anchors.left: parent.left
                 anchors.leftMargin: 14
@@ -405,20 +370,29 @@ Window {
                     anchors.fill: parent
                     active: !!win.shownToast.image
                     visible: active
-                    layer.enabled: active
-                    layer.effect: OpacityMask { maskSource: toastImageMask }
-                    sourceComponent: KQCA.QImageItem {
-                        image: win.shownToast.image
-                        fillMode: KQCA.QImageItem.PreserveAspectCrop
+                    sourceComponent: Item {
+                        KQCA.QImageItem {
+                            id: toastQImage
+                            anchors.fill: parent
+                            image: win.shownToast.image
+                            fillMode: KQCA.QImageItem.PreserveAspectCrop
+                            visible: false
+                        }
+                        ShaderEffectSource {
+                            id: toastImageTexture
+                            sourceItem: toastQImage
+                            hideSource: true
+                            visible: false
+                        }
+                        Kirigami.ShadowedTexture {
+                            anchors.fill: parent
+                            source: toastImageTexture
+                            radius: 12
+                            color: "transparent"
+                        }
                     }
                 }
-                Rectangle {
-                    id: toastImageMask
-                    anchors.fill: parent
-                    radius: 12
-                    visible: false
-                }
-                PlasmaCore.IconItem {
+                Kirigami.Icon {
                     anchors.fill: parent
                     anchors.margins: 3
                     source: win.shownToast.icon || ""
@@ -495,7 +469,7 @@ Window {
             id: expandedLayer
             shown: win.mode === "expanded"
             width: 440
-            height: win.island.hasPlayer ? 212 : 134
+            height: win.island.hasPlayer ? 232 : 134
 
             ColumnLayout {
                 anchors.fill: parent
@@ -589,14 +563,15 @@ Window {
 
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
-                        spacing: 28
-                        IconButton { icon: "media-skip-backward"; size: 24; onClicked: win.island.previousTrack() }
+                        spacing: 22
+                        IconButton { icon: "media-skip-backward"; size: 22; onClicked: win.island.previousTrack() }
                         IconButton {
                             icon: win.island.isPlaying ? "media-playback-pause" : "media-playback-start"
-                            size: 32
+                            size: 26
+                            prominent: true
                             onClicked: win.island.playPause()
                         }
-                        IconButton { icon: "media-skip-forward"; size: 24; onClicked: win.island.nextTrack() }
+                        IconButton { icon: "media-skip-forward"; size: 22; onClicked: win.island.nextTrack() }
                     }
                 }
 

@@ -1,6 +1,6 @@
 # Dynamic Island for KDE Plasma
 
-An iPhone-style Dynamic Island for KDE Plasma 5 on X11. It's a black pill at the top centre of the screen that changes shape to show what's going on: the time and battery, music, notifications, volume and brightness, timers, and health reminders.
+An iPhone-style Dynamic Island for KDE Plasma 5 and Plasma 6 (X11 and Wayland). It's a black pill at the top centre of the screen that changes shape to show what's going on: the time and battery, music, notifications, volume and brightness, timers, and health reminders.
 
 <p align="center">
   <img src="screenshots/idle.png" alt="Idle: clock and battery" height="28">
@@ -20,7 +20,7 @@ An iPhone-style Dynamic Island for KDE Plasma 5 on X11. It's a black pill at the
 | When… | The island shows |
 |---|---|
 | Nothing is happening | The time and battery level |
-| Music is playing (any MPRIS player: Spotify, browsers, VLC…) | Album art and dancing bars. Click it for title, artist, a progress bar (click to seek) and previous / play-pause / next |
+| Music is playing (any MPRIS player: Spotify, browsers, VLC…) | Album art, the song title and artist (sliding when they're long) and dancing bars. Click it for a progress bar (click to seek) and previous / play-pause / next |
 | A notification arrives | App icon, title and text. Click to open it, right-click to dismiss, hover to keep it on screen |
 | You change volume or brightness | A slim level bar |
 | A microphone is recording | A green dot |
@@ -56,9 +56,11 @@ During the 30 minutes before each prayer, the idle island shows a countdown such
 
 ## Requirements
 
-- KDE Plasma 5.27 on X11 (tested on Ubuntu 24.04 / Kubuntu)
-- `kpackagetool5`, `kwriteconfig5`, `qdbus` (they come with Plasma)
-- `pw-play` for the timer sound (part of PipeWire)
+- **KDE Plasma 5.27** on X11. Tested on Ubuntu 24.04.
+- **KDE Plasma 6.0 or newer**, on X11 or Wayland. This build was written against KDE's Plasma 6.0–6.3 source code but hasn't been run on a real Plasma 6 machine yet. If something doesn't show up, please [open an issue](https://github.com/eslam733/kde-dynamic-island/issues) with the output of `journalctl --user -u plasma-plasmashell | grep dynamicisland`.
+- `pw-play` (PipeWire) or `paplay` (PulseAudio) for the timer and prayer sounds.
+
+`install.sh` detects your Plasma version and installs the matching build.
 
 ## Install / update / remove
 
@@ -86,12 +88,17 @@ Open the start menu and search for **Dynamic Island Settings** (it's in the Sett
 
 ## How it works
 
-It's a Plasma widget (`org.eslam.dynamicisland`) that opens two small always-on-top windows:
+It's a Plasma widget (`org.eslam.dynamicisland`). The code is split into three folders:
 
-- **A drawing window.** It has a fixed size and lets clicks pass through it, so the pill can change shape smoothly without the window ever moving or resizing.
+- `shared/`: the island itself, plus the reminders, prayer times and settings form (works on Qt 5 and Qt 6).
+- `plasma5/` and `plasma6/`: a small `main.qml` for each Plasma version that connects that version's music, notification, battery and brightness APIs to the shared code. `install.sh` merges `shared/` with the matching folder.
+
+The widget opens two small always-on-top windows:
+
+- **A drawing window.** It has a fixed size and lets clicks pass through it, so the pill can change shape smoothly without the window ever moving or resizing. On Plasma 6 both windows are notification-type Plasma dialogs, because that type can be placed at an exact spot on Wayland.
 - **A click window.** It's invisible and sits exactly over the pill to catch clicks, hover and scrolling.
 
-The island gets its data from KDE's own modules: the MPRIS data engine (music), `org.kde.notificationmanager` (notifications), `org.kde.plasma.private.volume` (volume and microphone), the `powermanagement` data engine (battery and brightness), BluezQt (Bluetooth) and plasma-nm (network).
+The island gets its data from KDE's own modules: MPRIS (music), `org.kde.notificationmanager` (notifications), `org.kde.plasma.private.volume` (volume and microphone), PowerDevil (battery and brightness), BluezQt (Bluetooth) and plasma-nm (network).
 
 ## License
 

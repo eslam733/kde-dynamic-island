@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Eslam Mohamed" } ],
+        "Category": "Utilities",
+        "Description": "An iPhone-style Dynamic Island: music, notifications, volume, brightness, battery, Bluetooth, Wi-Fi, timers, health reminders and prayer times in a morphing pill at the top of the screen",
+        "Icon": "view-media-playlist",
+        "Id": "org.eslam.dynamicisland",
+        "License": "GPL-2.0+",
+        "Name": "Dynamic Island",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

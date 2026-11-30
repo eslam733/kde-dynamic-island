@@ -3,17 +3,19 @@
 set -uo pipefail
 
 ID=org.eslam.dynamicisland
+PLASMA=$(plasmashell --version 2>/dev/null | grep -oE '[0-9]+' | head -1)
+if [ "$PLASMA" = 6 ]; then KPKG=kpackagetool6; KWRITE=kwriteconfig6; KREAD=kreadconfig6; SYCOCA=kbuildsycoca6
+else KPKG=kpackagetool5; KWRITE=kwriteconfig5; KREAD=kreadconfig5; SYCOCA=kbuildsycoca5; fi
 
-qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
-desktops().forEach(function (d) { d.widgets().forEach(function (w) { if (w.type == '$ID') w.remove(); }); });
-" >/dev/null
-kpackagetool5 -t Plasma/Applet -r "$ID"
+dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+    "string:desktops().forEach(function (d) { d.widgets().forEach(function (w) { if (w.type == '$ID') w.remove(); }); });"
+$KPKG -t Plasma/Applet -r "$ID"
 rm -f "$HOME/.local/bin/dynamic-island-settings" "$HOME/.local/share/applications/dynamic-island-settings.desktop"
-kbuildsycoca5 >/dev/null 2>&1 || true
-kwriteconfig5 --file plasmarc --group OSD --key Enabled --delete
+$SYCOCA >/dev/null 2>&1 || true
+$KWRITE --file plasmarc --group OSD --key Enabled --delete
 # Turn off the Do Not Disturb the island switched on (only if it is the island's "until 2100").
-if kreadconfig5 --file plasmanotifyrc --group DoNotDisturb --key Until | grep -q '^2100'; then
-    kwriteconfig5 --file plasmanotifyrc --group DoNotDisturb --key Until --delete
+if $KREAD --file plasmanotifyrc --group DoNotDisturb --key Until | grep -q '^2100'; then
+    $KWRITE --file plasmanotifyrc --group DoNotDisturb --key Until --delete
 fi
-systemctl --user restart plasma-plasmashell 2>/dev/null || { kquitapp5 plasmashell; setsid kstart5 plasmashell >/dev/null 2>&1 & }
+systemctl --user restart plasma-plasmashell 2>/dev/null || { pkill -x plasmashell; sleep 1; setsid plasmashell >/dev/null 2>&1 < /dev/null & }
 echo "Dynamic Island removed."

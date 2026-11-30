@@ -3,6 +3,7 @@ import QtQuick.Controls 2.15 as QQC2
 import org.kde.kirigami 2.5 as Kirigami
 import "prayer.js" as Prayer
 
+// The settings form, shared by both builds (Plasma 6 wraps it in a KCM page).
 Kirigami.FormLayout {
     property alias cfg_hideKdePopups: hideKdePopups.checked
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
@@ -16,6 +17,10 @@ Kirigami.FormLayout {
     property alias cfg_prayerIdleMinutes: prayerIdleMinutes.value
     property alias cfg_prayerHeadsUpMinutes: prayerHeadsUp.value
     property alias cfg_prayerChime: prayerChime.checked
+    // Filled in by Plasma from the saved settings; only shown here, never edited.
+    property string cfg_locationCity
+    property string cfg_locationCountry
+    property string cfg_locationUpdated
 
     QQC2.CheckBox {
         id: hideKdePopups
@@ -58,15 +63,15 @@ Kirigami.FormLayout {
     QQC2.Label {
         Kirigami.FormData.label: i18n("Location:")
         enabled: prayerEnabled.checked
-        text: plasmoid.configuration.locationUpdated
-            ? i18n("%1, %2 (detected automatically)", plasmoid.configuration.locationCity, plasmoid.configuration.locationCountry)
+        text: cfg_locationUpdated
+            ? i18n("%1, %2 (detected automatically)", cfg_locationCity, cfg_locationCountry)
             : i18n("Detecting… (needs an internet connection once)")
     }
     QQC2.Label {
         Kirigami.FormData.label: i18n("Calculation:")
         enabled: prayerEnabled.checked
-        text: Prayer.METHODS[Prayer.methodForCountry(plasmoid.configuration.locationCountry)].name
-            + (Prayer.HANAFI[plasmoid.configuration.locationCountry] ? i18n(", Hanafi Asr") : "")
+        text: Prayer.METHODS[Prayer.methodForCountry(cfg_locationCountry)].name
+            + (Prayer.HANAFI[cfg_locationCountry] ? i18n(", Hanafi Asr") : "")
     }
     MinutesBox {
         id: prayerIdleMinutes

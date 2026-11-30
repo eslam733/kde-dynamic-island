@@ -1,7 +1,6 @@
-// Album art with rounded corners, falling back to an icon while there is no picture.
+// Album art with rounded corners, falling back to the player's icon while there is no picture.
 import QtQuick 2.15
-import QtGraphicalEffects 1.15
-import org.kde.plasma.core 2.0 as PlasmaCore
+import org.kde.kirigami 2.20 as Kirigami
 
 Item {
     id: holder
@@ -19,19 +18,14 @@ Item {
         cache: true
         visible: false
     }
-    Rectangle {
-        id: mask
-        anchors.fill: parent
-        radius: holder.radius
-        visible: false
-    }
-    OpacityMask {
+    Kirigami.ShadowedTexture {
         anchors.fill: parent
         source: image
-        maskSource: mask
+        radius: holder.radius
+        color: "transparent"
         visible: image.status === Image.Ready
     }
-    PlasmaCore.IconItem {
+    Kirigami.Icon {
         anchors.fill: parent
         source: holder.fallbackIcon || "media-album-cover"
         visible: image.status !== Image.Ready
