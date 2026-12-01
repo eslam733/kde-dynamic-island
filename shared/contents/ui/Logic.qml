@@ -1809,4 +1809,5 @@ Item {
     }
     readonly property bool netDownloading: netSpeed.downloading
     readonly property string netSpeedText: netSpeed.speedText
+    readonly property string netApp: netSpeed.topApp   // the program downloading, or ""
 }

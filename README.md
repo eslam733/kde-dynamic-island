@@ -69,7 +69,7 @@ Small pills that stay on screen for ongoing tasks.
 - **Music:** Album art, scrolling title and artist, live sound bars tinted with the album color. Short clips are ignored.
 - **Call:** Appears when a microphone is held for more than 8 seconds. Shows the app, call timer, and a mute button.
 - **Download / file copy:** Icon, file name, percentage, progress ring, and "Done" when finished.
-- **Download speed:** Live "⬇ 3.2 MB/s" pill when the network downloads ≥ 1 MiB/s.
+- **Download speed:** Live "⬇ Chrome 3.2 MB/s" pill when the network downloads ≥ 1 MiB/s, with the program downloading the most. The program is found from your own TCP connections (`ss`), so it is left out for QUIC downloads (UDP, used by browsers for some sites) and system services.
 - **Screen recording:** Red "REC" pill with elapsed time for known recorders and ffmpeg.
 - **Focus timer:** Red ring and countdown for Pomodoro (25/5 default); green during breaks.
 - **Timer:** 1–25 minute presets with an orange ring and a sound at the end.
@@ -157,7 +157,7 @@ Tools for developers.
 - **Call pill:** Green pill with the app, call timer, and mute button during calls.
 - **Auto quiet:** Holds notifications during calls and screen sharing.
 - **Clipboard history:** Last copied texts in the open island; tap to copy again.
-- **Download speed:** Live pill when downloading fast.
+- **Download speed:** Live pill when downloading fast, with the program downloading.
 
 <p align="center">
   <img src="screenshots/call.png" alt="Call pill with timer and mute button">

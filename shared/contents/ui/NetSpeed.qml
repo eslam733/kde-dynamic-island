@@ -17,6 +17,73 @@ Item {
     property bool hasSample: false
     property int highSamples: 0
     property int lowSamples: 0
+    // The program receiving the most right now ("Chrome"), or "" when it can't be told: ss only
+    // counts your own programs' TCP connections, so QUIC (UDP) and system services don't show.
+    property string topApp: ""
+    property var socketBytes: null   // bytes received per connection at the last look
+
+    // ss shows the command name, cut to 15 characters; a few get their usual names.
+    function appName(command) {
+        var known = {
+            "chrome": "Chrome", "chromium": "Chromium", "firefox": "Firefox", "firefox-bin": "Firefox",
+            "steam": "Steam", "steamwebhelper": "Steam", "plasma-discover": "Discover", "code": "VS Code",
+            "telegram-deskto": "Telegram", "qbittorrent": "qBittorrent", "transmission-gt": "Transmission",
+            "brave": "Brave", "opera": "Opera", "vivaldi-bin": "Vivaldi", "thunderbird": "Thunderbird"
+        }
+        if (known.hasOwnProperty(command)) {
+            return known[command]
+        }
+        return command.charAt(0).toUpperCase() + command.slice(1)
+    }
+
+    // Which program received the most since the last look, from `ss -tinpH`.
+    function updateTopApp() {
+        net.run("ss -tinpH", function(stdout) {
+            var lines = String(stdout || "").split("\n")
+            var now = {}
+            var perApp = {}
+            var key = "", app = ""
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i]
+                if (!/^\s/.test(line)) {
+                    // A connection: "ESTAB 0 0 local peer users:(("chrome",pid=1,fd=2))"
+                    var fields = line.trim().split(/\s+/)
+                    var user = /users:\(\("([^"]+)"/.exec(line)
+                    key = fields.length >= 5 ? fields[3] + " " + fields[4] : ""
+                    app = user ? user[1] : ""
+                    continue
+                }
+                var received = /bytes_received:(\d+)/.exec(line)
+                if (!received || !key || !app) {
+                    continue
+                }
+                var bytes = Number(received[1])
+                now[key] = bytes
+                if (net.socketBytes) {
+                    // A connection that is new since the last look received all of it in between.
+                    var delta = bytes - (net.socketBytes.hasOwnProperty(key) ? net.socketBytes[key] : 0)
+                    if (delta > 0) {
+                        perApp[app] = (perApp[app] || 0) + delta
+                    }
+                }
+            }
+            var first = !net.socketBytes
+            net.socketBytes = now
+            if (first || !net.downloading && net.highSamples === 0) {
+                return
+            }
+            var best = "", bestBytes = 0, total = 0
+            for (var name in perApp) {
+                total += perApp[name]
+                if (perApp[name] > bestBytes) {
+                    best = name
+                    bestBytes = perApp[name]
+                }
+            }
+            // Name it only when it takes most of what ss can see, and a real share of the speed.
+            net.topApp = best && bestBytes >= total / 2 && bestBytes >= net.threshold / 4 ? appName(best) : ""
+        })
+    }
 
     function formatSpeed(bytes) {
         if (bytes < 1024) {
@@ -49,6 +116,8 @@ Item {
         highSamples = 0
         lowSamples = 0
         downloading = false
+        topApp = ""
+        socketBytes = null
     }
 
     function poll() {
@@ -115,6 +184,14 @@ Item {
                 } else {
                     lowSamples = 0
                 }
+            }
+
+            // Look for the program only while a big download is starting or running.
+            if (downloading || highSamples > 0) {
+                updateTopApp()
+            } else if (socketBytes) {
+                topApp = ""
+                socketBytes = null
             }
         })
     }

@@ -40,7 +40,7 @@ Item {
         case "job": return Qt.size(300 + mic, 32);
         case "rec": return Qt.size(150 + mic, 32);
         case "call": return Qt.size(250 + mic, 34);
-        case "net": return Qt.size(170 + mic, 32);
+        case "net": return Qt.size((island.netApp ? 250 : 170) + mic, 32);
         case "claude": return Qt.size(300 + mic, 32);
         case "focus": return Qt.size(210 + mic, 32);
         case "osd": return island.osdText ? Qt.size(Math.min(320, chipMetrics.width + 70), 34) : Qt.size(300, 38);
@@ -652,7 +652,7 @@ Item {
         // ------------------------------------------------------------ download speed (compact)
         Layer {
             shown: win.mode === "net"
-            width: 170
+            width: win.island.netApp ? 250 : 170
             height: 32
             anchors.horizontalCenterOffset: -win.dotsWidth / 2
 
@@ -667,7 +667,20 @@ Item {
                 isMask: true
                 color: "#64d2ff"
             }
+            // The program downloading the most, when it can be told.
             PC3.Label {
+                anchors.left: netIcon.right
+                anchors.leftMargin: 8
+                anchors.right: netSpeedLabel.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.island.netApp
+                color: "white"
+                font.pixelSize: 13
+                elide: Text.ElideRight
+            }
+            PC3.Label {
+                id: netSpeedLabel
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
