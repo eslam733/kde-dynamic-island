@@ -1,5 +1,5 @@
 // The music colour: the album art's most vivid colour, kept bright enough to read on black
-// (like the KDE build, which uses Kirigami.ImageColors).
+// (like the KDE build's ArtColor.qml). Read synchronously, so a file replaced mid-read can't crash the shell.
 import GdkPixbuf from 'gi://GdkPixbuf';
 
 export const DEFAULT_ACCENT = '#7fd1ff';
