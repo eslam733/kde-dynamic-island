@@ -146,7 +146,7 @@ var AR = {
   "Calls and work": "المكالمات والعمل",
   "Call pill with a mute button while you're in a call": "فقاعة مكالمة مع زر كتم الصوت أثناء المكالمة",
   "Hold notifications during calls and screen sharing": "إيقاف الإشعارات أثناء المكالمات ومشاركة الشاشة",
-  "Tell me when checks on my GitHub pull requests finish (gh)": "أخبرني عند اكتمال فحوصات طلبات السحب على GitHub (gh)",
+  "GitHub pull-request checks (gh): a message when they finish, and failing ones with Fix in the open island": "فحوصات طلبات السحب على GitHub (gh): رسالة عند اكتمالها، والفاشلة منها مع زر الإصلاح في الجزيرة المفتوحة",
   "Download speed during big downloads": "سرعة التنزيل أثناء التنزيلات الكبيرة",
   "Keep the last few copied texts in the open island": "الاحتفاظ بآخر النصوص المنسوخة في الجزيرة المفتوحة",
   "Daily": "يوميًا",

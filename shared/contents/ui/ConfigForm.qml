@@ -127,7 +127,7 @@ Kirigami.FormLayout {
     }
     QQC2.CheckBox { id: callActivity; text: t("Call pill with a mute button while you're in a call") }
     QQC2.CheckBox { id: autoQuiet; text: t("Hold notifications during calls and screen sharing") }
-    QQC2.CheckBox { id: githubChecks; text: t("Tell me when checks on my GitHub pull requests finish (gh)") }
+    QQC2.CheckBox { id: githubChecks; text: t("GitHub pull-request checks (gh): a message when they finish, and failing ones with Fix in the open island") }
     QQC2.CheckBox { id: downloadSpeed; text: t("Download speed during big downloads") }
     QQC2.CheckBox { id: clipboardHistory; text: t("Keep the last few copied texts in the open island") }
 

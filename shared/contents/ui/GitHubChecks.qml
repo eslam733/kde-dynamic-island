@@ -37,6 +37,11 @@ Item {
         var canRun = checks.enabled && typeof checks.run === "function"
         pollTimer.running = canRun
         startupTimer.running = canRun
+        if (!checks.enabled) {
+            // Turned off: the failing pull requests leave the island at once.
+            checks.known = {}
+            checks.failing = []
+        }
     }
 
     function pollCommand() {
@@ -50,6 +55,9 @@ Item {
         }
 
         checks.run(pollCommand(), function(stdout) {
+            if (!checks.enabled) {
+                return   // turned off while gh was answering
+            }
             var result
             try {
                 result = JSON.parse(stdout || "")
