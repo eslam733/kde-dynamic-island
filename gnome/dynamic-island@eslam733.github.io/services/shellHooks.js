@@ -44,14 +44,42 @@ export class ShellHooks {
 
     // Volume and brightness keys reach the Shell as ShowOSD(icon, label, level); a pop-up
     // without a level (e.g. "Airplane mode") stays GNOME's.
+    // GNOME 46-48 have show(monitorIndex, icon, label, level, maxLevel). GNOME 49 split it into
+    // showOne(monitorIndex, ...), showAll(icon, label, level, maxLevel) - which the volume keys,
+    // brightness keys and the volume slider use - and show(icon, label, levelsPerMonitor).
     _hookOsd(onOsd) {
-        this._injections.overrideMethod(Main.osdWindowManager, 'show',
+        const manager = Main.osdWindowManager;
+        const take = (icon, level) => {
+            if (typeof level !== 'number' || Main.sessionMode.isLocked)
+                return false;
+            onOsd(icon, level * 100);
+            return true;
+        };
+
+        if (typeof manager.showAll !== 'function') {
+            this._injections.overrideMethod(manager, 'show',
+                original => function (monitorIndex, icon, label, level, maxLevel) {
+                    if (!take(icon, level))
+                        original.call(this, monitorIndex, icon, label, level, maxLevel);
+                });
+            return;
+        }
+
+        this._injections.overrideMethod(manager, 'showOne',
             original => function (monitorIndex, icon, label, level, maxLevel) {
-                if (typeof level !== 'number' || Main.sessionMode.isLocked) {
+                if (!take(icon, level))
                     original.call(this, monitorIndex, icon, label, level, maxLevel);
-                    return;
-                }
-                onOsd(icon, level * 100);
+            });
+        this._injections.overrideMethod(manager, 'showAll',
+            original => function (icon, label, level, maxLevel) {
+                if (!take(icon, level))
+                    original.call(this, icon, label, level, maxLevel);
+            });
+        this._injections.overrideMethod(manager, 'show',
+            original => function (icon, label, levels) {
+                const first = Object.values(levels ?? {}).find(l => typeof l?.level === 'number');
+                if (!first || !take(icon, first.level))
+                    original.call(this, icon, label, levels);
             });
     }
 }

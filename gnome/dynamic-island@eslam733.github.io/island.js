@@ -69,7 +69,8 @@ class IslandView extends St.Widget {
         Main.sessionMode.connectObject('updated', () => this._updateVisibility(), this);
         global.display.connectObject('in-fullscreen-changed', () => this._updateVisibility(), this);
 
-        Main.layoutManager.addTopChrome(this, {affectsInputRegion: true});
+        // Receives input by default; GNOME 50 removed the affectsInputRegion option (it throws).
+        Main.layoutManager.addTopChrome(this);
         this.sync();
         this._updateVisibility();
     }
@@ -268,8 +269,8 @@ class IslandView extends St.Widget {
             this._dismissOrClose();
         else if (button === Clutter.BUTTON_PRIMARY && logic.mode === 'toast')
             logic.activateToast();
-        else if (button === Clutter.BUTTON_PRIMARY && logic.compactMode)
-            logic.setExpanded(true);
+        else if (button === Clutter.BUTTON_PRIMARY && logic.mode !== 'expanded')
+            logic.openIsland();
     }
 
     _dismissOrClose() {
@@ -280,8 +281,8 @@ class IslandView extends St.Widget {
     }
 
     _gesture(direction) {
-        if (direction === 'down' && this._logic.compactMode)
-            this._logic.setExpanded(true);
+        if (direction === 'down' && !['toast', 'expanded'].includes(this._logic.mode))
+            this._logic.openIsland();
         else if (direction === 'up')
             this._dismissOrClose();
     }

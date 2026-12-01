@@ -1,5 +1,6 @@
 // Output volume and "a microphone is recording", from the Shell's own PulseAudio/PipeWire
 // connection; emits 'changed'.
+import GObject from 'gi://GObject';
 import Gvc from 'gi://Gvc';
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
@@ -17,6 +18,10 @@ export class Audio extends EventEmitter {
             'default-sink-changed', () => this._update(),
             'stream-added', () => this._update(),
             'stream-removed', () => this._update(), this);
+        // A microphone starting or stopping (GNOME 51 listens for this too); only connected
+        // where the volume library has the signal, since connecting a missing one throws.
+        if (GObject.signal_lookup('stream-changed', this._control.constructor.$gtype))
+            this._control.connectObject('stream-changed', () => this._update(), this);
         this._update();
     }
 
@@ -52,14 +57,19 @@ export class Audio extends EventEmitter {
     setVolumePercent(percent) {
         if (!this._sink)
             return;
-        this._sink.volume = percent / 100 * this._control.get_vol_max_norm();
-        this._sink.push_volume();
+        // Like GNOME's own volume slider (GNOME 51): push only when the volume really changed.
+        if (this._sink.set_volume(percent / 100 * this._control.get_vol_max_norm()))
+            this._sink.push_volume();
         if (this._sink.is_muted && percent > 0)
             this._sink.change_is_muted(false);
     }
 
+    // A microphone is in use only while one is actually running (as GNOME 51 checks), so an app
+    // that merely keeps an input open doesn't light the orange dot.
     get micActive() {
-        return this._ready && this._control.get_source_outputs().some(
-            output => !NOT_RECORDING_APPS.includes(output.get_application_id()));
+        return this._ready &&
+            this._control.get_sources().some(source => source.state === Gvc.MixerStreamState.RUNNING) &&
+            this._control.get_source_outputs().some(
+                output => !NOT_RECORDING_APPS.includes(output.get_application_id()));
     }
 }

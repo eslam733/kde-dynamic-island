@@ -3,7 +3,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/KDE_Plasma-5.27_|_6-blue?logo=kde" alt="KDE Plasma 5.27 | 6">
   <img src="https://img.shields.io/badge/Display-X11_|_Wayland-blue" alt="X11 | Wayland">
-  <img src="https://img.shields.io/badge/GNOME-46–48-blue?logo=gnome" alt="GNOME 46–48">
+  <img src="https://img.shields.io/badge/GNOME-46–51-blue?logo=gnome" alt="GNOME 46–51">
   <img src="https://img.shields.io/badge/License-GPL--2.0-green" alt="License GPL-2.0">
   <a href="https://kde-dynamic-island.vercel.app"><img src="https://img.shields.io/badge/Website-Live_demo-blue" alt="Website link"></a>
 </p>
@@ -298,7 +298,7 @@ Open the start menu and search for **Dynamic Island Settings**.
 
 ## GNOME
 
-On extensions.gnome.org: [Dynamic Island](https://extensions.gnome.org/extension/12102/dynamic-island/) (waiting for review). The `gnome/` folder is a GNOME Shell extension version of the island, for GNOME Shell 46 to 48 (Ubuntu 24.04 to 25.04). It looks and behaves like the KDE widget and sits just under GNOME's top bar. It lacks the newest KDE-only features (weather, quick toggles, KDE Connect, etc.).
+On extensions.gnome.org: [Dynamic Island](https://extensions.gnome.org/extension/12102/dynamic-island/) (waiting for review). The `gnome/` folder is a GNOME Shell extension version of the island, for GNOME Shell 46 to 51 (Ubuntu 24.04 and newer, Fedora 40 to 45; tested on GNOME 49, 50 and 51 in Fedora 43, 44 and 45). It looks and behaves like the KDE widget and sits just under GNOME's top bar. It lacks the newest KDE-only features (weather, quick toggles, KDE Connect, etc.).
 
 <p align="center">
   <img src="screenshots/gnome/idle.png" alt="GNOME: idle" width="400">

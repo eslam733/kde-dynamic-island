@@ -121,6 +121,16 @@ export class IslandLogic extends EventEmitter {
         return this.settings.get_boolean('hide-when-idle');
     }
 
+    // Any small pill opens the panel - also while the volume bar is showing (it gives way).
+    // A message keeps its own click (open the app) and is handled before this.
+    openIsland() {
+        if (this.osdActive) {
+            this.osdActive = false;
+            this._osdTimer.stop();
+        }
+        this.setExpanded(true);
+    }
+
     setExpanded(expanded) {
         if (this.expanded === expanded)
             return;

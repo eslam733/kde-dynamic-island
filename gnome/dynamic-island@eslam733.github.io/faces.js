@@ -15,6 +15,20 @@ import {
     AlbumArt, EqBars, LevelBar, Marquee, MiniBattery, ProgressRing, makeChip, makeIconButton,
 } from './widgets.js';
 
+// GNOME 51 removed St.BoxLayout's `vertical`; `orientation` replaced it in GNOME 48.
+let verticalProps = null;
+function verticalBox(params) {
+    if (!verticalProps) {
+        try {
+            new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL}).destroy();
+            verticalProps = {orientation: Clutter.Orientation.VERTICAL};
+        } catch (e) {
+            verticalProps = {vertical: true};
+        }
+    }
+    return new St.BoxLayout({...params, ...verticalProps});
+}
+
 const TIMER_MINUTES = [1, 5, 15, 25];
 
 const Face = GObject.registerClass(
@@ -192,7 +206,7 @@ class ToastFace extends Face {
         iconHolder.add_child(this._icon);
         iconHolder.add_child(this._emoji);
 
-        const column = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+        const column = verticalBox({x_expand: true, y_align: Clutter.ActorAlign.CENTER,
             style_class: 'island-toast-text'});
         const captionRow = new St.BoxLayout({style: 'spacing: 6px;'});
         this._dot = new St.Widget({width: 6, height: 6, y_align: Clutter.ActorAlign.CENTER});
@@ -239,7 +253,7 @@ class ExpandedFace extends Face {
     _init(logic) {
         super._init('expanded', 440, 232, {layout_manager: new Clutter.BinLayout()});
         this._logic = logic;
-        const column = new St.BoxLayout({vertical: true, x_expand: true, y_expand: true,
+        const column = verticalBox({x_expand: true, y_expand: true,
             style_class: 'island-expanded'});
         column.add_child(this._buildMusic());
         column.add_child(this._buildClock());
@@ -249,13 +263,13 @@ class ExpandedFace extends Face {
 
     _buildMusic() {
         const logic = this._logic;
-        this._music = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
+        this._music = verticalBox({style: 'spacing: 6px;'});
 
         const top = new St.BoxLayout({style: 'spacing: 14px;'});
         this._art = new AlbumArt(64, 14);
         const artButton = new St.Button({child: this._art});
         artButton.connect('clicked', () => logic.music.raise());
-        const names = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        const names = verticalBox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this._title = label('island-expanded-title');
         this._artist = label('island-expanded-artist');
         names.add_child(this._title);

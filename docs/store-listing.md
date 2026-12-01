@@ -42,7 +42,7 @@ Tested on Plasma 5.27 (X11) and Plasma 6.8 (Wayland). Source, issues and a GNOME
 
 ## GNOME Extensions
 
-- **File:** `dynamic-island@eslam733.github.io.shell-extension.zip` (GNOME 46–48)
+- **File:** `dynamic-island@eslam733.github.io.shell-extension.zip` (GNOME 46–51)
 - **Description (from metadata.json, shown on the site):** An iPhone-style Dynamic Island: a black pill at the top centre of the screen that shows the time and battery, music, notifications, volume and brightness, a timer, health reminders and prayer times.
 - **Notes for the reviewer:**
   - The extension also runs in the `unlock-dialog` session mode so a running timer and the reminder/prayer schedules survive locking the screen; the island hides itself while the screen is locked.
