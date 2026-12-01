@@ -235,17 +235,6 @@ Item {
         }
     }
 
-    // Calls back with the path of a local clone of owner/name, or "" when there is none.
-    function findRepo(repo, callback) {
-        if (typeof bridge.run !== "function") {
-            callback("")
-            return
-        }
-        bridge.run("python3 " + quote(bridge.scriptPath) + " find-repo " + quote(repo), function(stdout) {
-            callback(String(stdout || "").trim())
-        })
-    }
-
     // Brings the window a session runs in (terminal or desktop app) to the front.
     function focus(sessionId) {
         if (typeof bridge.run === "function") {

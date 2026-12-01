@@ -1439,9 +1439,6 @@ Item {
             claudeBridge.answer(name.slice(colon + 1), name.slice(7, colon));
         } else if (name.indexOf("claude-focus:") === 0) {
             claudeBridge.focus(name.slice(13));
-        } else if (name.indexOf("claude-fix:") === 0) {
-            const what = name.slice(11);   // owner/name#number
-            claudeFixPr(what.split("#")[0], parseInt(what.split("#")[1]));
         } else if (name === "use-island-osd") {
             // Plasma reads this at once; no restart needed.
             src.run("kwriteconfig6 --file plasmarc --group OSD --key Enabled false 2>/dev/null"
@@ -1482,8 +1479,7 @@ Item {
         id: ghChecks
         run: root.src.run
         enabled: !!root.cfg.githubChecks
-        ignored: root.cfg.githubIgnored || ""
-        onIgnoredPruned: function (ignored) { root.cfg.githubIgnored = ignored; }
+        // Only a message; clicking it opens the pull request.
         onCheckFinished: function (repo, number, title, url, passed) {
             root.pushToast({
                 icon: passed ? "emblem-success" : "emblem-error",
@@ -1493,12 +1489,9 @@ Item {
                 accent: passed ? "#30d158" : "#ff453a",
                 duration: 10000,
                 url: url,
-                actions: !passed && root.claudeOn
-                    ? [{ name: "local:claude-fix:" + repo + "#" + number, label: root.tr("Fix with Claude") }] : [],
             });
         }
     }
-    readonly property var github: ghChecks
 
     // ---------------------------------------------------------------- first start
     // A KDE Store install never runs install.sh: add the start-menu entry, and offer (never force)
@@ -1793,44 +1786,6 @@ Item {
         }
         claudeFollowUp = false;
         claudeSend(prompts[kind], folder);
-    }
-
-    // "Fix with Claude" on failing checks: Claude works in your local copy of the repository.
-    function claudeFixPr(repo, number) {
-        claudeBridge.findRepo(repo, function (path) {
-            if (!path) {
-                pushToast({
-                    icon: claudeIcon,
-                    caption: tr("No local copy found"),
-                    title: repo,
-                    body: tr("Clone it under ~/github or ~/projects, then try again."),
-                    accent: "#ff453a",
-                    duration: 8000,
-                });
-                return;
-            }
-            claudeFollowUp = false;
-            claudeSend("The CI checks on pull request #" + number + " in " + repo + " are failing. Find out why with "
-                + "`gh pr checks " + number + "` and `gh run view <run id> --log-failed`, then fix the cause. Work on the "
-                + "pull request's branch: if it is not checked out, check it out with `gh pr checkout " + number + "` "
-                + "only when the working tree is clean; otherwise stop and tell me. Do not commit or push.", path);
-        });
-    }
-
-    // The pull request the island's task is fixing (from claudeFixPr's prompt), or null.
-    readonly property var claudeAskPr: {
-        const m = /^The CI checks on pull request #(\d+) in (\S+) are failing\./.exec(String((claudeBridge.ask || {}).prompt || ""));
-        return m ? { repo: m[2], number: parseInt(m[1]) } : null;
-    }
-
-    // "Ignore" on a pull request's failing checks: Claude stops working on it, and the island stops
-    // offering to fix it until the pull request gets a new commit.
-    function claudeIgnorePr(repo, number) {
-        if (claudeBridge.askBusy) {
-            claudeBridge.stopAsk();
-        }
-        cfg.githubIgnored = ghChecks.ignoring(repo, number);
-        claudePanel = false;
     }
 
     // Continues the island's conversation in a terminal, where everything Claude did is visible.

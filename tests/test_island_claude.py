@@ -365,41 +365,14 @@ class IslandClaudeTest(unittest.TestCase):
         self.assertEqual(denied["behavior"], "deny")
 
     def test_main_routes_new_commands_with_arguments(self):
-        cases = [("install", ["--approvals", "30"]), ("find-repo", ["X"]),
-                 ("focus", ["X"]), ("permission", ["--wait", "1"])]
+        cases = [("install", ["--approvals", "30"]), ("focus", ["X"]), ("permission", ["--wait", "1"])]
         for command, expected in cases:
             with self.subTest(command=command):
-                target = getattr(self.module, {"find-repo": "cmd_find_repo"}.get(command,
-                                                                     "cmd_" + command.replace("-", "_")))
+                target = getattr(self.module, "cmd_" + command)
                 with mock.patch.object(self.module, target.__name__) as handler, \
                         mock.patch.object(sys, "argv", [SCRIPT, command] + expected):
                     self.module.main()
                 handler.assert_called_once_with(expected)
-
-    def test_find_repo_matches_https_and_ssh_but_skips_hidden_and_node_modules(self):
-        for path, remote in [("github/a", "https://github.com/Owner/Name.git"),
-                             ("code/b", "git@github.com:other/thing")]:
-            repo = os.path.join(self.home, path)
-            os.makedirs(os.path.join(repo, ".git"))
-            with open(os.path.join(repo, ".git", "config"), "w") as f:
-                f.write("url = %s\n" % remote)
-        for path in ("github/node_modules/skip", "github/.hidden/skip"):
-            repo = os.path.join(self.home, path)
-            os.makedirs(os.path.join(repo, ".git"))
-            with open(os.path.join(repo, ".git", "config"), "w") as f:
-                f.write("url = https://github.com/Owner/Name.git\n")
-        self.assertEqual(self.module.find_repo("owner/name"),
-                         os.path.join(self.home, "github", "a"))
-        self.assertEqual(self.module.find_repo("OTHER/THING"),
-                         os.path.join(self.home, "code", "b"))
-        self.assertIsNone(self.module.find_repo("owner/name-extra"))
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            self.module.cmd_find_repo(["OWNER/NAME"])
-        self.assertEqual(output.getvalue(), os.path.join(self.home, "github", "a") + "\n")
-        with self.assertRaises(SystemExit) as missing:
-            self.module.cmd_find_repo(["missing/name"])
-        self.assertEqual(missing.exception.code, 1)
 
     def test_usage_forecast_and_statusline_history_rules(self):
         forecast = self.module.usage_forecast

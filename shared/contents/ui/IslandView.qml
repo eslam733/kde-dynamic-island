@@ -1209,7 +1209,7 @@ Item {
                     }
                 }
 
-                // Today: prayers ticked, water, active time, and failing pull requests
+                // Today: prayers ticked, water and active time
                 RowLayout {
                     Layout.fillWidth: true
                     visible: !win.island.hasPlayer
@@ -1248,13 +1248,6 @@ Item {
                         font.pixelSize: 11
                     }
                     Item { Layout.fillWidth: true }
-                    Chip {
-                        visible: win.island.github.failingCount > 0
-                        text: win.island.trp("%1 PR failing", "%1 PRs failing", win.island.github.failingCount)
-                        textColor: "#ff453a"
-                        maxWidth: 110
-                        onClicked: Qt.openUrlExternally(win.island.github.failing[0].url)
-                    }
                 }
 
                 // Recently copied texts: tap one to copy it again
@@ -1281,14 +1274,13 @@ Item {
                 }
 
                 // Claude Code: a session waiting for your OK, what a session is doing (tap to go to its
-                // window) or your usage, and buttons to ask Claude or fix a failing pull request.
+                // window) or your usage, and buttons to ask Claude.
                 RowLayout {
                     Layout.fillWidth: true
                     visible: win.island.claudeOn
                     spacing: 8
                     readonly property var approval: win.island.claudeSessionApprovals.length
                         ? win.island.claudeSessionApprovals[0] : null
-                    readonly property var failingPr: win.island.github.failingCount > 0 ? win.island.github.failing[0] : null
                     Kirigami.Icon {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
@@ -1324,13 +1316,6 @@ Item {
                         text: win.island.tr("Allow")
                         textColor: "#30d158"
                         onClicked: win.island.claude.answer(parent.approval.id, true)
-                    }
-                    Chip {
-                        visible: !parent.approval && !!parent.failingPr
-                        text: parent.failingPr ? win.island.tr("Fix #%1", parent.failingPr.number) : ""
-                        textColor: "#ff6961"
-                        maxWidth: 80
-                        onClicked: win.island.claudeFixPr(parent.failingPr.repo, parent.failingPr.number)
                     }
                     Chip {
                         visible: !parent.approval && !!win.island.claude.ask && !!win.island.claude.ask.prompt

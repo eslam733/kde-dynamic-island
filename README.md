@@ -100,7 +100,7 @@ Toasts that replace KDE's pop-ups.
 
 Click the island to open it.
 
-- **Without music:** Big clock, date, Hijri date, weather, today's meetings, daily tracker row (prayers, water, active time, failing PRs), clipboard history, quick toggles, phone battery, and focus chips.
+- **Without music:** Big clock, date, Hijri date, weather, today's meetings, daily tracker row (prayers, water, active time), clipboard history, quick toggles, phone battery, and focus chips.
 - **With music:** Big album art, synced lyrics, seekable progress bar, playback controls, volume bar, and quick toggles.
 - **Quiet mode:** Holds everyday notifications and shows them later as a summary. Calls and urgent alerts still show.
 
@@ -153,7 +153,7 @@ Stay healthy while working.
 
 Tools for developers.
 
-- **GitHub checks:** "Checks passed / failed" when CI on your open pull requests finishes. Click opens the PR.
+- **GitHub checks:** "Checks passed / failed" when CI on your open pull requests finishes. Clicking the message opens the pull request. Turn it off in **Settings → Calls and work**.
 - **Call pill:** Green pill with the app, call timer, and mute button during calls.
 - **Auto quiet:** Holds notifications during calls and screen sharing.
 - **Clipboard history:** Last copied texts in the open island; tap to copy again.
@@ -175,7 +175,6 @@ Claude Code activity in the island (KDE Plasma only; off by default).
 - **Usage:** The open island shows the 5-hour and weekly plan limits, such as "5h 62% · week 18% · limit ~12:10 AM", with messages at 80% and 95% of the 5-hour limit. The forecast needs a few minutes of status-line data from `claude` in a terminal; an existing status line keeps showing. The desktop app does not run the status line.
 - **Ask Claude:** Type a question, choose the folder (the default comes from Settings and is `~` unless changed), and press Enter. Claude Code runs in the background and streams its answer into the island. One-click requests are **Review changes**, **PR description**, **Explain copied**, and **Standup** (Yesterday / Today / Blockers from git log in the folder). Before a file edit or command, the island shows what Claude wants to do, with the path and **Allow**, **Allow all** (this and every later request in the same task) or **Deny** buttons. Read-only commands (`gh pr checks`, `gh pr view`, `gh pr diff`, `gh run view`, `gh run list`, `git status`, `git diff`, `git log`, `git show`) run without asking. Nothing happens until you answer; requests are denied automatically after 10 minutes. You can Stop, Follow up, open the conversation in a Terminal with `claude --resume`, Close, or scroll the answer. "Last answer" in the Claude row reopens it.
 - **Session approvals:** When a terminal or desktop Claude Code session asks for permission, the island shows what it wants with **Allow**, **Deny**, and **In app**. **In app** hands the question back to Claude Code's own dialog. If you do not answer within **Settings → Claude Code → Then ask in Claude after (seconds)** (25 by default), Claude Code asks in its own window. The open island's Claude row shows the question too. **Answer every session's permission questions in the island** is on by default when Claude Code is on.
-- **Fix with Claude:** A failed pull-request check gets a **Fix with Claude** button, and the open island shows **Fix #N**. Claude finds the repository under `~/github`, `~/code`, `~/projects`, `~/src`, `~/dev`, `~/work`, `~/repos`, `~/git`, or `~`, reads the failing log with `gh`, and fixes the cause on the PR's branch. It checks out the branch only when the working tree is clean. Every edit and command waits for Allow (or Allow all); it never commits or pushes. **Ignore** stops Claude and hides that PR's failing checks until a new commit is pushed to it. To turn the pull-request checks off completely, untick **Settings → Calls and work → GitHub pull-request checks**; the failing ones leave the island at once.
 - **Copied errors:** Copying a Laravel/PHP, Python, JavaScript, SQL, or shell error or stack trace shows "You copied an error" with **Ask Claude why** instead of the plain "Copied" chip.
 - **Keyboard shortcut:** Press **Meta+C** anywhere to open Ask Claude; press it again or Esc to close. Change it in **Settings → Keyboard Shortcuts**. With Claude off, it opens or closes the island. The shortcut and session approvals are not yet tested on Plasma 6 (tested on Plasma 5.27).
 - Turn it on in **Settings → Claude Code → Show what Claude Code is doing, your usage, and Ask Claude**. It adds hooks and a status line to `~/.claude/settings.json`; with session approvals enabled, it also adds a `PermissionRequest` hook. A backup is kept at `~/.claude/settings.json.before-dynamic-island`. Turning it off removes them.
@@ -290,7 +289,7 @@ Open the start menu and search for **Dynamic Island Settings**.
 | Meetings | Your calendar link, minutes before the heads-up |
 | Focus timer | Focus and break lengths |
 | Calls and work | Call pill, auto quiet, GitHub checks, download speed, clipboard history |
-| Claude Code | Activity, usage forecast, Ask Claude, session approvals, keyboard shortcut, copied-error actions, and Fix with Claude |
+| Claude Code | Activity, usage forecast, Ask Claude, session approvals, keyboard shortcut, and copied-error actions |
 | Daily | Water goal, break suggestion interval, end-of-day summary time |
 | Alerts | Keyboard and Caps Lock chips, privacy dots, heat warnings, update alerts, Copied preview, phone (KDE Connect) |
 | Health reminders | On or off, and each reminder's interval |

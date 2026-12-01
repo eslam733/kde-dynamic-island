@@ -31,7 +31,7 @@ A black pill at the top centre of the screen that shows what is happening right 
 - Notifications in the island instead of KDE's pop-ups, with the app's buttons. Volume and brightness bar, downloads and download speed, screen recording, keyboard layout and Caps Lock.
 - Focus timer, timers, health reminders (water, stand up, eyes), a water counter and an end-of-day summary.
 - Prayer times for your location with a soft chime or your own adhan, Hijri date, prayer tracker and Ramadan countdowns.
-- Claude Code (optional, off by default): see what Claude is doing, answer its permission questions with Allow / Deny, ask it something with Meta+C, fix failing pull requests, and see your usage.
+- Claude Code (optional, off by default): see what Claude is doing, answer its permission questions with Allow / Deny, ask it something with Meta+C, and see your usage.
 - Arabic interface (right to left), one island per screen, quick toggles, phone battery via KDE Connect.
 
 After adding it: right-click the desktop → Add Widgets → Dynamic Island, and drop it anywhere (it draws itself at the top of the screen). On first start it adds "Dynamic Island Settings" to the start menu and offers to replace KDE's own volume pop-up.

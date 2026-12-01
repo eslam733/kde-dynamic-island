@@ -196,12 +196,6 @@ Layer {
                 text: panel.island.tr("Terminal")
                 onClicked: panel.island.claudeOpenTerminal()
             }
-            // Fixing a pull request's failing checks: stop, and leave that failure alone.
-            Chip {
-                visible: !!panel.island.claudeAskPr
-                text: panel.island.tr("Ignore")
-                onClicked: panel.island.claudeIgnorePr(panel.island.claudeAskPr.repo, panel.island.claudeAskPr.number)
-            }
             Chip {
                 text: panel.island.tr("Close")
                 onClicked: panel.island.claudePanel = false

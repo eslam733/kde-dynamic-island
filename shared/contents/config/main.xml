@@ -152,10 +152,6 @@
       <label>Tell me when the checks on my open GitHub pull requests finish (gh)</label>
       <default>true</default>
     </entry>
-    <entry name="githubIgnored" type="String">
-      <label>Failing pull requests to leave alone, "owner/name#12@commit" separated by spaces</label>
-      <default></default>
-    </entry>
     <entry name="claudeEnabled" type="Bool">
       <label>Show Claude Code in the island (adds hooks and a status line to ~/.claude/settings.json)</label>
       <default>false</default>

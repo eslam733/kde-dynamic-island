@@ -573,44 +573,7 @@ def cmd_mcp():
         sys.stdout.flush()
 
 
-# ---------------------------------------------------------------- repository and focus
-
-def find_repo(owner_name):
-    pattern = re.compile(r"github\.com(?::|/)" + re.escape(owner_name) + r"(?:\.git)?(?:[^A-Za-z0-9_./-]|$)", re.I)
-    roots = [os.path.expanduser(p) for p in ("~/github", "~/code", "~/projects", "~/src",
-                                             "~/dev", "~/work", "~/repos", "~/git", "~")]
-    for root in roots:
-        if os.path.islink(root) or not os.path.isdir(root):
-            continue
-        for current, dirs, _ in os.walk(root, followlinks=False):
-            depth = os.path.relpath(current, root).count(os.sep) + 1
-            if os.path.abspath(current) == os.path.abspath(root):
-                depth = 0
-            dirs[:] = [d for d in dirs if d not in ("node_modules", "vendor", "venv", ".venv", ".git")
-                       and not d.startswith(".")]
-            if depth > 3:
-                dirs[:] = []
-                continue
-            config = os.path.join(current, ".git", "config")
-            if os.path.isfile(config):
-                try:
-                    with open(config, encoding="utf-8") as f:
-                        if any(pattern.search(line) for line in f):
-                            return os.path.abspath(current)
-                except OSError:
-                    pass
-    return None
-
-
-def cmd_find_repo(args):
-    if len(args) != 1:
-        sys.exit("usage: find-repo OWNER/NAME")
-    path = find_repo(args[0])
-    if path:
-        print(path)
-        return
-    sys.exit(1)
-
+# ---------------------------------------------------------------- focus
 
 def cmd_focus(args):
     if len(args) != 1:
@@ -761,8 +724,7 @@ def main():
         "hook": cmd_hook, "statusline": cmd_statusline, "status": cmd_status, "_run": cmd_run,
         "stop": cmd_stop, "mcp": cmd_mcp, "uninstall": cmd_uninstall,
     }
-    with_args = {"install": cmd_install, "permission": cmd_permission, "find-repo": cmd_find_repo,
-                 "focus": cmd_focus}
+    with_args = {"install": cmd_install, "permission": cmd_permission, "focus": cmd_focus}
     if command in with_args:
         with_args[command](args[1:])
     elif command in handlers:

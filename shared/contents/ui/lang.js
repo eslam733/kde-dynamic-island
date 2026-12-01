@@ -146,7 +146,7 @@ var AR = {
   "Calls and work": "المكالمات والعمل",
   "Call pill with a mute button while you're in a call": "فقاعة مكالمة مع زر كتم الصوت أثناء المكالمة",
   "Hold notifications during calls and screen sharing": "إيقاف الإشعارات أثناء المكالمات ومشاركة الشاشة",
-  "GitHub pull-request checks (gh): a message when they finish, and failing ones with Fix in the open island": "فحوصات طلبات السحب على GitHub (gh): رسالة عند اكتمالها، والفاشلة منها مع زر الإصلاح في الجزيرة المفتوحة",
+  "Tell me when checks on my GitHub pull requests finish (gh); click the message to open the pull request": "أخبرني عند اكتمال فحوصات طلبات السحب على GitHub (gh)؛ انقر الرسالة لفتح طلب السحب",
   "Download speed during big downloads": "سرعة التنزيل أثناء التنزيلات الكبيرة",
   "Keep the last few copied texts in the open island": "الاحتفاظ بآخر النصوص المنسوخة في الجزيرة المفتوحة",
   "Daily": "يوميًا",
@@ -198,7 +198,6 @@ var AR = {
   "Follow up": "متابعة",
   "Terminal": "الطرفية",
   "Close": "إغلاق",
-  "Ignore": "تجاهل",
   "Follow up…": "متابعة…",
   "Ask Claude to do something…": "اطلب من Claude تنفيذ شيء…",
   "Review changes": "راجع التغييرات",
@@ -217,13 +216,9 @@ var AR = {
   "Show volume and brightness in the island?": "عرض الصوت والسطوع في الجزيرة؟",
   "KDE's own pop-up then turns off.": "ستُغلق نافذة KDE المنبثقة الخاصة بذلك.",
   "Use the island": "استخدم الجزيرة",
-  "Fix with Claude": "أصلح باستخدام Claude",
-  "Fix #%1": "إصلاح #%1",
   "You copied an error": "لقد نسخت خطأً",
   "Ask Claude why": "اسأل Claude عن السبب",
-  "limit ~%1": "ينتهي الحد تقريبًا عند %1",
-  "No local copy found": "لم تُعثر على نسخة محلية",
-  "Clone it under ~/github or ~/projects, then try again.": "استنسخ المستودع في ~/github أو ~/projects، ثم حاول مجددًا."
+  "limit ~%1": "ينتهي الحد تقريبًا عند %1"
 };
 var AR_PLURAL = {
   "%1 minute before": ["قبل دقيقة", "قبل دقيقتين", "قبل %1 دقائق", "قبل %1 دقيقة"],
@@ -235,7 +230,6 @@ var AR_PLURAL = {
   "%1 notification": ["إشعار", "إشعاران", "%1 إشعارات", "%1 إشعارًا"],
   "%1 focus round done": ["اكتملت جولة تركيز", "اكتملتا جولتا تركيز", "اكتملت %1 جولات تركيز", "اكتملت %1 جولة تركيز"],
   "%1 minute": ["دقيقة", "دقيقتان", "%1 دقائق", "%1 دقيقة"],
-  "%1 PR failing": ["PR فاشل", "PR فاشلان", "%1 طلبات PR فاشلة", "%1 طلب PR فاشل"]
 };
 function fill(text, args) {
     var out = String(text);
