@@ -10,8 +10,28 @@ Item {
     property var emitted: ({})
     property var failing: []
     readonly property int failingCount: failing.length
+    // Failing pull requests you chose to ignore, "owner/name#12@<commit>" separated by spaces.
+    // A new commit on the pull request brings it back.
+    property string ignored: ""
 
     signal checkFinished(string repo, int number, string title, string url, bool passed)
+    signal ignoredPruned(string ignored)   // closed or updated pull requests were dropped from the list
+
+    function isIgnored(key, oid) {
+        return (" " + checks.ignored + " ").indexOf(" " + key + "@" + oid + " ") >= 0
+    }
+
+    // The new `ignored` list with this pull request's current commit added; it leaves `failing` at once.
+    function ignoring(repo, number) {
+        var key = repo + "#" + number
+        var entry = checks.known[key]
+        checks.failing = checks.failing.filter(function(pr) { return pr.repo + "#" + pr.number !== key })
+        var kept = checks.ignored.split(" ").filter(function(item) { return item && item.split("@")[0] !== key })
+        if (entry && entry.oid) {
+            kept.push(key + "@" + entry.oid)
+        }
+        return kept.join(" ")
+    }
 
     function updateTimers() {
         var canRun = checks.enabled && typeof checks.run === "function"
@@ -78,7 +98,7 @@ Item {
                 }
 
                 nextKnown[key] = { oid: oid, state: state }
-                if (state === "FAILURE" || state === "ERROR") {
+                if ((state === "FAILURE" || state === "ERROR") && !checks.isIgnored(key, oid)) {
                     nextFailing.push({
                         repo: repo,
                         number: pr.number,
@@ -90,6 +110,13 @@ Item {
 
             checks.known = nextKnown
             checks.failing = nextFailing
+            var stillIgnored = checks.ignored.split(" ").filter(function(item) {
+                var at = item.lastIndexOf("@")
+                return at > 0 && nextKnown[item.slice(0, at)] && nextKnown[item.slice(0, at)].oid === item.slice(at + 1)
+            }).join(" ")
+            if (stillIgnored !== checks.ignored) {
+                checks.ignoredPruned(stillIgnored)
+            }
         })
     }
 

@@ -149,6 +149,12 @@ Layer {
                         textColor: "#30d158"
                         onClicked: panel.island.claude.answer(panel.approval.id, true)
                     }
+                    // Allows this and everything else Claude asks for in this task.
+                    Chip {
+                        text: panel.island.tr("Allow all")
+                        textColor: "#30d158"
+                        onClicked: panel.island.claude.answer(panel.approval.id, "all")
+                    }
                 }
                 PC3.Label {
                     Layout.fillWidth: true
@@ -189,6 +195,12 @@ Layer {
                 visible: !!panel.ask.session
                 text: panel.island.tr("Terminal")
                 onClicked: panel.island.claudeOpenTerminal()
+            }
+            // Fixing a pull request's failing checks: stop, and leave that failure alone.
+            Chip {
+                visible: !!panel.island.claudeAskPr
+                text: panel.island.tr("Ignore")
+                onClicked: panel.island.claudeIgnorePr(panel.island.claudeAskPr.repo, panel.island.claudeAskPr.number)
             }
             Chip {
                 text: panel.island.tr("Close")

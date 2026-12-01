@@ -459,6 +459,89 @@ class IslandClaudeTest(unittest.TestCase):
         self.assertIn("/7", calls[3])
         self.assertFalse(os.path.exists(os.path.join(self.module.STATE, "dynamic-island-focus.js")))
 
+    def test_answer_accepts_all(self):
+        self.module.ensure_dirs()
+        self.module.write_json(os.path.join(self.module.APPROVALS, "all.json"), {"id": "all"})
+        self.module.cmd_answer(["all", "all"])
+        with open(os.path.join(self.module.APPROVALS, "all.answer")) as answer:
+            self.assertEqual(answer.read(), "all")
+
+    def test_answering_all_allows_and_auto_allows_same_ask_id(self):
+        self.module.ensure_dirs()
+        self.module.write_json(self.module.ASK, {"id": "ask1"})
+
+        def answerer():
+            deadline = time.time() + 2
+            while time.time() < deadline:
+                names = [n for n in os.listdir(self.module.APPROVALS) if n.endswith(".json")]
+                if names:
+                    self.module.write_answer(names[0][:-5], "all")
+                    return
+                time.sleep(0.01)
+
+        responder = threading.Thread(target=answerer)
+        responder.start()
+        result = self.module.wait_for_approval("Write", {}, timeout=1)
+        responder.join(2)
+        self.assertTrue(result)
+
+        with open(self.module.ALLOW_ALL) as f:
+            self.assertEqual(f.read().strip(), "ask1")
+
+        with mock.patch.object(self.module, "write_json") as mock_write:
+            result2 = self.module.wait_for_approval("Write", {}, timeout=1)
+            self.assertTrue(result2)
+            mock_write.assert_not_called()
+
+    def test_different_ask_id_is_not_auto_allowed(self):
+        self.module.ensure_dirs()
+        self.module.write_private(self.module.ALLOW_ALL, "ask1")
+        self.module.write_json(self.module.ASK, {"id": "ask2"})
+
+        def answerer():
+            deadline = time.time() + 2
+            while time.time() < deadline:
+                names = [n for n in os.listdir(self.module.APPROVALS) if n.endswith(".json")]
+                if names:
+                    self.module.write_answer(names[0][:-5], "deny")
+                    return
+                time.sleep(0.01)
+
+        responder = threading.Thread(target=answerer)
+        responder.start()
+        result = self.module.wait_for_approval("Write", {}, timeout=1)
+        responder.join(2)
+        self.assertFalse(result)
+
+    def test_waiting_request_released_when_allow_all_written(self):
+        self.module.ensure_dirs()
+        self.module.write_json(self.module.ASK, {"id": "ask1"})
+
+        def answerer():
+            time.sleep(0.1)
+            self.module.write_private(self.module.ALLOW_ALL, "ask1")
+
+        responder = threading.Thread(target=answerer)
+        responder.start()
+        result = self.module.wait_for_approval("Write", {}, timeout=1)
+        responder.join(2)
+        self.assertTrue(result)
+
+    def test_cmd_run_passes_allowed_tools(self):
+        self.module.ensure_dirs()
+        self.module.write_json(self.module.ASK, {"prompt": "hello", "folder": "."})
+
+        with mock.patch.object(self.module, "find_claude", return_value="/bin/claude"), \
+             mock.patch.object(self.module.subprocess, "Popen") as mock_popen:
+            mock_popen.return_value.pid = 12345
+            self.module.cmd_run()
+
+        mock_popen.assert_called_once()
+        cmd = mock_popen.call_args[0][0]
+        self.assertIn("--allowedTools", cmd)
+        idx = cmd.index("--allowedTools")
+        self.assertEqual(cmd[idx + 1:idx + 1 + len(self.module.READ_ONLY_TOOLS)], self.module.READ_ONLY_TOOLS)
+
 
 if __name__ == "__main__":
     unittest.main()

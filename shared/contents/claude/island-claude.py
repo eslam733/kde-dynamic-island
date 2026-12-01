@@ -30,6 +30,7 @@ STATE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.
 SESSIONS = os.path.join(STATE, "sessions")
 APPROVALS = os.path.join(STATE, "approvals")
 ASK = os.path.join(STATE, "ask.json")
+ALLOW_ALL = os.path.join(STATE, "allow-all")   # holds the id of the island task you chose "Allow all" for
 USAGE = os.path.join(STATE, "usage.json")
 OLD_STATUSLINE = os.path.join(STATE, "previous-statusline.json")
 SETTINGS = os.path.expanduser("~/.claude/settings.json")
@@ -43,6 +44,10 @@ APPROVAL_TIMEOUT = 10 * 60          # unanswered approvals are denied after this
 USAGE_HISTORY_SECONDS = 90 * 60
 USAGE_SAMPLE_SECONDS = 60
 MAX_USAGE_SAMPLES = 60
+# Commands that only look (at checks, logs and the working tree) run in the island's tasks without asking.
+READ_ONLY_TOOLS = ["Bash(gh pr checks:*)", "Bash(gh pr view:*)", "Bash(gh pr diff:*)", "Bash(gh run view:*)",
+                   "Bash(gh run list:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)",
+                   "Bash(git show:*)"]
 
 
 # ---------------------------------------------------------------- files
@@ -344,7 +349,7 @@ def cmd_run():
         return
     mcp = {"mcpServers": {"island": {"command": sys.executable, "args": [HERE, "mcp"]}}}
     cmd = [claude, "-p", ask["prompt"], "--output-format", "stream-json", "--verbose",
-           "--include-partial-messages", "--permission-mode", "default",
+           "--include-partial-messages", "--permission-mode", "default", "--allowedTools", *READ_ONLY_TOOLS,
            "--mcp-config", json.dumps(mcp), "--permission-prompt-tool", "mcp__island__approve"]
     if ask.get("session"):
         cmd += ["--resume", ask["session"]]
@@ -419,33 +424,53 @@ def cmd_stop():
 
 # ---------------------------------------------------------------- approvals
 
-def write_answer(approval_id, decision):
-    path = os.path.join(APPROVALS, safe_name(approval_id) + ".answer")
+def write_private(path, text):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
-        f.write(decision)
+        f.write(text)
+
+
+def write_answer(approval_id, decision):
+    write_private(os.path.join(APPROVALS, safe_name(approval_id) + ".answer"), decision)
 
 
 def cmd_answer(args):
-    if len(args) != 2 or args[1] not in ("allow", "deny", "app"):
-        sys.exit("usage: answer ID allow|deny|app")
+    if len(args) != 2 or args[1] not in ("allow", "deny", "app", "all"):
+        sys.exit("usage: answer ID allow|deny|app|all")
     ensure_dirs()
     if not os.path.exists(os.path.join(APPROVALS, safe_name(args[0]) + ".json")):
         sys.exit("No such request.")
     write_answer(args[0], args[1])
 
 
+def allowing_all(ask_id):
+    """True after "Allow all" was chosen in this island task; a new task asks again."""
+    try:
+        with open(ALLOW_ALL, encoding="utf-8") as f:
+            return bool(ask_id) and f.read().strip() == ask_id
+    except OSError:
+        return False
+
+
 def wait_for_approval(tool_name, tool_input, timeout=None, extra=None):
     """Shows the request in the island and blocks until the user answers (or it times out)."""
     ask = read_json(ASK, {}) or {}
+    ask_id = ask.get("id", "")
+    if allowing_all(ask_id):
+        return True
     timeout = APPROVAL_TIMEOUT if timeout is None else timeout
     request_extra = {"folder": ask.get("folder", "")}
     request_extra.update(extra or {})
-    return wait_for_decision(tool_name, tool_input, timeout, request_extra) == "allow"
+    decision = wait_for_decision(tool_name, tool_input, timeout, request_extra,
+                                 settled=lambda: allowing_all(ask_id))
+    if decision == "all" and ask_id:
+        write_private(ALLOW_ALL, ask_id)
+    return decision in ("allow", "all")
 
 
-def wait_for_decision(tool_name, tool_input, timeout, extra):
-    """Waits for an approval while retaining the actual answer for hook output."""
+def wait_for_decision(tool_name, tool_input, timeout, extra, settled=None):
+    """Waits for an approval while retaining the actual answer for hook output.
+    settled() returning True answers "allow" (another request of the task chose "Allow all")."""
     ensure_dirs()
     tool_input = tool_input if isinstance(tool_input, dict) else {}
     extra = extra or {}
@@ -465,6 +490,9 @@ def wait_for_decision(tool_name, tool_input, timeout, extra):
             if os.path.exists(answer):
                 with open(answer, encoding="utf-8") as f:
                     decision = f.read().strip()
+                break
+            if settled and settled():
+                decision = "allow"
                 break
             time.sleep(0.25)
     finally:

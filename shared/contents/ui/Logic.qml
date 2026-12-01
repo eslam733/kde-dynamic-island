@@ -1434,7 +1434,7 @@ Item {
             showChip("edit-paste", tr("Water: %1 of %2", dailyLog.water, dailyLog.waterGoal));
         } else if (name.indexOf("prayed:") === 0) {
             dailyLog.setPrayed(name.slice(7), true);
-        } else if (/^claude-(allow|deny|app):/.test(name)) {
+        } else if (/^claude-(allow|deny|app|all):/.test(name)) {
             const colon = name.indexOf(":");
             claudeBridge.answer(name.slice(colon + 1), name.slice(7, colon));
         } else if (name.indexOf("claude-focus:") === 0) {
@@ -1482,6 +1482,8 @@ Item {
         id: ghChecks
         run: root.src.run
         enabled: !!root.cfg.githubChecks
+        ignored: root.cfg.githubIgnored || ""
+        onIgnoredPruned: function (ignored) { root.cfg.githubIgnored = ignored; }
         onCheckFinished: function (repo, number, title, url, passed) {
             root.pushToast({
                 icon: passed ? "emblem-success" : "emblem-error",
@@ -1616,6 +1618,9 @@ Item {
             if (fromSession) {
                 // Hands the question back to Claude Code's own dialog at once.
                 actions.push({ name: "local:claude-app:" + approval.id, label: root.tr("In app") });
+            } else {
+                // The island's own task: allow this and everything else it asks for.
+                actions.splice(1, 0, { name: "local:claude-all:" + approval.id, label: root.tr("Allow all") });
             }
             root.pushToast({
                 icon: root.claudeIcon,
@@ -1810,6 +1815,22 @@ Item {
                 + "pull request's branch: if it is not checked out, check it out with `gh pr checkout " + number + "` "
                 + "only when the working tree is clean; otherwise stop and tell me. Do not commit or push.", path);
         });
+    }
+
+    // The pull request the island's task is fixing (from claudeFixPr's prompt), or null.
+    readonly property var claudeAskPr: {
+        const m = /^The CI checks on pull request #(\d+) in (\S+) are failing\./.exec(String((claudeBridge.ask || {}).prompt || ""));
+        return m ? { repo: m[2], number: parseInt(m[1]) } : null;
+    }
+
+    // "Ignore" on a pull request's failing checks: Claude stops working on it, and the island stops
+    // offering to fix it until the pull request gets a new commit.
+    function claudeIgnorePr(repo, number) {
+        if (claudeBridge.askBusy) {
+            claudeBridge.stopAsk();
+        }
+        cfg.githubIgnored = ghChecks.ignoring(repo, number);
+        claudePanel = false;
     }
 
     // Continues the island's conversation in a terminal, where everything Claude did is visible.
