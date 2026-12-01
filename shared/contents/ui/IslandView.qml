@@ -113,23 +113,13 @@ Item {
         claudePage.scrollBy(pixels);
     }
 
-    // Music colours follow the album art (KDE's ImageColors), kept bright enough on black.
-    Kirigami.ImageColors {
+    // Music colours follow the album art, kept bright enough on black. Not Kirigami.ImageColors:
+    // it reads the picture on worker threads and crashed Plasma when the art changed mid-way.
+    ArtColor {
         id: artColors
         source: win.island.artUrl
     }
-    Connections {
-        target: win.island
-        function onArtUrlChanged() { artColors.update(); }
-    }
-    Component.onCompleted: artColors.update()
-    readonly property color musicAccent: {
-        const c = artColors.dominant;
-        if (!win.island.artUrl || !c || artColors.palette.length === 0) {
-            return "#7fd1ff";
-        }
-        return Qt.hsla(c.hslHue, Math.max(0.45, c.hslSaturation), Math.max(0.62, c.hslLightness), 1);
-    }
+    readonly property color musicAccent: win.island.artUrl && artColors.valid ? artColors.color : "#7fd1ff"
 
     // Sideways swipe on a notification slides it out before it is dismissed.
     property real toastShift: 0
