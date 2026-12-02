@@ -494,10 +494,12 @@ Item {
         PlasmaCore.DataSource {
             id: shell
             engine: "executable"
-            property var callbacks: ({})
+            // A Map, not an object: adding and deleting a key per command on a plain object
+            // corrupts it in Qt 5's JavaScript engine after a few thousand commands and crashes Plasma.
+            property var callbacks: new Map()
             onNewData: {
-                const callback = callbacks[sourceName];
-                delete callbacks[sourceName];
+                const callback = callbacks.get(sourceName);
+                callbacks.delete(sourceName);
                 disconnectSource(sourceName);
                 if (callback) {
                     callback(data.stdout || "");
@@ -506,10 +508,10 @@ Item {
         }
         // Runs a shell command; `callback(stdout)` is optional.
         function run(command, callback) {
-            if (shell.callbacks[command]) {
+            if (shell.callbacks.has(command)) {
                 return; // the same command is still running
             }
-            shell.callbacks[command] = callback || function () {};
+            shell.callbacks.set(command, callback || function () {});
             shell.connectSource(command);
         }
     }

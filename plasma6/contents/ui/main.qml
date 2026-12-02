@@ -477,10 +477,12 @@ PlasmoidItem {
         P5Support.DataSource {
             id: shell
             engine: "executable"
-            property var callbacks: ({})
+            // A Map, not an object, as on Plasma 5: there, adding and deleting a key per command on a
+            // plain object corrupted it in Qt 5's JavaScript engine after a few thousand commands.
+            property var callbacks: new Map()
             onNewData: (sourceName, data) => {
-                const callback = callbacks[sourceName];
-                delete callbacks[sourceName];
+                const callback = callbacks.get(sourceName);
+                callbacks.delete(sourceName);
                 disconnectSource(sourceName);
                 if (callback) {
                     callback(data.stdout || "");
@@ -489,10 +491,10 @@ PlasmoidItem {
         }
         // Runs a shell command; `callback(stdout)` is optional.
         function run(command, callback) {
-            if (shell.callbacks[command]) {
+            if (shell.callbacks.has(command)) {
                 return; // the same command is still running
             }
-            shell.callbacks[command] = callback || function () {};
+            shell.callbacks.set(command, callback || function () {});
             shell.connectSource(command);
         }
     }
