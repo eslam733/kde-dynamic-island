@@ -515,6 +515,58 @@ class IslandClaudeTest(unittest.TestCase):
         idx = cmd.index("--allowedTools")
         self.assertEqual(cmd[idx + 1:idx + 1 + len(self.module.READ_ONLY_TOOLS)], self.module.READ_ONLY_TOOLS)
 
+    def write_transcript(self, name, entries):
+        path = os.path.join(self.temp_dir.name, name)
+        with open(path, "w", encoding="utf-8") as f:
+            for entry in entries:
+                f.write(json.dumps(entry) + "\n")
+        return path
+
+    @staticmethod
+    def stamp(seconds):
+        return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(seconds))
+
+    def test_status_marks_a_session_stopped_by_the_user(self):
+        start = time.time() - 60
+        stopped = self.write_transcript("stopped.jsonl", [
+            {"type": "user", "timestamp": self.stamp(start), "message": {"content": "do it"}},
+            {"type": "assistant", "timestamp": self.stamp(start + 5), "message": {"content": [{"type": "text", "text": "On it"}]}},
+            {"type": "user", "timestamp": self.stamp(start + 9),
+             "message": {"content": [{"type": "text", "text": "[Request interrupted by user for tool use]"}]}},
+            {"type": "system", "timestamp": self.stamp(start + 9)},
+        ])
+        busy = self.write_transcript("busy.jsonl", [
+            {"type": "user", "timestamp": self.stamp(start + 1),
+             "message": {"content": [{"type": "text", "text": "[Request interrupted by user]"}]}},
+            {"type": "user", "timestamp": self.stamp(start + 30), "message": {"content": "next prompt"}},
+        ])
+        # Interrupted before this prompt started: the new prompt isn't in the transcript yet.
+        old = self.write_transcript("old.jsonl", [
+            {"type": "user", "timestamp": self.stamp(start - 30),
+             "message": {"content": [{"type": "text", "text": "[Request interrupted by user]"}]}},
+        ])
+        self.module.ensure_dirs()
+        for name, transcript in (("stopped", stopped), ("busy", busy), ("old", old)):
+            self.module.write_json(os.path.join(self.module.SESSIONS, name + ".json"),
+                                   {"id": name, "updated": time.time(), "state": "working",
+                                    "started": start, "transcript": transcript, "pids": [os.getpid()]})
+        status = json.loads(self.call_with_stdin(self.module.cmd_status, ""))
+        states = {s["id"]: s["state"] for s in status["sessions"]}
+        self.assertEqual(states, {"stopped": "stopped", "busy": "working", "old": "working"})
+        self.assertEqual(self.session("stopped")["state"], "stopped")
+
+    def test_status_drops_a_session_whose_claude_ended_and_hook_keeps_transcript(self):
+        self.module.ensure_dirs()
+        gone = os.path.join(self.module.SESSIONS, "gone.json")
+        self.module.write_json(gone, {"id": "gone", "updated": time.time(), "state": "working",
+                                      "pids": [99999999]})
+        status = json.loads(self.call_with_stdin(self.module.cmd_status, ""))
+        self.assertEqual(status["sessions"], [])
+        self.assertFalse(os.path.exists(gone))
+        self.hook({"session_id": "t", "hook_event_name": "UserPromptSubmit",
+                   "transcript_path": "/tmp/t.jsonl"})
+        self.assertEqual(self.session("t")["transcript"], "/tmp/t.jsonl")
+
 
 if __name__ == "__main__":
     unittest.main()

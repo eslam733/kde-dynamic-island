@@ -23,6 +23,7 @@ import subprocess
 import sys
 import time
 import uuid
+from datetime import datetime
 
 HERE = os.path.abspath(__file__)
 STATE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
@@ -169,6 +170,8 @@ def cmd_hook():
     s.update(id=session, cwd=cwd, project=os.path.basename(cwd.rstrip("/")) or cwd, updated=now)
     if data.get("session_title"):
         s["title"] = data["session_title"]
+    if data.get("transcript_path"):
+        s["transcript"] = data["transcript_path"]
     s.setdefault("state", "idle")
     if "pids" not in s:
         s["pids"] = ancestor_pids()
@@ -243,6 +246,42 @@ def cmd_statusline():
 
 # ---------------------------------------------------------------- status (read by the island)
 
+INTERRUPTED = "[Request interrupted by user"
+
+
+def interrupted(transcript, since):
+    """True when the transcript's last message is Claude Code's note that the user stopped it,
+    written after `since` (an older one is from before the current prompt). Claude Code runs no
+    Stop hook when you stop it (Esc), so this is the only sign."""
+    try:
+        with open(transcript, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 65536))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except (OSError, TypeError, ValueError):
+        return False
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict) or entry.get("type") not in ("user", "assistant"):
+            continue
+        content = (entry.get("message") or {}).get("content")
+        if isinstance(content, str):
+            texts = [content]
+        else:
+            texts = [c.get("text", "") for c in content or [] if isinstance(c, dict) and c.get("type") == "text"]
+        if not any(t.startswith(INTERRUPTED) for t in texts):
+            return False
+        try:
+            written = datetime.fromisoformat(str(entry.get("timestamp")).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return False
+        return written >= since
+    return False
+
+
 def cmd_status():
     ensure_dirs()
     now = time.time()
@@ -252,12 +291,17 @@ def cmd_status():
         if not name.endswith(".json"):
             continue
         s = read_json(path)
-        if not s or now - s.get("updated", 0) > STALE_SECONDS:
+        pids = (s or {}).get("pids") or []
+        # Gone: untouched for hours, or its Claude process ended (a closed terminal runs no hooks).
+        if not s or now - s.get("updated", 0) > STALE_SECONDS or (pids and not pid_alive(pids[0])):
             try:
                 os.remove(path)
             except OSError:
                 pass
             continue
+        if s.get("state") in ("working", "waiting") and interrupted(s.get("transcript"), s.get("started", 0)):
+            s.update(state="stopped", finished=now, step="")
+            write_json(path, s)
         sessions.append(s)
     approvals = []
     for name in sorted(os.listdir(APPROVALS)):
