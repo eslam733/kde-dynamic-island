@@ -66,7 +66,7 @@
 
 Small pills that stay on screen for ongoing tasks.
 
-- **Music:** Album art, scrolling title and artist, live sound bars tinted with the album color. Short clips are ignored.
+- **Music:** Album art, scrolling title and artist, live sound bars tinted with the album color. Short clips are ignored, and a browser tab (a voice note, a video) leaves the island a few seconds after it stops.
 - **Call:** Appears when a microphone is held for more than 8 seconds. Shows the app, call timer, and a mute button.
 - **Download / file copy:** Icon, file name, percentage, progress ring, and "Done" when finished.
 - **Download speed:** Live "⬇ Chrome 3.2 MB/s" pill when the network downloads ≥ 1 MiB/s, with the program downloading the most. The program is found from your own TCP connections (`ss`), so it is left out for QUIC downloads (UDP, used by browsers for some sites) and system services.

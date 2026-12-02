@@ -69,6 +69,7 @@ PlasmoidItem {
         readonly property string artUrl: player ? (player.artUrl || "") : ""
         readonly property double trackLength: player ? (player.length || 0) : 0
         readonly property string playerIcon: player ? (player.iconName || "media-playback-start") : ""
+        readonly property string playerName: player ? (player.identity || "") : ""
         readonly property bool canSeek: !!player && player.canSeek
         readonly property real rate: player ? (player.rate || 1) : 1
         property double positionBase: 0

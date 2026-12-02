@@ -262,8 +262,15 @@ Item {
     }
 
     // ---------------------------------------------------------------- music
-    readonly property bool hasPlayer: src.hasPlayer
-    readonly property bool isPlaying: src.isPlaying
+    // Browser tabs (chat voice notes, videos) show only while playing and shortly after;
+    // music apps stay in the open island while paused.
+    readonly property bool browserPlayer: /chrom|firefox|brave|edge|opera|vivaldi|browser|epiphany|falkon|konqueror/i
+        .test(src.playerName + " " + src.playerIcon)
+    readonly property bool hasPlayer: src.hasPlayer && (!browserPlayer || isPlaying || recentlyPlaying)
+    // A tab can stay "Playing" after its clip ended (Cliq voice notes); at its end that is stopped.
+    readonly property bool playedToEnd: browserPlayer && src.isPlaying && trackLength > 0
+        && position >= trackLength - 500000
+    readonly property bool isPlaying: src.isPlaying && !playedToEnd
     readonly property string trackTitle: src.trackTitle
     readonly property string trackArtist: src.trackArtist
     readonly property string artUrl: src.artUrl
@@ -289,9 +296,13 @@ Item {
 
     // Players only report the position now and then; count forward from the last report.
     readonly property double position: {
-        const extra = isPlaying ? (now - src.positionStamp) * 1000 * (src.rate || 1) : 0;
+        const extra = src.isPlaying ? (now - src.positionStamp) * 1000 * (src.rate || 1) : 0;
         return Math.max(0, Math.min(trackLength || Infinity, src.positionBase + extra));
     }
+
+    // Ask again now and then, so playing the next clip in the same tab shows again.
+    Timer { interval: 2000; repeat: true; running: root.playedToEnd; onTriggered: src.requestPosition() }
+    onTrackLengthChanged: src.requestPosition()
 
     onTrackTitleChanged: {
         src.requestPosition();

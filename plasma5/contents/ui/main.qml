@@ -85,6 +85,7 @@ Item {
         readonly property double trackLength: metadata ? (metadata["mpris:length"] || 0) : 0
         readonly property string playerIcon: hasPlayer
             ? (player["Desktop Icon Name"] || player.DesktopEntry || "media-playback-start") : ""
+        readonly property string playerName: player ? (player.Identity || "") : ""
         readonly property bool canSeek: hasPlayer && !!player.CanSeek
         readonly property real rate: (player && player.Rate) || 1
         property double positionBase: 0
