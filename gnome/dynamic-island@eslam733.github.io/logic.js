@@ -24,6 +24,8 @@ const COLLAPSE_MS = 900;
 const PAUSE_LINGER_MS = 8000;
 const NETWORK_SETTLE_MS = 2000;
 const CLOCK_TICK_MS = 500;
+const END_POLL_MS = 2000;
+const BROWSER = /chrom|firefox|brave|edge|opera|vivaldi|browser|epiphany|falkon|konqueror/i;
 const VOLUME_STEP = 5;
 const LOW_BATTERY_LEVELS = [5, 10, 20];
 
@@ -53,6 +55,7 @@ export class IslandLogic extends EventEmitter {
         this._fullAnnounced = true;
         this._lastPluggedIn = power.pluggedIn;
         this._wasPlaying = music.isPlaying;
+        this._lastEndPoll = 0;
         this._lastTitle = music.title;
 
         this._timers = [
@@ -168,6 +171,13 @@ export class IslandLogic extends EventEmitter {
 
     _tick() {
         this.now = Date.now();
+        if (this.isPlaying !== this._wasPlaying)
+            this._onPlayingChanged();
+        // Ask again now and then, so playing the next clip in the same tab shows again.
+        if (this.playedToEnd && this.now - this._lastEndPoll >= END_POLL_MS) {
+            this._lastEndPoll = this.now;
+            this.music.requestPosition();
+        }
         if (this.timerRunning && this.timerRemaining === 0)
             this._finishTimer();
         this._changed();
@@ -229,8 +239,28 @@ export class IslandLogic extends EventEmitter {
     }
 
     // ------------------------------------------------------------ music
+    // Browser tabs (chat voice notes, videos) show only while playing and shortly after;
+    // music apps stay in the open island while paused.
+    get browserPlayer() {
+        return BROWSER.test(this.music.playerName);
+    }
+
+    // A tab can stay "Playing" after its clip ended (Cliq voice notes); at its end that is stopped.
+    get playedToEnd() {
+        const m = this.music;
+        return this.browserPlayer && m.isPlaying && m.length > 0 && this.position >= m.length - 500000;
+    }
+
+    get isPlaying() {
+        return this.music.isPlaying && !this.playedToEnd;
+    }
+
+    get hasPlayer() {
+        return this.music.hasPlayer && (!this.browserPlayer || this.isPlaying || this.recentlyPlaying);
+    }
+
     get musicActive() {
-        return this.music.hasPlayer && (this.music.isPlaying || this.recentlyPlaying);
+        return this.hasPlayer && (this.isPlaying || this.recentlyPlaying);
     }
 
     // Players only report the position now and then; count forward from the last report.
@@ -240,18 +270,21 @@ export class IslandLogic extends EventEmitter {
         return Math.max(0, Math.min(m.length || Infinity, m.positionBase + extra));
     }
 
-    _onMusicChanged() {
-        const {isPlaying, title} = this.music;
-        if (isPlaying !== this._wasPlaying) {
-            this._wasPlaying = isPlaying;
-            if (isPlaying) {
-                this.recentlyPlaying = true;
-                this._pauseLinger.stop();
-                this.music.requestPosition();
-            } else {
-                this._pauseLinger.restart();
-            }
+    _onPlayingChanged() {
+        this._wasPlaying = this.isPlaying;
+        if (this._wasPlaying) {
+            this.recentlyPlaying = true;
+            this._pauseLinger.stop();
+            this.music.requestPosition();
+        } else {
+            this._pauseLinger.restart();
         }
+    }
+
+    _onMusicChanged() {
+        const {title} = this.music;
+        if (this.isPlaying !== this._wasPlaying)
+            this._onPlayingChanged();
         if (title !== this._lastTitle) {
             this._lastTitle = title;
             this.music.requestPosition();

@@ -115,7 +115,7 @@ class IslandView extends St.Widget {
 
     // The music panel grows a line when the song has synced lyrics.
     get expandedHeight() {
-        if (!this._logic.music.hasPlayer)
+        if (!this._logic.hasPlayer)
             return 134;
         return this.hasLyrics ? 256 : 232;
     }

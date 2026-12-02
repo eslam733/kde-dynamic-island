@@ -144,7 +144,7 @@ class MusicFace extends Face {
         this._art.setArt(music.artPath, music.playerGicon);
         this._marquee.setText(music.title, music.artist);
         this._marquee.setRunning(this.shown);
-        this._bars.setActive(music.isPlaying && this.shown);
+        this._bars.setActive(logic.isPlaying && this.shown);
         this._bars.setColor(view.musicAccent);
     }
 });
@@ -337,9 +337,9 @@ class ExpandedFace extends Face {
     update(logic, view) {
         const {music} = logic;
         this.height = view.expandedHeight;
-        this._music.visible = music.hasPlayer;
-        this._clockRow.visible = !music.hasPlayer;
-        if (music.hasPlayer)
+        this._music.visible = logic.hasPlayer;
+        this._clockRow.visible = !logic.hasPlayer;
+        if (logic.hasPlayer)
             this._updateMusic(logic, view);
         else
             this._updateClock(logic);
@@ -361,7 +361,7 @@ class ExpandedFace extends Face {
         this._art.setArt(music.artPath, music.playerGicon);
         setText(this._title, music.title);
         setText(this._artist, music.artist);
-        this._bars.setActive(music.isPlaying && this.shown);
+        this._bars.setActive(logic.isPlaying && this.shown);
         this._bars.setColor(accent);
         const lyric = view.currentLyric;
         this._lyric.visible = view.hasLyrics;
@@ -378,7 +378,7 @@ class ExpandedFace extends Face {
         this._seek.reactive = music.canSeek;
         this._seekBar.setFraction(music.length > 0 ? position / music.length : 0);
         this._seekBar.setColor(accent);
-        this._playButton.child.icon_name = music.isPlaying ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
+        this._playButton.child.icon_name = logic.isPlaying ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
     }
 
     _updateClock(logic) {

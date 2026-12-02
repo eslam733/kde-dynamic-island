@@ -100,6 +100,10 @@ class Player {
         return !!this._get('CanSeek');
     }
 
+    get name() {
+        return `${this._get('Identity', this._root) ?? ''} ${this._get('DesktopEntry', this._root) ?? ''}`;
+    }
+
     get gicon() {
         const entry = this._get('DesktopEntry', this._root);
         const app = entry ? Shell.AppSystem.get_default().lookup_app(`${entry}.desktop`) : null;
@@ -238,6 +242,10 @@ export class MprisWatcher extends EventEmitter {
 
     get canSeek() {
         return !!this.current?.canSeek;
+    }
+
+    get playerName() {
+        return this.current?.name ?? '';
     }
 
     get rate() {
