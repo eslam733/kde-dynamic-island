@@ -283,38 +283,40 @@ cd kde-dynamic-island
 
     <section class="privacy">
       <h2>What it changes, and what it sends</h2>
-      <table class="privacy-table">
-        <tbody>
-          <tr>
-            <dt>ipinfo.io</dt>
-            <dd>Rough location for prayer times</dd>
-          </tr>
-          <tr>
-            <dt>AlAdhan</dt>
-            <dd>Today's Hijri date</dd>
-          </tr>
-          <tr>
-            <dt>Open-Meteo</dt>
-            <dd>Weather for rough coordinates</dd>
-          </tr>
-          <tr>
-            <dt>LRCLIB</dt>
-            <dd>Song title and artist for synced lyrics</dd>
-          </tr>
-          <tr>
-            <dt>Your calendar link</dt>
-            <dd>Downloads your calendar from the link you paste (link stays local)</dd>
-          </tr>
-          <tr>
-            <dt>GitHub</dt>
-            <dd>Reads open pull requests with your own <code>gh</code> login</dd>
-          </tr>
-          <tr>
-            <dt>Claude Code</dt>
-            <dd>Questions go to Anthropic through your own Claude Code and count toward your plan. It adds hooks and a status line to ~/.claude/settings.json; turning it off removes them.</dd>
-          </tr>
-        </tbody>
-      </table>
+      <dl class="privacy-list">
+        <div>
+          <dt>ipinfo.io</dt>
+          <dd>Rough location for prayer times</dd>
+        </div>
+        <div>
+          <dt>AlAdhan</dt>
+          <dd>Today's Hijri date</dd>
+        </div>
+        <div>
+          <dt>Open-Meteo</dt>
+          <dd>Weather for rough coordinates</dd>
+        </div>
+        <div>
+          <dt>LRCLIB</dt>
+          <dd>Song title and artist for synced lyrics</dd>
+        </div>
+        <div>
+          <dt>Your calendar link</dt>
+          <dd>Downloads your calendar from the link you paste (link stays local)</dd>
+        </div>
+        <div>
+          <dt>GitHub</dt>
+          <dd>Checks on your open pull requests, read with your own <code>gh</code> login, so it can tell you when they finish. Off in Settings.</dd>
+        </div>
+        <div>
+          <dt>Claude Code</dt>
+          <dd>Questions go to Anthropic through your own Claude Code and count toward your plan. It adds hooks and a status line to ~/.claude/settings.json; turning it off removes them.</dd>
+        </div>
+        <div>
+          <dt>KDE's volume pop-up</dt>
+          <dd>Replaced by the island only if you say yes on first start. To bring it back: <code>kwriteconfig6 --file plasmarc --group OSD --key Enabled --delete</code> (Plasma 5: <code>kwriteconfig5</code>).</dd>
+        </div>
+      </dl>
     </section>
 
   </main>

@@ -373,39 +373,32 @@ main {
   font-size: 32px;
   margin-bottom: 32px;
 }
-.privacy-table {
-  width: 100%;
-  border-collapse: collapse;
+.privacy-list {
+  margin: 0;
 }
-.privacy-table dt {
+.privacy-list div {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+.privacy-list dt {
   font-weight: 600;
-  padding: 16px 0 4px;
+  padding-bottom: 4px;
 }
-.privacy-table dd {
+.privacy-list dd {
   margin: 0;
   color: var(--muted);
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
 }
 @media (min-width: 768px) {
-  .privacy-table tbody, .privacy-table tr {
+  .privacy-list div {
     display: flex;
-    flex-wrap: wrap;
+    gap: 24px;
   }
-  .privacy-table tr {
-    width: 100%;
-    border-bottom: 1px solid var(--line);
-    padding: 16px 0;
+  .privacy-list dt {
+    flex: 0 0 226px;
+    padding-bottom: 0;
   }
-  .privacy-table dt {
-    width: 250px;
-    padding: 0;
-    border-bottom: none;
-  }
-  .privacy-table dd {
+  .privacy-list dd {
     flex: 1;
-    padding: 0;
-    border-bottom: none;
   }
 }
 
