@@ -15,6 +15,7 @@ Everything is kept in ~/.cache/dynamic-island/claude, readable only by the user.
 Only the standard library is used.
 """
 import json
+import ctypes
 import os
 import re
 import shutil
@@ -25,9 +26,20 @@ import time
 import uuid
 from datetime import datetime
 
+IS_WINDOWS = os.name == "nt"
 HERE = os.path.abspath(__file__)
-STATE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
-                     "dynamic-island", "claude")
+
+
+def state_dir():
+    if IS_WINDOWS:
+        return os.path.join(os.environ.get("LOCALAPPDATA") or
+                            os.path.expanduser("~\\AppData\\Local"),
+                            "DynamicIsland", "claude")
+    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
+                        "dynamic-island", "claude")
+
+
+STATE = state_dir()
 SESSIONS = os.path.join(STATE, "sessions")
 APPROVALS = os.path.join(STATE, "approvals")
 ASK = os.path.join(STATE, "ask.json")
@@ -105,6 +117,17 @@ def read_proc_stat(pid):
 
 
 def ancestor_pids():
+    if IS_WINDOWS:
+        parents = windows_parent_map()
+        pids = []
+        pid = os.getppid()
+        seen = set()
+        while pid and pid not in (4,) and pid in parents and pid not in seen and len(pids) < 30:
+            seen.add(pid)
+            pid = parents[pid]
+            if pid and pid != 4:
+                pids.append(pid)
+        return pids
     pids = []
     stat = read_proc_stat(os.getppid())
     pid = parse_stat_ppid(stat) if stat else None
@@ -113,6 +136,31 @@ def ancestor_pids():
         stat = read_proc_stat(pid)
         pid = parse_stat_ppid(stat) if stat else None
     return pids
+
+
+def windows_parent_map():
+    class PROCESSENTRY32W(ctypes.Structure):
+        _fields_ = [("dwSize", ctypes.c_uint32), ("cntUsage", ctypes.c_uint32),
+                    ("th32ProcessID", ctypes.c_uint32), ("th32DefaultHeapID", ctypes.c_size_t),
+                    ("th32ModuleID", ctypes.c_uint32), ("cntThreads", ctypes.c_uint32),
+                    ("th32ParentProcessID", ctypes.c_uint32), ("pcPriClassBase", ctypes.c_long),
+                    ("dwFlags", ctypes.c_uint32), ("szExeFile", ctypes.c_wchar * 260)]
+    kernel32 = ctypes.windll.kernel32
+    snapshot = kernel32.CreateToolhelp32Snapshot(2, 0)
+    if snapshot == -1:
+        return {}
+    try:
+        entry = PROCESSENTRY32W()
+        entry.dwSize = ctypes.sizeof(entry)
+        parents = {}
+        if kernel32.Process32FirstW(snapshot, ctypes.byref(entry)):
+            while True:
+                parents[entry.th32ProcessID] = entry.th32ParentProcessID
+                if not kernel32.Process32NextW(snapshot, ctypes.byref(entry)):
+                    break
+        return parents
+    finally:
+        kernel32.CloseHandle(snapshot)
 
 
 # ---------------------------------------------------------------- describing a step
@@ -167,7 +215,8 @@ def cmd_hook():
     now = time.time()
     s = read_json(path, {}) or {}
     cwd = data.get("cwd") or s.get("cwd") or ""
-    s.update(id=session, cwd=cwd, project=os.path.basename(cwd.rstrip("/")) or cwd, updated=now)
+    slash = "/\\" if IS_WINDOWS else "/"
+    s.update(id=session, cwd=cwd, project=os.path.basename(cwd.rstrip(slash)) or cwd, updated=now)
     if data.get("session_title"):
         s["title"] = data["session_title"]
     if data.get("transcript_path"):
@@ -342,6 +391,8 @@ def usage_forecast(usage, now):
 
 
 def pid_alive(pid):
+    if IS_WINDOWS:
+        return windows_pid_alive(pid)
     try:
         os.kill(int(pid), 0)
         return True
@@ -349,11 +400,31 @@ def pid_alive(pid):
         return False
 
 
+def windows_pid_alive(pid):
+    try:
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x1000, False, int(pid))
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_uint32()
+            return bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code)) and code.value == 259)
+        finally:
+            kernel32.CloseHandle(handle)
+    except (TypeError, ValueError, OSError):
+        return False
+
+
 # ---------------------------------------------------------------- ask
 
 def find_claude():
-    extra = [os.path.expanduser(p) for p in ("~/.local/bin", "~/.claude/local", "~/.npm-global/bin",
-                                             "~/bin", "/usr/local/bin")]
+    if IS_WINDOWS:
+        extra = [os.path.expanduser(os.path.expandvars(p))
+                 for p in (r"%USERPROFILE%\.local\bin", r"%APPDATA%\npm",
+                           r"%LOCALAPPDATA%\Programs\claude", r"~\.claude\local")]
+    else:
+        extra = [os.path.expanduser(p) for p in ("~/.local/bin", "~/.claude/local", "~/.npm-global/bin",
+                                                 "~/bin", "/usr/local/bin")]
     return shutil.which("claude", path=os.pathsep.join([os.environ.get("PATH", "")] + extra))
 
 
@@ -379,8 +450,14 @@ def cmd_ask(args):
                      "session": session, "history": history, "text": "", "step": "Starting",
                      "started": time.time(), "pid": None})
     # Detach, so the island's command returns at once.
-    subprocess.Popen([sys.executable, HERE, "_run"], cwd=folder, start_new_session=True,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if IS_WINDOWS:
+        subprocess.Popen([sys.executable, HERE, "_run"], cwd=folder,
+                         creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200) |
+                         getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        subprocess.Popen([sys.executable, HERE, "_run"], cwd=folder, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def cmd_run():
@@ -399,8 +476,11 @@ def cmd_run():
         cmd += ["--resume", ask["session"]]
     env = dict(os.environ, **{ASK_ENV: "1"})
     try:
+        kwargs = {}
+        if IS_WINDOWS:
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
         proc = subprocess.Popen(cmd, cwd=ask["folder"], env=env, stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, **kwargs)
     except OSError as e:
         ask.update(state="error", message=str(e))
         write_json(ASK, ask)
@@ -458,8 +538,13 @@ def cmd_stop():
     ask["state"] = "stopped"
     write_json(ASK, ask)
     try:
-        os.killpg(os.getpgid(int(ask.get("pid"))), signal.SIGTERM)
-    except (TypeError, ValueError, OSError):
+        if IS_WINDOWS:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(int(ask.get("pid")))],
+                           capture_output=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+        else:
+            os.killpg(os.getpgid(int(ask.get("pid"))), signal.SIGTERM)
+    except (TypeError, ValueError, OSError, subprocess.SubprocessError):
         pass
     for name in os.listdir(APPROVALS):   # pending approvals go with it
         if name.endswith(".json"):
@@ -567,7 +652,8 @@ def cmd_permission(args):
     cwd = data.get("cwd") or ""
     decision = wait_for_decision(data.get("tool_name", ""), data.get("tool_input") or {}, wait,
                                  {"source": "session", "session": session,
-                                  "project": os.path.basename(cwd.rstrip("/")) or cwd, "folder": cwd})
+                                  "project": os.path.basename(cwd.rstrip("/\\" if IS_WINDOWS else "/")) or cwd,
+                                  "folder": cwd})
     if decision == "allow":
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest",
               "decision": {"behavior": "allow"}}}))
@@ -626,6 +712,10 @@ def cmd_focus(args):
     pids = session.get("pids") if session else None
     if not pids:
         sys.exit(1)
+    if IS_WINDOWS:
+        if not windows_focus(pids):
+            sys.exit(1)
+        return
     ensure_dirs()
     path = os.path.join(STATE, "dynamic-island-focus.js")
     script = "const pids = %s;\nconst wins = workspace.windowList ? workspace.windowList() : workspace.clientList();\nfor (const pid of pids) { const w = wins.find(c => c.pid === pid && !c.skipTaskbar); if (w) { if (workspace.windowList) workspace.activeWindow = w; else workspace.activeClient = w; break; } }\n" % json.dumps(pids)
@@ -663,6 +753,29 @@ def run_dbus(command):
         return subprocess.CompletedProcess(command, 1, "", "")
 
 
+def windows_focus(pids):
+    user32 = ctypes.windll.user32
+    windows = {}
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def visit(hwnd, _):
+        if not user32.IsWindowVisible(hwnd) or user32.GetWindow(hwnd, 4):
+            return True
+        get_pid = ctypes.c_ulong()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(get_pid))
+        windows.setdefault(get_pid.value, hwnd)
+        return True
+
+    user32.EnumWindows(visit, 0)
+    for pid in pids:
+        hwnd = windows.get(pid)
+        if hwnd:
+            if user32.IsIconic(hwnd):
+                user32.ShowWindow(hwnd, 9)
+            return bool(user32.SetForegroundWindow(hwnd))
+    return False
+
+
 # ---------------------------------------------------------------- install / uninstall
 
 def ours(entry):
@@ -698,7 +811,10 @@ def cmd_install(args=None):
     before = json.dumps(settings, sort_keys=True)
     # Does nothing once the widget is removed (e.g. from the KDE Store, where uninstall.sh never
     # runs), instead of every hook failing on a missing file.
-    command = "test ! -f '%s' || python3 '%s'" % (HERE, HERE)
+    if IS_WINDOWS:
+        command = '"%s" "%s"' % (sys.executable, HERE)
+    else:
+        command = "test ! -f '%s' || python3 '%s'" % (HERE, HERE)
     hooks = settings.setdefault("hooks", {})
     for event in HOOK_EVENTS:
         entries = [e for e in hooks.get(event, []) if not ours(e)]

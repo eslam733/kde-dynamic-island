@@ -274,6 +274,63 @@ class IslandClaudeTest(unittest.TestCase):
         with open(self.settings_file()) as f:
             self.assertEqual(f.read(), before)
 
+    def test_state_dir_windows(self):
+        local_app_data = r"C:\Users\me\AppData\Local"
+        with mock.patch.object(self.module, "IS_WINDOWS", True), \
+                mock.patch.dict(os.environ, {"LOCALAPPDATA": local_app_data}):
+            self.assertEqual(self.module.state_dir(),
+                             os.path.join(local_app_data, "DynamicIsland", "claude"))
+
+    def test_install_windows_quotes_paths(self):
+        here = r"C:\Users\إسلام\AppData\Local\Programs\DynamicIsland\claude\island-claude.py"
+        executable = r"C:\Program Files\Dynamic Island\python\python.exe"
+        with mock.patch.object(self.module, "IS_WINDOWS", True), \
+                mock.patch.object(self.module, "HERE", here), \
+                mock.patch.object(self.module.sys, "executable", executable):
+            self.module.cmd_install()
+            installed = self.module.load_settings()
+            command = '"%s" "%s" hook' % (executable, here)
+            self.assertEqual(installed["hooks"]["UserPromptSubmit"][-1]["hooks"][0]["command"], command)
+            self.assertTrue(installed["statusLine"]["command"].endswith(" statusline"))
+            self.module.cmd_uninstall()
+            uninstalled = self.module.load_settings()
+            self.assertNotIn("hooks", uninstalled)
+            self.assertNotIn("statusLine", uninstalled)
+
+    def test_stop_windows_uses_taskkill(self):
+        self.module.ensure_dirs()
+        self.module.write_json(self.module.ASK, {"pid": 4242})
+        with mock.patch.object(self.module, "IS_WINDOWS", True), \
+                mock.patch.object(self.module.subprocess, "run") as run, \
+                mock.patch.object(self.module.os, "killpg") as killpg:
+            self.module.cmd_stop()
+        run.assert_called_once_with(["taskkill", "/T", "/F", "/PID", "4242"],
+                                    capture_output=True,
+                                    creationflags=getattr(self.module.subprocess, "CREATE_NO_WINDOW", 0x08000000))
+        killpg.assert_not_called()
+
+    def test_pid_alive_windows_never_calls_os_kill(self):
+        with mock.patch.object(self.module, "IS_WINDOWS", True), \
+                mock.patch.object(self.module.os, "kill", side_effect=AssertionError), \
+                mock.patch.object(self.module, "windows_pid_alive", return_value=True):
+            self.assertTrue(self.module.pid_alive(5))
+
+    def test_ancestor_pids_windows(self):
+        with mock.patch.object(self.module, "IS_WINDOWS", True), \
+                mock.patch.object(self.module, "windows_parent_map", return_value={10: 20, 20: 30, 30: 4}), \
+                mock.patch.object(self.module.os, "getppid", return_value=10):
+            self.assertEqual(self.module.ancestor_pids(), [20, 30])
+
+    def test_focus_windows_calls_windows_focus(self):
+        self.module.ensure_dirs()
+        self.module.write_json(os.path.join(self.module.SESSIONS, "sid.json"), {"pids": [7, 8]})
+        with mock.patch.object(self.module, "IS_WINDOWS", True), \
+                mock.patch.object(self.module, "windows_focus", return_value=True) as focus, \
+                mock.patch.object(self.module, "run_dbus") as dbus:
+            self.module.cmd_focus(["sid"])
+        focus.assert_called_once_with([7, 8])
+        dbus.assert_not_called()
+
     def test_install_permission_approval_hook_is_clamped_idempotent_and_uninstallable(self):
         user_hook = {"matcher": "User", "hooks": [{"type": "command", "command": "echo user"}]}
         settings = {"hooks": {"PermissionRequest": [user_hook]}}
