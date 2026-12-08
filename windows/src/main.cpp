@@ -46,7 +46,9 @@ bool knownSharedWarning(const QString &message)
 
 void logMessage(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
-    if (type >= QtWarningMsg && !knownSharedWarning(message)) {
+    // QtInfoMsg sorts after the warning types in QtMsgType, so name each one.
+    const bool problem = type == QtWarningMsg || type == QtCriticalMsg || type == QtFatalMsg;
+    if (problem && !knownSharedWarning(message)) {
         ++qmlWarnings;
     }
     const char *level = type == QtDebugMsg ? "debug" : type == QtInfoMsg ? "info"
