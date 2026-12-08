@@ -128,8 +128,9 @@ Item {
         if (!ready) {
             return;
         }
-        // While a film or game is full screen the island is hidden: everyday messages wait.
-        if (fullScreenQuiet && !urgentToast(toast)) {
+        // While a film or game is full screen the island is hidden: everyday messages wait
+        // (all of them where the island can't show over a full-screen window).
+        if (fullScreenQuiet && !(canShowOverFullScreen && urgentToast(toast))) {
             heldNotifications.push(toast);
             heldInFullScreen = true;
             return;
@@ -1719,6 +1720,7 @@ Item {
     // there, and only calls and urgent alerts get through until the film or game ends.
     property var fullScreenOn: ({})
     property bool heldInFullScreen: false
+    property bool canShowOverFullScreen: true   // false on Plasma 6: KWin stacks the island under it
     readonly property bool hideInFullScreen: cfg.hideInFullScreen !== false
     readonly property bool fullScreenQuiet: hideInFullScreen && Object.keys(fullScreenOn).length > 0
     function setFullScreen(key, on) {

@@ -93,7 +93,7 @@ Click the island to open it.
 - **Without music:** a big clock, dates, weather, today's meetings, prayer and water tracker, clipboard history, quick toggles and phone battery.
 - **With music:** big album art, synced lyrics, a progress bar you can drag, and controls.
 - **Quiet mode** holds everyday notifications and shows them later as a summary.
-- **Full screen:** the island hides while a film or game is full screen. Calls and urgent alerts still show; everything else waits and appears when you leave full screen.
+- **Full screen:** the island hides while a film or game is full screen. Calls and urgent alerts still show (on Plasma 6 they wait too: KWin keeps the island under a full-screen window); everything else waits and appears when you leave full screen.
 
 <p align="center">
   <img src="screenshots/quick-toggles.png" alt="Quick toggles" width="438">

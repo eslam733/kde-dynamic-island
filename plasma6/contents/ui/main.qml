@@ -33,6 +33,8 @@ PlasmoidItem {
         src: sys
         cfg: Plasmoid.configuration
         screenGeometry: root.screenGeometry
+        // KWin keeps the island's windows under a full-screen window, so nothing can show over a film.
+        canShowOverFullScreen: false
     }
 
     // The widget's global shortcut (Settings → Keyboard Shortcuts) opens Ask Claude, or the island.
