@@ -30,7 +30,7 @@ A black pill at the top centre of the screen that shows what is happening right 
 - Calls: a green pill with a timer and a mute button. Meetings: a heads-up before each one from your calendar's private link, with a Join button.
 - Notifications in the island instead of KDE's pop-ups, with the app's buttons. Volume and brightness bar, downloads and download speed, screen recording, keyboard layout and Caps Lock.
 - Focus timer, timers, health reminders (water, stand up, eyes), a water counter and an end-of-day summary.
-- Prayer times for your location with a soft chime or your own adhan, Hijri date, prayer tracker and Ramadan countdowns.
+- Prayer times for your location with a soft chime or your own adhan, Hijri date, prayer tracker and Ramadan countdowns. Optional adhkar and Quran verses, the morning and evening adhkar, and a tasbeeh counter.
 - Claude Code (optional, off by default): see what Claude is doing, answer its permission questions with Allow / Deny, ask it something with Meta+C, and see your usage.
 - Arabic interface (right to left), one island per screen, quick toggles, phone battery via KDE Connect.
 

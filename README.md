@@ -115,6 +115,7 @@ Paste your calendar's private iCal link in the settings.
 - A heads-up 10 minutes before, then a soft chime or your own adhan.
 - "Maghrib in 25m" in the small pill, the Hijri date, a prayer tracker, and Iftar and Suhoor countdowns in Ramadan.
 - Your location and calculation method are found for you. Times match AlAdhan to the minute.
+- **Adhkar and verses** (off by default; turn on under Prayer times): a short dhikr or a Quran verse every hour, the morning adhkar after Fajr and the evening adhkar after Asr, and a counter in the open island (tap to count, or open it from the أذكار / تسبيح button). Arabic text, no sound, nothing sent over the network.
 
 <p align="center">
   <img src="screenshots/prayer.png" alt="Prayer heads-up" width="398">
@@ -207,7 +208,7 @@ Everything can be turned off or adjusted in **Dynamic Island Settings** (KDE) or
 | Daily | Water goal, break suggestion, end-of-day summary time |
 | Alerts | Keyboard and Caps Lock chips, privacy dots, heat warnings, update alerts, Copied preview, phone (KDE Connect) |
 | Health reminders | On or off, and each reminder's interval |
-| Prayer times | On or off, countdown window, heads-up minutes, Hijri date adjustment, adhan file, chime |
+| Prayer times | On or off, countdown window, heads-up minutes, Hijri date adjustment, adhan file, chime, adhkar and verses (how often, verses, morning and evening adhkar) |
 
 </details>
 
@@ -262,6 +263,10 @@ It looks and works the same, sitting just under GNOME's top bar. Not on GNOME: d
 ## How it works
 
 `shared/` holds the island itself; `plasma5/` and `plasma6/` connect it to each Plasma version, and `install.sh` merges them. `gnome/` is the GNOME Shell extension. On KDE the island is drawn in a fixed-size, click-through window so it can change shape smoothly, with a small invisible window over the pill for clicks and scrolling.
+
+## Credits
+
+Adhkar from [Seen-Arabic/Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) (MIT). Quran text from the [Tanzil Project](https://tanzil.net) (CC BY 3.0), unchanged. `tools/adhkar/build.py` builds the island's data from them.
 
 ## License
 
