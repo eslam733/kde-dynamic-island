@@ -287,6 +287,11 @@ class IslandView extends St.Widget {
     }
 
     // ------------------------------------------------------------ mouse
+    // The adhkar counter is what's showing (not a message over it).
+    _counterOpen() {
+        return this._logic.adhkarPanel && this._logic.mode === 'expanded';
+    }
+
     // Whether the event is on one of the island's buttons (chips, music controls). Those get
     // the press and release themselves: on newer GNOME a button only clicks when its ancestors
     // let the events through.
@@ -302,7 +307,8 @@ class IslandView extends St.Widget {
         if (this._onButton(event))
             return Clutter.EVENT_PROPAGATE;
         const primary = event.get_button() === Clutter.BUTTON_PRIMARY;
-        if (primary && this._isDoubleClick(event)) {
+        // On the counter, quick taps are counts, not double-clicks.
+        if (primary && !this._counterOpen() && this._isDoubleClick(event)) {
             this._returnHome();
             return Clutter.EVENT_STOP;
         }
@@ -360,7 +366,7 @@ class IslandView extends St.Widget {
         this._press = null;
         if (this._mover.release())
             return Clutter.EVENT_STOP;
-        if (wasPressed && !this._dragged && this._logic.adhkarPanel &&
+        if (wasPressed && !this._dragged && this._counterOpen() &&
             event.get_button() === Clutter.BUTTON_PRIMARY) {
             this._logic.adhkarTap();
             return Clutter.EVENT_STOP;
@@ -422,7 +428,7 @@ class IslandView extends St.Widget {
             return Clutter.EVENT_STOP;
         }
         this._sideways = 0;
-        if (this._logic.adhkarPanel) {
+        if (this._counterOpen()) {
             this._faces.find(face => face.mode === 'expanded').scrollCounter(dy);
             return Clutter.EVENT_STOP;
         }

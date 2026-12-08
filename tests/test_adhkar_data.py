@@ -76,6 +76,12 @@ class AdhkarDataTest(unittest.TestCase):
         self.assertIn("tanzil.net", joined)
         self.assertIn("Morning-And-Evening-Adhkar-DB", joined)
 
+    def test_review_file_carries_tanzil_notice(self):
+        with open(os.path.join(ROOT, "docs", "adhkar-review.md"), encoding="utf-8") as f:
+            review = f.read()
+        self.assertIn("PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK", review)
+        self.assertIn("https://tanzil.net", review)
+
     def test_generated_files_are_up_to_date(self):
         result = subprocess.run([sys.executable, BUILD, "--check"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

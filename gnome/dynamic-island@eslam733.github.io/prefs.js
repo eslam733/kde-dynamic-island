@@ -77,16 +77,22 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
                 _('Minutes before it, 0 = never'), 240),
             spinRow(settings, 'prayer-heads-up-minutes', _('Heads-up before prayer'), minutes, 60),
             switchRow(settings, 'prayer-chime', _('Soft chime at prayer time')),
-            switchRow(settings, 'adhkar-enabled', _('Show adhkar and verses')),
-            spinRow(settings, 'adhkar-minutes', _('A dhikr or verse every'), _('0 = only morning and evening'), 240),
-            switchRow(settings, 'adhkar-verses', _('Include Quran verses')),
-            switchRow(settings, 'adhkar-morning-evening', _('Offer the morning and evening adhkar'),
-                _('Needs prayer times')),
         ];
         group(page, _('Prayer times'), [switchRow(settings, 'prayer-enabled', _('Show Islamic prayer times')),
             ...prayerRows]);
         for (const row of prayerRows)
             settings.bind('prayer-enabled', row, 'sensitive', Gio.SettingsBindFlags.GET);
+
+        // Adhkar work without prayer times; only the morning and evening offer needs them.
+        const adhkarRows = [
+            spinRow(settings, 'adhkar-minutes', _('A dhikr or verse every'), _('0 = only morning and evening'), 240),
+            switchRow(settings, 'adhkar-verses', _('Include Quran verses')),
+            switchRow(settings, 'adhkar-morning-evening', _('Offer the morning and evening adhkar'),
+                _('Needs prayer times')),
+        ];
+        group(page, _('Adhkar'), [switchRow(settings, 'adhkar-enabled', _('Show adhkar and verses')), ...adhkarRows]);
+        for (const row of adhkarRows)
+            settings.bind('adhkar-enabled', row, 'sensitive', Gio.SettingsBindFlags.GET);
 
         // Detected by the extension (ipinfo.io); only shown here.
         const showLocation = () => {

@@ -66,6 +66,8 @@ export class IslandLogic extends EventEmitter {
         this.meetings = null;
         this.adhkarPanel = false;
         this.adhkarState = null;
+        this._adhkarSaved = null; // the set put aside while a single dhikr is open
+        this._adhkarAdvancedAt = 0; // when the counter last moved to the next dhikr
         this.adhkarDone = '';
         this._adhkarHourly = null;
         this._adhkarDue = 0;
@@ -105,6 +107,8 @@ export class IslandLogic extends EventEmitter {
                 this._adhkarDue = 0;
             if (key === 'adhkar-enabled' && !this.adhkarOn) {
                 this.closeAdhkar();
+                this.adhkarState = null;
+                this._adhkarSaved = null;
                 this.toastQueue = this.toastQueue.filter(t => !t.adhkar);
                 if (this.currentToast?.adhkar)
                     this.finishToast();
@@ -297,13 +301,23 @@ export class IslandLogic extends EventEmitter {
 
     // Opens the counter with a set ("morning", "evening", "tasbeeh"), continuing one in progress.
     openAdhkar(kind) {
+        this._putBackSet();
         if (!this.adhkarState || this.adhkarState.kind !== kind)
             this.adhkarState = {kind, set: AdhkarRules.setFor(Adhkar, kind), index: 0, count: 0};
         this._showAdhkarPage();
     }
 
+    // Brings back the set put aside for a single dhikr.
+    _putBackSet() {
+        if (this.adhkarState?.kind === 'one') {
+            this.adhkarState = this._adhkarSaved;
+            this._adhkarSaved = null;
+        }
+    }
+
     _showAdhkarPage() {
         this.adhkarDone = '';
+        this._adhkarAdvancedAt = 0;
         this.adhkarPanel = true;
         this._adhkarInactiveTimer.restart();
         this.setExpanded(true);
@@ -316,6 +330,9 @@ export class IslandLogic extends EventEmitter {
         const item = Adhkar.SHORT[index];
         if (!item)
             return;
+        // A set in progress is put aside, not lost, and comes back when this dhikr is done or closed.
+        if (this.adhkarState && this.adhkarState.kind !== 'one')
+            this._adhkarSaved = this.adhkarState;
         this.adhkarState = {kind: 'one', set: [item], index: 0, count: 0};
         this._showAdhkarPage();
     }
@@ -323,6 +340,8 @@ export class IslandLogic extends EventEmitter {
     adhkarTap() {
         if (!this.adhkarState || this.adhkarDone)
             return;
+        if (AdhkarRules.tapPaused(this._adhkarAdvancedAt, Date.now()))
+            return; // just moved on: let the next dhikr be read first
         this._adhkarStep(AdhkarRules.tap(this.adhkarState));
     }
 
@@ -337,16 +356,20 @@ export class IslandLogic extends EventEmitter {
         const kind = this.adhkarState.kind;
         if (result.finished) {
             this.adhkarDone = 'تقبل الله';
-            this.adhkarState = null;
+            this.adhkarState = kind === 'one' ? this._adhkarSaved : null;
+            this._adhkarSaved = null;
             this._adhkarDoneTimer.restart();
         } else {
             this.adhkarState = {kind, set: result.state.set, index: result.state.index, count: result.state.count};
+            if (result.advanced)
+                this._adhkarAdvancedAt = Date.now();
         }
         this._changed();
     }
 
     // Closes the page and the island; a set in progress keeps its place.
     closeAdhkar() {
+        this._putBackSet();
         this._adhkarInactiveTimer.stop();
         this._adhkarDoneTimer.stop();
         this.adhkarDone = '';

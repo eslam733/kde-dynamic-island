@@ -260,11 +260,16 @@ class ToastFace extends Face {
         this.height = Math.max(78, 40 + 22 * lines) + ((toast.actions ?? []).length ? 34 : 0);
         this._body.text = toast.body ?? '';
         this._body.visible = !!toast.body;
-        for (const child of this._actions.get_children())
-            child.destroy();
-        for (const action of toast.actions ?? []) {
-            const button = makeChip(action.label, () => this._logic.handleToastAction(action.name));
-            this._actions.add_child(button);
+        // The buttons are built once per message (update runs every clock tick; rebuilding them
+        // would flicker and lose clicks).
+        if (this._actionsFor !== toast) {
+            this._actionsFor = toast;
+            for (const child of this._actions.get_children())
+                child.destroy();
+            for (const action of toast.actions ?? []) {
+                const button = makeChip(action.label, () => this._logic.handleToastAction(action.name));
+                this._actions.add_child(button);
+            }
         }
         this._actions.visible = (toast.actions ?? []).length > 0;
     }

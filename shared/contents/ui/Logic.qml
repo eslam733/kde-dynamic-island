@@ -917,6 +917,8 @@ Item {
     readonly property string adhkarWindow: AdhkarRules.windowAt(new Date(now), todayTimes)
     property bool adhkarPanel: false
     property var adhkarState: null           // { kind, set, index, count } while a set is in progress
+    property var adhkarSaved: null           // the set put aside while a single dhikr is open
+    property double adhkarAdvancedAt: 0      // when the counter last moved to the next dhikr
     property string adhkarDone: ""           // "تقبل الله" for a moment after the last dhikr
     property double adhkarDue: 0             // when the next hourly dhikr/verse is due (ms)
     property var adhkarHourly: null          // nextHourly's state
@@ -924,10 +926,15 @@ Item {
     // "Later" per window: { key, until, count } for "morning" and "evening".
     property var adhkarLaterState: ({ morning: null, evening: null })
 
+    // A new interval applies at once (not after the old one runs out).
+    readonly property int adhkarMinutesSetting: cfg.adhkarMinutes
+    onAdhkarMinutesSettingChanged: adhkarDue = 0
+
     onAdhkarOnChanged: {
         if (!adhkarOn) {
             closeAdhkar();
             adhkarState = null;
+            adhkarSaved = null;
             adhkarDue = 0;
             toastQueue = toastQueue.filter(function (t) { return !t.adhkar; });
             if (currentToast && currentToast.adhkar) {
@@ -1061,6 +1068,7 @@ Item {
 
     // Opens the counter with a set ("morning", "evening", "tasbeeh"), continuing one in progress.
     function openAdhkar(kind) {
+        putBackSet();
         if (!adhkarState || adhkarState.kind !== kind) {
             adhkarState = { kind: kind, set: AdhkarRules.setFor(Adhkar, kind), index: 0, count: 0 };
         }
@@ -1073,12 +1081,25 @@ Item {
         if (!item) {
             return;
         }
+        // A set in progress is put aside, not lost, and comes back when this dhikr is done or closed.
+        if (adhkarState && adhkarState.kind !== "one") {
+            adhkarSaved = adhkarState;
+        }
         adhkarState = { kind: "one", set: [item], index: 0, count: 0 };
         showAdhkarPage();
     }
 
+    // Brings back the set put aside for a single dhikr.
+    function putBackSet() {
+        if (adhkarState && adhkarState.kind === "one") {
+            adhkarState = adhkarSaved;
+            adhkarSaved = null;
+        }
+    }
+
     function showAdhkarPage() {
         adhkarDone = "";
+        adhkarAdvancedAt = 0;
         claudePanel = false;
         claudeAskOpen = false;
         adhkarPanel = true;
@@ -1090,9 +1111,15 @@ Item {
         if (!adhkarState || adhkarDone) {
             return;
         }
+        if (AdhkarRules.tapPaused(adhkarAdvancedAt, Date.now())) {
+            return;   // just moved on: let the next dhikr be read first
+        }
         adhkarIdle.restart();
         const r = AdhkarRules.tap(adhkarState);
         adhkarState = { kind: adhkarState.kind, set: r.state.set, index: r.state.index, count: r.state.count };
+        if (r.advanced) {
+            adhkarAdvancedAt = Date.now();
+        }
         if (r.finished) {
             finishAdhkar();
         }
@@ -1112,12 +1139,15 @@ Item {
 
     function finishAdhkar() {
         adhkarDone = "تقبل الله";
-        adhkarState = null;
+        const single = adhkarState && adhkarState.kind === "one";
+        adhkarState = single ? adhkarSaved : null;
+        adhkarSaved = null;
         adhkarDoneTimer.restart();
     }
 
     // Closes the page; a set in progress keeps its place.
     function closeAdhkar() {
+        putBackSet();
         adhkarIdle.stop();
         adhkarDoneTimer.stop();
         adhkarDone = "";

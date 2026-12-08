@@ -950,7 +950,10 @@ Item {
                     elide: win.toastArabic ? Text.ElideNone : Text.ElideRight
                     wrapMode: win.toastArabic ? Text.WordWrap : Text.NoWrap
                     maximumLineCount: win.toastArabic ? 4 : 1
-                    horizontalAlignment: win.toastArabic ? Text.AlignRight : Text.AlignLeft
+                    // A dhikr or verse sits on the right in both interfaces (not mirrored away in the
+                    // Arabic one); other messages keep the alignment that follows their text.
+                    horizontalAlignment: win.toastArabic ? Text.AlignRight : undefined
+                    LayoutMirroring.enabled: win.toastArabic ? false : win.island.isArabic
                     textFormat: Text.PlainText
                 }
                 PC3.Label {
@@ -958,7 +961,10 @@ Item {
                     text: win.shownToast.body || ""
                     color: win.subtleColor
                     font.pixelSize: 12
-                    horizontalAlignment: win.toastArabic ? Text.AlignRight : Text.AlignLeft
+                    // A dhikr or verse sits on the right in both interfaces (not mirrored away in the
+                    // Arabic one); other messages keep the alignment that follows their text.
+                    horizontalAlignment: win.toastArabic ? Text.AlignRight : undefined
+                    LayoutMirroring.enabled: win.toastArabic ? false : win.island.isArabic
                     elide: Text.ElideRight
                     maximumLineCount: 1
                     wrapMode: Text.NoWrap

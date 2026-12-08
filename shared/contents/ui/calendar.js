@@ -303,8 +303,10 @@ function meetings(text, from, to, calendarUrl) {
     });
 
     var out = [];
+    // Meetings starting in [from, to], and ones already in progress at `from` (so "is a meeting
+    // on now?" stays true until it ends).
     function add(ev, start, end) {
-        if (start >= from && start <= to) {
+        if (start <= to && end > from) {
             out.push({
                 uid: (prop(ev, "UID") || {}).value || "",
                 title: unescapeText((prop(ev, "SUMMARY") || {}).value) || "Meeting",

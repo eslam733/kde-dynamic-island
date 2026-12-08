@@ -28,7 +28,7 @@ as_module() {
 }
 as_module prayer.js 'METHODS, HANAFI, methodForCountry, compute, next'
 as_module adhkar.js 'MORNING, EVENING, SHORT, TASBEEH, VERSES, CREDITS'
-as_module adhkarRules.js 'windowAt, windowKey, shouldOffer, setFor, nextHourly, tap, skip, fontSizeFor'
+as_module adhkarRules.js 'windowAt, windowKey, shouldOffer, setFor, nextHourly, tap, tapPaused, skip, fontSizeFor'
 as_module calendar.js 'meetings, parseLines, ownerFromUrl'
 
 glib-compile-schemas "$DEST/schemas"

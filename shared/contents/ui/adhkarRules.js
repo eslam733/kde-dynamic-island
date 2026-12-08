@@ -119,6 +119,13 @@ function tap(state) {
     return { state: { set: state.set, index: state.index + 1, count: 0 }, advanced: true, finished: false };
 }
 
+// After the counter moves to the next dhikr, taps are ignored for a moment, so a quick extra tap
+// doesn't count on a dhikr you haven't read yet. `advancedAt` is when it moved (0 = not yet).
+var TAP_PAUSE_MS = 600;
+function tapPaused(advancedAt, nowMs) {
+    return advancedAt > 0 && nowMs - advancedAt < TAP_PAUSE_MS;
+}
+
 // Skip to the next dhikr; finished when there is none.
 function skip(state) {
     if (state.index + 1 >= state.set.length) {

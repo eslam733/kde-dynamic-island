@@ -130,3 +130,10 @@ test('fontSizeFor shrinks long texts down to 12', () => {
         previous = size;
     }
 });
+
+test('tapPaused: taps right after moving to the next dhikr are ignored for a moment', () => {
+    assert.equal(R.tapPaused(0, 5000), false);           // nothing advanced yet
+    assert.equal(R.tapPaused(10000, 10000), true);
+    assert.equal(R.tapPaused(10000, 10599), true);
+    assert.equal(R.tapPaused(10000, 10600), false);
+});

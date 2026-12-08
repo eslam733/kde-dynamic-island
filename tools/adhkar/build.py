@@ -127,7 +127,10 @@ def build():
         for i, item in enumerate(items, 1):
             review += ["%d. %s" % (i, item["text"]), "   - %s (%d) · %s" % (item["countLabel"], item["count"],
                                                                           item["source"] or "—"), ""]
-    review += ["## Verses — %d" % len(verses), ""]
+    review += ["## Verses — %d" % len(verses), "",
+               "Quran text from the Tanzil Project (https://tanzil.net), copied verbatim:", "", "```"]
+    review += [line[1:].rstrip() if line.startswith("#") else line for line in notice]
+    review += ["```", ""]
     for i, v in enumerate(verses, 1):
         ref = "%d:%d" % (v["sura"], v["ayah"]) + ("-%d" % v["ayahEnd"] if v["ayahEnd"] != v["ayah"] else "")
         review += ["%d. %s" % (i, v["text"]), "   - %s %s" % (v["surah"], ref), ""]
