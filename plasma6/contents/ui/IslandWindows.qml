@@ -36,10 +36,6 @@ QtObject {
         mainItem: IslandView {
             id: view
             island: islandWindows.island
-            // Lifts a little while it's being moved.
-            transformOrigin: Item.Top
-            scale: islandWindows.mover.moving ? 1.06 : 1
-            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
         }
     }
 

@@ -16,6 +16,17 @@ QtObject {
     property point startOffset: Qt.point(0, 0)
     property point pressGlobal: Qt.point(0, 0)
 
+    // The mouse can report a position every few milliseconds; the island follows the latest one
+    // once per frame, so moves never queue up behind each other.
+    property point pendingGlobal: Qt.point(0, 0)
+    property bool pending: false
+    property Timer frame: Timer {
+        interval: 16
+        repeat: true
+        running: mover.moving
+        onTriggered: mover.applyPending()
+    }
+
     readonly property point savedOffset: Qt.point(island.cfg.offsetX || 0, island.cfg.offsetY || 0)
     readonly property point offset: moving ? liveOffset : savedOffset
 
@@ -42,6 +53,7 @@ QtObject {
     }
 
     function lift(globalPoint) {
+        pending = false;
         startOffset = offset;
         liveOffset = offset;
         pressGlobal = globalPoint;
@@ -49,6 +61,16 @@ QtObject {
     }
 
     function dragTo(globalPoint) {
+        pendingGlobal = globalPoint;
+        pending = true;
+    }
+
+    function applyPending() {
+        if (!pending) {
+            return;
+        }
+        pending = false;
+        const globalPoint = pendingGlobal;
         const homeX = screenRect.x + screenRect.width / 2;
         const homeY = screenRect.y + island.topMargin;
         const x = clampX(homeX + startOffset.x + globalPoint.x - pressGlobal.x);
@@ -57,6 +79,7 @@ QtObject {
     }
 
     function drop() {
+        applyPending();
         island.cfg.offsetX = liveOffset.x;
         island.cfg.offsetY = liveOffset.y;
         moving = false;

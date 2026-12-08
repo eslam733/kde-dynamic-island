@@ -18,7 +18,7 @@ MouseArea {
 
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-    cursorShape: view.hotItem ? Qt.PointingHandCursor : Qt.ArrowCursor
+    cursorShape: mover && mover.moving ? Qt.ClosedHandCursor : view.hotItem ? Qt.PointingHandCursor : Qt.ArrowCursor
 
     property real verticalScroll: 0
     property real sidewaysScroll: 0
