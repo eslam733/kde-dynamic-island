@@ -39,6 +39,8 @@ export default class DynamicIslandExtension extends Extension {
         this._reminders = new Reminders(this._logic);
         this._prayer = new PrayerTimes(this._logic, this._http);
         this._meetings = new Meetings(this._logic, this._http);
+        this._logic.setPrayer(this._prayer);
+        this._logic.setMeetings(this._meetings);
         this._lyrics = new Lyrics(this._logic, this._http);
         this._view = new IslandView({
             logic: this._logic, prayer: this._prayer, meetings: this._meetings, lyrics: this._lyrics,

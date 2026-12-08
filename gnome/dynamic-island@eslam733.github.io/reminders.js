@@ -50,9 +50,9 @@ export class Reminders {
         this._settings.connectObject('changed', (_s, key) => {
             if (key.endsWith('-minutes') && !key.startsWith('prayer'))
                 this._due = {};
-            this._timer.setRunning(this._settings.get_boolean('reminders-enabled'));
+            this._timer.setRunning(true);
         }, this);
-        this._timer.setRunning(this._settings.get_boolean('reminders-enabled'));
+        this._timer.setRunning(true);
     }
 
     destroy() {
@@ -65,7 +65,9 @@ export class Reminders {
         const nowMs = Date.now();
 
         // No reminders while you're away; a break of 5+ minutes counts as having moved and rested.
-        if (Main.sessionMode.isLocked || idleMs >= AWAY_AFTER_MS) {
+        const paused = Main.sessionMode.isLocked || idleMs >= AWAY_AFTER_MS;
+        this._logic.checkAdhkar(paused);
+        if (paused) {
             if (!this._awaySince)
                 this._awaySince = nowMs - idleMs;
             return;
@@ -82,6 +84,9 @@ export class Reminders {
 
         // Probably in a call: try again on the next check.
         if (this._logic.audio.micActive)
+            return;
+
+        if (!this._settings.get_boolean('reminders-enabled'))
             return;
 
         for (const r of this._reminders) {

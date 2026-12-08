@@ -41,7 +41,7 @@ class IslandView extends St.Widget {
         this.set_pivot_point(0.5, 0);
 
         this._faces = [
-            new IdleFace(this), new MusicFace(), new TimerFace(), new OsdFace(), new ToastFace(),
+            new IdleFace(this), new MusicFace(), new TimerFace(), new OsdFace(), new ToastFace(logic),
             new ExpandedFace(logic),
         ];
         for (const face of this._faces)
@@ -115,6 +115,8 @@ class IslandView extends St.Widget {
 
     // The music panel grows a line when the song has synced lyrics.
     get expandedHeight() {
+        if (this._logic.adhkarPanel)
+            return 300;
         if (!this._logic.hasPlayer)
             return 134;
         return this.hasLyrics ? 256 : 232;
@@ -134,7 +136,7 @@ class IslandView extends St.Widget {
         case 'music': return [320 + mic, 32];
         case 'timer': return [196 + mic, 32];
         case 'osd': return [300, 38];
-        case 'toast': return [400, 78];
+        case 'toast': return [400, this._faces.find(face => face.mode === 'toast').height];
         case 'expanded': return [440, this.expandedHeight];
         default: return this._hiddenWhenIdle ? [60, 8] : [idleWidth(this.upcoming) + mic, 30];
         }
@@ -256,6 +258,11 @@ class IslandView extends St.Widget {
     _onRelease(event) {
         const wasPressed = !!this._press;
         this._press = null;
+        if (wasPressed && !this._dragged && this._logic.adhkarPanel &&
+            event.get_button() === Clutter.BUTTON_PRIMARY && !(event.get_source() instanceof St.Button)) {
+            this._logic.adhkarTap();
+            return Clutter.EVENT_STOP;
+        }
         if (wasPressed && !this._dragged)
             this._click(event.get_button());
         return Clutter.EVENT_STOP;
@@ -308,6 +315,10 @@ class IslandView extends St.Widget {
             return Clutter.EVENT_STOP;
         }
         this._sideways = 0;
+        if (this._logic.adhkarPanel) {
+            this._faces.find(face => face.mode === 'expanded').scrollCounter(dy);
+            return Clutter.EVENT_STOP;
+        }
         this._vertical += dy;
         while (Math.abs(this._vertical) >= 1) {
             const step = this._vertical > 0 ? 1 : -1;

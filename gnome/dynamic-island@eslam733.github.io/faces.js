@@ -10,6 +10,7 @@ import St from 'gi://St';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {COLORS} from './logic.js';
+import * as AdhkarRules from './adhkarRules.js';
 import {formatDate} from './util.js';
 import {
     AlbumArt, EqBars, LevelBar, Marquee, MiniBattery, ProgressRing, makeChip, makeIconButton,
@@ -195,8 +196,9 @@ class OsdFace extends Face {
 // ------------------------------------------------------------ toast (notifications & messages)
 export const ToastFace = GObject.registerClass(
 class ToastFace extends Face {
-    _init() {
+    _init(logic) {
         super._init('toast', 400, 78, {layout_manager: new Clutter.BinLayout()});
+        this._logic = logic;
         const box = new St.BoxLayout({style_class: 'island-toast', x_expand: true});
         const iconHolder = new St.Widget({width: 46, height: 46, y_align: Clutter.ActorAlign.CENTER,
             layout_manager: new Clutter.BinLayout()});
@@ -214,8 +216,13 @@ class ToastFace extends Face {
         captionRow.add_child(this._dot);
         captionRow.add_child(this._caption);
         this._title = label('island-toast-title');
+        this._title.clutter_text.line_wrap = true;
+        this._title.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        this._title.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+        this._title.clutter_text.set_line_alignment(Pango.Alignment.RIGHT);
         this._body = label('island-toast-body');
-        for (const child of [captionRow, this._title, this._body])
+        this._actions = new St.BoxLayout({style: 'spacing: 6px;', x_align: Clutter.ActorAlign.END});
+        for (const child of [captionRow, this._title, this._body, this._actions])
             column.add_child(child);
         box.add_child(iconHolder);
         box.add_child(column);
@@ -242,8 +249,18 @@ class ToastFace extends Face {
         this._caption.text = toast.caption ?? '';
         this._caption.visible = !!toast.caption;
         this._title.text = toast.title ?? '';
+        this._title.clutter_text.set_line_alignment(toast.arabic ? Pango.Alignment.RIGHT : Pango.Alignment.LEFT);
+        const lines = toast.arabic ? Math.min(4, Math.max(1, Math.ceil((toast.title ?? '').length / 42))) : 1;
+        this.height = Math.max(78, 40 + 22 * lines) + ((toast.actions ?? []).length ? 34 : 0);
         this._body.text = toast.body ?? '';
         this._body.visible = !!toast.body;
+        for (const child of this._actions.get_children())
+            child.destroy();
+        for (const action of toast.actions ?? []) {
+            const button = makeChip(action.label, () => this._logic.handleToastAction(action.name));
+            this._actions.add_child(button);
+        }
+        this._actions.visible = (toast.actions ?? []).length > 0;
     }
 });
 
@@ -258,7 +275,38 @@ class ExpandedFace extends Face {
         column.add_child(this._buildMusic());
         column.add_child(this._buildClock());
         column.add_child(this._buildBottomRow());
+        this._counter = this._buildCounter();
+        column.add_child(this._counter);
         this.add_child(column);
+    }
+
+    _buildCounter() {
+        const logic = this._logic;
+        const column = verticalBox({x_expand: true, y_expand: true, style: 'spacing: 6px;'});
+        this._counterHeader = label('island-expanded-title', {x_align: Clutter.ActorAlign.CENTER});
+        this._counterText = label('island-adhkar-text', {x_expand: true, x_align: Clutter.ActorAlign.FILL});
+        this._counterText.clutter_text.line_wrap = true;
+        this._counterText.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        this._counterText.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+        this._counterText.clutter_text.set_line_alignment(Pango.Alignment.CENTER);
+        // A scroll view needs a scrollable child (a box), not a bare label.
+        const textBox = verticalBox({x_expand: true});
+        textBox.add_child(this._counterText);
+        const scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER,
+            vscrollbar_policy: St.PolicyType.AUTOMATIC, x_expand: true, y_expand: true});
+        scroll.set_child(textBox);
+        this._counterScroll = scroll;
+        const count = new St.BoxLayout({style: 'spacing: 6px;', x_align: Clutter.ActorAlign.CENTER});
+        this._counterRing = new ProgressRing(COLORS.green);
+        this._counterCount = label('island-expanded-title');
+        count.add_child(this._counterRing);
+        count.add_child(this._counterCount);
+        const buttons = new St.BoxLayout({style: 'spacing: 8px;', x_align: Clutter.ActorAlign.CENTER});
+        buttons.add_child(makeChip(_('Skip'), () => logic.adhkarSkip()));
+        buttons.add_child(makeChip(_('Close'), () => logic.closeAdhkar()));
+        for (const child of [this._counterHeader, scroll, count, buttons])
+            column.add_child(child);
+        return column;
     }
 
     _buildMusic() {
@@ -323,6 +371,8 @@ class ExpandedFace extends Face {
         row.add_child(this._battery);
         row.add_child(this._batteryText);
         row.add_child(spacer());
+        this._adhkarChip = makeChip('', () => logic.openAdhkar(logic.adhkarWindow || 'tasbeeh'));
+        row.add_child(this._adhkarChip);
         this._timerChips = TIMER_MINUTES.map(minutes => {
             const chip = makeChip(_('%d min').format(minutes), () => logic.startTimer(minutes));
             row.add_child(chip);
@@ -337,9 +387,12 @@ class ExpandedFace extends Face {
     update(logic, view) {
         const {music} = logic;
         this.height = view.expandedHeight;
-        this._music.visible = logic.hasPlayer;
-        this._clockRow.visible = !logic.hasPlayer;
-        if (logic.hasPlayer)
+        this._counter.visible = logic.adhkarPanel;
+        this._music.visible = !logic.adhkarPanel && logic.hasPlayer;
+        this._clockRow.visible = !logic.adhkarPanel && !logic.hasPlayer;
+        if (logic.adhkarPanel)
+            this._updateCounter(logic);
+        if (!logic.adhkarPanel && logic.hasPlayer)
             this._updateMusic(logic, view);
         else
             this._updateClock(logic);
@@ -350,9 +403,38 @@ class ExpandedFace extends Face {
         setText(this._batteryText, percent >= 0 ? `${percent}%` : '');
         this._batteryText.style = `color: ${logic.pluggedIn ? COLORS.green : '#ffffff'};`;
         for (const chip of this._timerChips)
-            chip.visible = !logic.timerRunning;
-        this._cancelChip.visible = logic.timerRunning;
+            chip.visible = !logic.timerRunning && !logic.adhkarPanel;
+        this._adhkarChip.visible = logic.adhkarOn && !logic.adhkarPanel;
+        this._adhkarChip.label = logic.adhkarWindow === 'morning' ? 'أذكار الصباح'
+            : logic.adhkarWindow === 'evening' ? 'أذكار المساء' : 'تسبيح';
+        this._cancelChip.visible = logic.timerRunning && !logic.adhkarPanel;
         this._cancelChip.label = _('Cancel timer · %s').format(logic.formatSeconds(logic.timerRemaining));
+    }
+
+    _updateCounter(logic) {
+        if (logic.adhkarDone) {
+            this._counterHeader.text = '';
+            this._counterText.text = logic.adhkarDone;
+            this._counterText.style = 'font-size: 24px;';
+            this._counterCount.text = '';
+            return;
+        }
+        const state = logic.adhkarState;
+        const item = state.set[state.index];
+        if (!state)
+            return;
+        const name = state.kind === 'morning' ? _('Morning adhkar') : state.kind === 'evening' ? _('Evening adhkar')
+            : state.kind === 'tasbeeh' ? _('Tasbeeh') : _('Dhikr');
+        this._counterHeader.text = `${name} · ${_('%d of %d').format(state.index + 1, state.set.length)}`;
+        this._counterText.text = item.text;
+        this._counterText.style = `font-size: ${AdhkarRules.fontSizeFor(item.text.length, 21)}px;`;
+        this._counterRing.setValue(state.count / item.count);
+        this._counterCount.text = `${state.count}/${item.count} · ${item.countLabel}`;
+    }
+
+    scrollCounter(delta) {
+        this._counterScroll.vadjustment.value = Math.max(0,
+            Math.min(this._counterScroll.vadjustment.upper, this._counterScroll.vadjustment.value + delta * 28));
     }
 
     _updateMusic(logic, view) {

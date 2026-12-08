@@ -70,6 +70,12 @@
       <default>true</default>
       <summary>Play a soft chime at prayer time</summary>
     </key>
+    <key name="adhkar-enabled" type="b"><default>false</default><summary>Show adhkar and verses</summary></key>
+    <key name="adhkar-minutes" type="i"><range min="0" max="240"/><default>60</default><summary>Minutes between adhkar and verses</summary></key>
+    <key name="adhkar-verses" type="b"><default>true</default><summary>Include Quran verses</summary></key>
+    <key name="adhkar-morning-evening" type="b"><default>true</default><summary>Offer the morning and evening adhkar</summary></key>
+    <key name="adhkar-offered-morning" type="s"><default>''</default><summary>Last morning adhkar offer</summary></key>
+    <key name="adhkar-offered-evening" type="s"><default>''</default><summary>Last evening adhkar offer</summary></key>
     <key name="latitude" type="d">
       <default>0</default>
       <summary>Detected latitude</summary>
