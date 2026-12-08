@@ -24,9 +24,9 @@ class WindowsIconsTest(unittest.TestCase):
                                      os.path.join(ROOT, "windows", "src")])
         bundled = {f[:-4] for f in os.listdir(ICONS) if f.endswith(".svg")}
         for name in ("media-playback-start", "audio-volume-high", "media-album-cover",
-                     "application-x-executable", "chronometer"):
+                     "application-x-executable", "chronometer", "battery-charging"):
             self.assertIn(name, names)
-        missing = sorted(n for n in names if load().is_icon_name(n) and n not in bundled)
+        missing = sorted(n for n in names if n not in bundled)
         self.assertEqual(missing, [])
 
     def test_no_unused_icons(self):

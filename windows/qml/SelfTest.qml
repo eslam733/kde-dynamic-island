@@ -11,22 +11,31 @@ Item {
     property var battery
     property int step: 0
 
+    // Starts each face from a quiet island: no queued messages, nothing open.
+    function quiet() {
+        island.toastQueue = [];
+        island.dismissToast();
+        island.expanded = false;
+        island.hovering = false;
+    }
+
     // [name, what to do]; each face is photographed just before the next step starts.
     readonly property var steps: [
         ["idle", () => {}],
         ["notification", () => island.pushToast({ icon: "preferences-desktop-notification", caption: "Self-test",
                                                   title: "A notification", body: "with a body", accent: "" })],
-        ["volume", () => { island.dismissToast(); island.showOsd("audio-volume-high", 60); }],
+        ["volume", () => { quiet(); island.showOsd("audio-volume-high", 60); }],
         ["timer", () => island.startTimer(25)],
-        ["open", () => { island.expanded = true; }],
-        ["focus", () => { island.expanded = false; island.cancelTimer(); island.startFocus(); }],
+        ["open", () => { island.hovering = true; island.expanded = true; }],
+        ["focus", () => { quiet(); island.cancelTimer(); island.startFocus(); }],
         ["battery_unplugged", () => { island.stopFocus(); test.battery.fake(35, false); }],
-        ["battery_low", () => test.battery.fake(9, false)],
-        ["charging", () => test.battery.fake(9, true)],
-        ["adhkar", () => { island.dismissToast(); island.openAdhkar("morning"); }],
-        ["claude_panel", () => { island.closeAdhkar(); island.claudePanel = true; island.expanded = true; }],
+        ["battery_low", () => { quiet(); test.battery.fake(9, false); }],
+        ["charging", () => { quiet(); test.battery.fake(9, true); }],
+        ["adhkar", () => { quiet(); island.hovering = true; island.openAdhkar("morning"); }],
+        ["claude_panel", () => { island.closeAdhkar(); quiet(); island.hovering = true;
+                                 island.claudePanel = true; island.expanded = true; }],
         ["arabic_open", () => { island.claudePanel = false; island.cfg.language = "ar"; }],
-        ["arabic_idle", () => { island.expanded = false; }],
+        ["arabic_idle", () => quiet()],
         ["settings", () => { island.cfg.language = "auto"; settingsWindow.open(); }],
         ["end", () => settingsWindow.close()],
     ]
@@ -38,6 +47,8 @@ Item {
         onTriggered: {
             if (test.step > 0) {
                 test.camera.screenshot(test.steps[test.step - 1][0]);
+                console.info("selftest shot " + test.steps[test.step - 1][0] + ": mode " + island.mode
+                             + ", full-screen quiet " + island.fullScreenQuiet);
             }
             console.info("selftest step " + test.steps[test.step][0]);
             test.steps[test.step][1]();

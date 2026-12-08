@@ -14,6 +14,8 @@ THEMES = ["/usr/share/icons/breeze-dark", "/usr/share/icons/breeze"]
 CONTEXTS = ["actions", "status", "devices", "apps", "places", "mimetypes", "categories",
             "preferences", "emblems"]
 SIZES = ["22", "24", "32", "48", "64", "symbolic", "16"]
+# Names the shared QML uses that Breeze lacks; KDE falls back to a generic icon, Windows gets these.
+ALIASES = {"battery-charging": "battery-full-charging"}
 LITERAL = re.compile(r'"([a-z][a-z0-9]*(?:-[a-z0-9]+)*)"')
 
 
@@ -50,7 +52,7 @@ def find_exact(name):
 def is_icon_name(name):
     # Only names that exist themselves or as a hyphenated fallback ("network-wireless-off" ->
     # "network-wireless"); one-word fallbacks would match ordinary words like "none".
-    return find_exact(name) is not None or ("-" in name and find_icon(name) is not None
+    return name in ALIASES or find_exact(name) is not None or ("-" in name and find_icon(name) is not None
                                             and find_icon(name) != find_exact(name.split("-")[0]))
 
 
@@ -71,7 +73,7 @@ def main():
             os.remove(os.path.join(out, old))
     copied = 0
     for name in sorted(candidates(dirs)):
-        path = find_icon(name) if is_icon_name(name) else None
+        path = find_icon(ALIASES.get(name, name)) if is_icon_name(name) else None
         if path:
             shutil.copyfile(path, os.path.join(out, name + ".svg"))
             copied += 1
