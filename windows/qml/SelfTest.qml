@@ -7,8 +7,8 @@ Item {
     id: test
     property var island
     property var settingsWindow
-    property var shell
-    property var power
+    property var camera
+    property var battery
     property int step: 0
 
     // [name, what to do]; each face is photographed just before the next step starts.
@@ -20,9 +20,9 @@ Item {
         ["timer", () => island.startTimer(25)],
         ["open", () => { island.expanded = true; }],
         ["focus", () => { island.expanded = false; island.cancelTimer(); island.startFocus(); }],
-        ["battery-unplugged", () => { island.stopFocus(); power.fake(35, false); }],
-        ["battery-low", () => power.fake(9, false)],
-        ["charging", () => power.fake(9, true)],
+        ["battery-unplugged", () => { island.stopFocus(); test.battery.fake(35, false); }],
+        ["battery-low", () => test.battery.fake(9, false)],
+        ["charging", () => test.battery.fake(9, true)],
         ["adhkar", () => { island.dismissToast(); island.openAdhkar("morning"); }],
         ["claude-panel", () => { island.closeAdhkar(); island.claudePanel = true; island.expanded = true; }],
         ["arabic-open", () => { island.claudePanel = false; island.cfg.language = "ar"; }],
@@ -37,7 +37,7 @@ Item {
         running: test.step < test.steps.length
         onTriggered: {
             if (test.step > 0) {
-                test.shell.screenshot(test.steps[test.step - 1][0]);
+                test.camera.screenshot(test.steps[test.step - 1][0]);
             }
             console.info("selftest step " + test.steps[test.step][0]);
             test.steps[test.step][1]();

@@ -203,6 +203,6 @@ Item {
     // Shows every face once, so a missing shim or icon shows up as a warning (and fails the test).
     Loader {
         active: selfTest
-        sourceComponent: SelfTest { island: logic; settingsWindow: settingsDialog; shell: shell; power: power }
+        sourceComponent: SelfTest { island: logic; settingsWindow: settingsDialog; camera: shell; battery: power }
     }
 }
