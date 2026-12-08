@@ -49,8 +49,8 @@ QtObject {
         backgroundHints: PlasmaCore.Dialog.NoBackground
         flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
         hideOnWindowDeactivate: false
-        x: islandWindows.drawWindow.x + Math.round((view.width - view.target.width) / 2)
-        y: islandWindows.drawWindow.y
+        x: Math.round(islandWindows.mover.restCentreX - view.target.width / 2)
+        y: Math.round(islandWindows.mover.restTop)
         visible: islandWindows.armed && !view.hiddenWhenIdle
 
         mainItem: IslandMouseArea {

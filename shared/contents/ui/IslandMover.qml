@@ -16,11 +16,17 @@ QtObject {
     property point startOffset: Qt.point(0, 0)
     property point pressGlobal: Qt.point(0, 0)
 
-    readonly property point offset: moving ? liveOffset : Qt.point(island.cfg.offsetX || 0, island.cfg.offsetY || 0)
+    readonly property point savedOffset: Qt.point(island.cfg.offsetX || 0, island.cfg.offsetY || 0)
+    readonly property point offset: moving ? liveOffset : savedOffset
 
-    // The island's top centre on this screen.
+    // The island's top centre on this screen (it follows the mouse while moving).
     readonly property real centreX: clampX(screenRect.x + screenRect.width / 2 + offset.x)
     readonly property real top: clampY(screenRect.y + island.topMargin + offset.y)
+
+    // Where the window that takes the mouse stays during a move: still, so the mouse position
+    // is measured from a fixed spot (a window moving under the mouse made the drag jitter).
+    readonly property real restCentreX: clampX(screenRect.x + screenRect.width / 2 + savedOffset.x)
+    readonly property real restTop: clampY(screenRect.y + island.topMargin + savedOffset.y)
 
     function clampX(x) {
         const half = maxWidth / 2;

@@ -47,8 +47,8 @@ QtObject {
         flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
         color: "transparent"
         transientParent: null
-        x: islandWindows.drawWindow.x + Math.round((islandWindows.drawWindow.width - view.target.width) / 2)
-        y: islandWindows.drawWindow.y
+        x: Math.round(islandWindows.mover.restCentreX - view.target.width / 2)
+        y: Math.round(islandWindows.mover.restTop)
         width: Math.max(1, view.target.width)
         height: Math.max(1, view.target.height)
         visible: islandWindows.drawWindow.armed && !view.hiddenWhenIdle
