@@ -37,6 +37,7 @@ qt_add_qml_module(kirigamishim
     RESOURCE_PREFIX /qt/qml
     QML_FILES ${KIRIGAMI_QML}
     SOURCES shims/kirigami/KirigamiShim.h shims/kirigami/KirigamiShim.cpp)
+target_include_directories(kirigamishim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/shims/kirigami)
 target_link_libraries(kirigamishim PRIVATE Qt6::Quick)
 
 qt_add_library(componentsshim STATIC)
@@ -57,6 +58,7 @@ qt_add_qml_module(kqcashim
     VERSION 2.0
     RESOURCE_PREFIX /qt/qml
     SOURCES shims/kqca/QImageItem.h shims/kqca/QImageItem.cpp)
+target_include_directories(kqcashim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/shims/kqca)
 target_link_libraries(kqcashim PRIVATE Qt6::Quick)
 
 # ---------------------------------------------------------------- pure logic (also used by the tests)
@@ -89,6 +91,7 @@ qt_add_qml_module(DynamicIsland
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qmlmodules/DynamicIsland/Windows
     VERSION 1.0
 )
+target_include_directories(DynamicIsland PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_definitions(DynamicIsland PRIVATE APP_VERSION="${PROJECT_VERSION}" UNICODE _UNICODE
                            WIN32_LEAN_AND_MEAN NOMINMAX)
 target_compile_options(DynamicIsland PRIVATE /EHsc /bigobj /utf-8)
