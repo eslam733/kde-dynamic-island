@@ -56,6 +56,30 @@
       <label>Play a soft chime at prayer time</label>
       <default>true</default>
     </entry>
+    <entry name="adhkarEnabled" type="Bool">
+      <label>Show adhkar and verses</label>
+      <default>false</default>
+    </entry>
+    <entry name="adhkarMinutes" type="Int">
+      <label>Minutes between adhkar and verses (0 = only morning and evening)</label>
+      <default>60</default>
+    </entry>
+    <entry name="adhkarVerses" type="Bool">
+      <label>Include Quran verses</label>
+      <default>true</default>
+    </entry>
+    <entry name="adhkarMorningEvening" type="Bool">
+      <label>Offer the morning and evening adhkar (needs prayer times)</label>
+      <default>true</default>
+    </entry>
+    <entry name="adhkarOfferedMorning" type="String">
+      <label>The last morning the morning adhkar were offered (date:kind)</label>
+      <default></default>
+    </entry>
+    <entry name="adhkarOfferedEvening" type="String">
+      <label>The last evening the evening adhkar were offered (date:kind)</label>
+      <default></default>
+    </entry>
     <entry name="latitude" type="Double">
       <label>Detected latitude</label>
       <default>0</default>

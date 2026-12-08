@@ -20,6 +20,10 @@ Kirigami.FormLayout {
     property alias cfg_prayerIdleMinutes: prayerIdleMinutes.value
     property alias cfg_prayerHeadsUpMinutes: prayerHeadsUp.value
     property alias cfg_prayerChime: prayerChime.checked
+    property alias cfg_adhkarEnabled: adhkarEnabled.checked
+    property alias cfg_adhkarMinutes: adhkarMinutes.value
+    property alias cfg_adhkarVerses: adhkarVerses.checked
+    property alias cfg_adhkarMorningEvening: adhkarMorningEvening.checked
     property alias cfg_lyricsEnabled: lyricsEnabled.checked
     property alias cfg_calendarUrl: calendarUrl.text
     property alias cfg_claudeEnabled: claudeEnabled.checked
@@ -299,5 +303,28 @@ Kirigami.FormLayout {
         id: prayerChime
         enabled: prayerEnabled.checked
         text: t("Play a sound at prayer time (the adhan file above, or a soft chime)")
+    }
+    QQC2.CheckBox {
+        id: adhkarEnabled
+        Kirigami.FormData.label: t("Adhkar:")
+        text: t("Show adhkar and verses")
+    }
+    MinutesBox {
+        id: adhkarMinutes
+        Kirigami.FormData.label: t("A dhikr or verse every:")
+        enabled: adhkarEnabled.checked
+        textFromValue: function (value) {
+            return value === 0 ? t("Only morning and evening") : tp("%1 minute", "%1 minutes", value);
+        }
+    }
+    QQC2.CheckBox {
+        id: adhkarVerses
+        enabled: adhkarEnabled.checked
+        text: t("Include Quran verses")
+    }
+    QQC2.CheckBox {
+        id: adhkarMorningEvening
+        enabled: adhkarEnabled.checked && prayerEnabled.checked
+        text: t("Offer the morning and evening adhkar (needs prayer times)")
     }
 }
