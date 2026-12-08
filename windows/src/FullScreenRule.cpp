@@ -1,4 +1,5 @@
 #include "FullScreenRule.h"
+#include <QStringList>
 
 bool isFullScreen(const QRect &window, const QRect &monitor, const QString &windowClass,
                   int notificationState)
