@@ -43,7 +43,7 @@ Item {
     Timer {
         interval: 1500
         repeat: true
-        running: test.step < test.steps.length
+        running: test.island.ready && test.step < test.steps.length
         onTriggered: {
             if (test.step > 0) {
                 test.camera.screenshot(test.steps[test.step - 1][0]);
