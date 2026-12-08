@@ -66,6 +66,10 @@ MouseArea {
             view.scrollClaude(-wheel.angleDelta.y / 2);
             return;
         }
+        if (view.mode === "expanded" && view.island.adhkarPanel) {
+            view.scrollAdhkar(-wheel.angleDelta.y / 2);
+            return;
+        }
         verticalScroll += wheel.angleDelta.y;
         while (Math.abs(verticalScroll) >= 120) {
             view.island.changeVolume(verticalScroll > 0 ? 1 : -1);

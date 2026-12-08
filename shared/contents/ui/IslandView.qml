@@ -10,6 +10,7 @@ import QtQuick.Layouts 1.15
 import org.kde.plasma.components 3.0 as PC3
 import org.kde.kirigami 2.20 as Kirigami
 import org.kde.kquickcontrolsaddons 2.0 as KQCA
+import "adhkarRules.js" as AdhkarRules
 
 Item {
     id: win
@@ -44,8 +45,9 @@ Item {
         case "claude": return Qt.size(300 + mic, 32);
         case "focus": return Qt.size(210 + mic, 32);
         case "osd": return island.osdText ? Qt.size(Math.min(320, chipMetrics.width + 70), 34) : Qt.size(300, 38);
-        case "toast": return Qt.size(400, toastHasActions ? 108 : 78);
-        case "expanded": return island.claudePanel ? Qt.size(440, claudePanelHeight) : Qt.size(440, expandedHeight);
+        case "toast": return Qt.size(400, toastHeight);
+        case "expanded": return island.adhkarPanel ? Qt.size(440, adhkarPanelHeight)
+            : island.claudePanel ? Qt.size(440, claudePanelHeight) : Qt.size(440, expandedHeight);
         default: return hiddenWhenIdle ? Qt.size(60, 8) : Qt.size(idleWidth + mic, 30);
         }
     }
@@ -113,6 +115,10 @@ Item {
         claudePage.scrollBy(pixels);
     }
 
+    function scrollAdhkar(pixels) {
+        adhkarPage.scrollBy(pixels);
+    }
+
     // Music colours follow the album art, kept bright enough on black. Not Kirigami.ImageColors:
     // it reads the picture on worker threads and crashed Plasma when the art changed mid-way.
     ArtColor {
@@ -136,6 +142,12 @@ Item {
 
     readonly property bool toastHasActions: !!island.currentToast && !!island.currentToast.actions
         && island.currentToast.actions.length > 0
+    // A dhikr or verse: Arabic text that wraps over up to four lines, so the message grows to fit.
+    readonly property bool toastArabic: !!shownToast.arabic
+    readonly property int toastHeight: (toastArabic ? Math.max(78, 46 + toastTitle.implicitHeight) : 78)
+        + (toastHasActions ? 30 : 0)
+    // The adhkar counter page.
+    readonly property int adhkarPanelHeight: 300
 
     readonly property real targetRadius: mode === "expanded" ? 32 : mode === "toast" ? 28 : target.height / 2
 
@@ -810,7 +822,7 @@ Item {
             anchors.horizontalCenterOffset: win.toastShift
             opacity: shown ? 1 - Math.min(1, Math.abs(win.toastShift) / 140) : 0
             width: 400
-            height: shownActions.length ? 108 : 78
+            height: win.toastArabic ? win.toastHeight : shownActions.length ? 108 : 78
             readonly property var shownActions: win.shownToast.actions || []
 
             Item {
@@ -904,7 +916,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 22
                 anchors.top: toastIcon.top
-                anchors.topMargin: parent.shownActions.length ? -2 : (46 - height) / 2
+                anchors.topMargin: parent.shownActions.length || win.toastArabic ? -2 : (46 - height) / 2
                 spacing: 1
 
                 RowLayout {
@@ -927,12 +939,17 @@ Item {
                     }
                 }
                 PC3.Label {
+                    id: toastTitle
                     Layout.fillWidth: true
                     text: win.shownToast.title || ""
                     color: win.textColor
-                    font.pixelSize: 14
+                    font.pixelSize: win.toastArabic ? AdhkarRules.fontSizeFor(text.length, 16) : 14
                     font.weight: Font.DemiBold
-                    elide: Text.ElideRight
+                    // Arabic wraps instead of being cut: Qt shortens right-to-left lines in the wrong order.
+                    elide: win.toastArabic ? Text.ElideNone : Text.ElideRight
+                    wrapMode: win.toastArabic ? Text.WordWrap : Text.NoWrap
+                    maximumLineCount: win.toastArabic ? 4 : 1
+                    horizontalAlignment: win.toastArabic ? Text.AlignRight : Text.AlignLeft
                     textFormat: Text.PlainText
                 }
                 PC3.Label {
@@ -940,6 +957,7 @@ Item {
                     text: win.shownToast.body || ""
                     color: win.subtleColor
                     font.pixelSize: 12
+                    horizontalAlignment: win.toastArabic ? Text.AlignRight : Text.AlignLeft
                     elide: Text.ElideRight
                     maximumLineCount: 1
                     wrapMode: Text.NoWrap
@@ -953,15 +971,24 @@ Item {
         ClaudePanel {
             id: claudePage
             win: win
-            shown: win.mode === "expanded" && win.island.claudePanel
+            shown: win.mode === "expanded" && win.island.claudePanel && !win.island.adhkarPanel
             width: 440
             height: win.claudePanelHeight
+        }
+
+        // ------------------------------------------------------------ adhkar counter (open island)
+        AdhkarPanel {
+            id: adhkarPage
+            win: win
+            shown: win.mode === "expanded" && win.island.adhkarPanel
+            width: 440
+            height: win.adhkarPanelHeight
         }
 
         // ------------------------------------------------------------ expanded
         Layer {
             id: expandedLayer
-            shown: win.mode === "expanded" && !win.island.claudePanel
+            shown: win.mode === "expanded" && !win.island.claudePanel && !win.island.adhkarPanel
             width: 440
             height: win.expandedHeight
 
@@ -1413,6 +1440,14 @@ Item {
                     }
                     Item { Layout.fillWidth: true }
 
+                    // The adhkar: this window's set, or a tasbeeh counter the rest of the day.
+                    Chip {
+                        visible: win.island.adhkarOn
+                        text: win.island.adhkarWindow === "morning" ? "أذكار الصباح"
+                            : win.island.adhkarWindow === "evening" ? "أذكار المساء" : "تسبيح"
+                        textColor: "#30d158"
+                        onClicked: win.island.openAdhkar(win.island.adhkarWindow || "tasbeeh")
+                    }
                     Chip {
                         text: win.island.focusPhase ? win.island.tr("Stop focus") : win.island.tr("Focus")
                         textColor: win.island.focusPhase ? "#ff453a" : "#ff9f8a"
