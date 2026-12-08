@@ -8,16 +8,21 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {IslandView} from './island.js';
 import {IslandLogic} from './logic.js';
+import {DailyLog} from './dailyLog.js';
+import {DayInfo} from './dayInfo.js';
+import {Focus} from './focus.js';
 import {Lyrics} from './lyrics.js';
 import {Meetings} from './meetings.js';
 import {PrayerTimes} from './prayerTimes.js';
 import {Reminders} from './reminders.js';
 import {Audio} from './services/audio.js';
 import {Bluetooth} from './services/bluetooth.js';
+import {ClipboardHistory} from './services/clipboard.js';
 import {MprisWatcher} from './services/mpris.js';
 import {Network} from './services/network.js';
 import {Power} from './services/power.js';
 import {ShellHooks, notificationToToast} from './services/shellHooks.js';
+import {QuickToggles} from './services/toggles.js';
 import {Http} from './util.js';
 
 export default class DynamicIslandExtension extends Extension {
@@ -31,6 +36,8 @@ export default class DynamicIslandExtension extends Extension {
             this._audio = new Audio(),
             this._bluetooth = new Bluetooth(),
             this._network = new Network(),
+            this._clipboard = new ClipboardHistory(this._settings),
+            this._toggles = new QuickToggles(),
         ];
         this._logic = new IslandLogic({
             settings: this._settings, music: this._music, power: this._power, audio: this._audio,
@@ -41,13 +48,17 @@ export default class DynamicIslandExtension extends Extension {
         this._meetings = new Meetings(this._logic, this._http);
         this._logic.setPrayer(this._prayer);
         this._logic.setMeetings(this._meetings);
+        this._dailyLog = new DailyLog(this._logic);
+        this._dayInfo = new DayInfo(this._logic, this._http);
+        this._logic.setParts({focus: new Focus(this._logic), dailyLog: this._dailyLog, dayInfo: this._dayInfo,
+            clipboard: this._clipboard, toggles: this._toggles});
         this._lyrics = new Lyrics(this._logic, this._http);
         this._view = new IslandView({
             logic: this._logic, prayer: this._prayer, meetings: this._meetings, lyrics: this._lyrics,
             settings: this._settings,
         });
         this._hooks = new ShellHooks({
-            onNotification: notification => this._logic.pushToast(notificationToToast(notification)),
+            onNotification: notification => this._logic.pushNotification(notificationToToast(notification)),
             onOsd: (gicon, percent) => this._logic.showOsd(gicon, percent),
             shouldHideBanners: () => this._settings.get_boolean('hide-gnome-banners'),
         });
@@ -59,11 +70,12 @@ export default class DynamicIslandExtension extends Extension {
         // locked. So disable() runs only when the extension is turned off or the user logs out.
         this._hooks.destroy();
         this._view.destroy();
-        for (const part of [this._lyrics, this._meetings, this._prayer, this._reminders, this._logic,
-            ...this._services])
+        for (const part of [this._lyrics, this._dayInfo, this._dailyLog, this._meetings, this._prayer,
+            this._reminders, this._logic, ...this._services])
             part.destroy();
         this._http.destroy();
         this._hooks = this._view = this._lyrics = this._meetings = this._prayer = this._reminders = null;
+        this._dailyLog = this._dayInfo = this._clipboard = this._toggles = null;
         this._logic = null;
         this._services = this._music = this._power = this._audio = this._bluetooth = this._network = null;
         this._http = this._settings = null;

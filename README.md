@@ -230,11 +230,14 @@ On KDE it turns off KDE's volume pop-up and turns on Do Not Disturb so KDE's own
 
 ## On GNOME
 
-It looks and works the same, sitting just under GNOME's top bar. Not on GNOME: download and file-copy progress, the live sound level for the music bars, weather, quick toggles, KDE Connect and Claude Code.
+It looks and works the same, sitting just under GNOME's top bar. Not on GNOME: download and file-copy progress, the live sound level for the music bars, KDE Connect and Claude Code.
 
 <p align="center">
   <img src="screenshots/gnome/idle.png" alt="GNOME: idle" width="400">
   <img src="screenshots/gnome/music.png" alt="GNOME: music" width="400">
+</p>
+<p align="center">
+  <img src="screenshots/gnome/open-panel.png" alt="GNOME: the open island with the weather, today's meetings, prayers, water, copied texts and quick toggles" width="400">
 </p>
 
 <details>

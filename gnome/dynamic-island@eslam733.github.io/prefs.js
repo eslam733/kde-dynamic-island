@@ -27,6 +27,15 @@ function group(page, title, rows) {
     return prefsGroup;
 }
 
+// The Hijri date can start a day earlier or later where you live (local moon sighting).
+function hijriOffsetRow(settings) {
+    const row = Adw.SpinRow.new_with_range(-2, 2, 1);
+    row.set_title(_('Hijri date adjustment'));
+    row.set_subtitle(_('Days, for local moon sighting'));
+    settings.bind('hijri-offset', row, 'value', Gio.SettingsBindFlags.DEFAULT);
+    return row;
+}
+
 export default class DynamicIslandPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
@@ -40,6 +49,10 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
             spinRow(settings, 'top-margin', _('Distance below the top bar'), _('Pixels'), 80, 1),
             switchRow(settings, 'lyrics-enabled', _('Show synced lyrics'),
                 _('Looks the playing song up on lrclib.net (only its title and artist are sent)')),
+            switchRow(settings, 'weather-enabled', _('Show the weather'),
+                _('In the open island, from Open-Meteo for the prayer-times location')),
+            switchRow(settings, 'clipboard-history', _('Keep the last few copied texts'),
+                _('In the open island; never passwords, and never saved to disk')),
         ]);
 
         const minutes = _('Minutes, 0 = off');
@@ -54,6 +67,14 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         const syncMeetingMinutes = () => (meetingMinutes.sensitive = calendarUrl.text.trim().length > 0);
         calendarUrl.connect('changed', syncMeetingMinutes);
         syncMeetingMinutes();
+
+        group(page, _('Today'), [
+            spinRow(settings, 'water-goal', _('Glasses of water a day'), _('For the water counter'), 20, 1),
+            spinRow(settings, 'break-minutes', _('Suggest a break after'), _('Minutes of work without a break, 0 = off'),
+                480, 15),
+            spinRow(settings, 'focus-minutes', _('Focus for'), _('Minutes, then a break'), 180, 5),
+            spinRow(settings, 'focus-break-minutes', _('Focus break'), _('Minutes'), 60, 1),
+        ]);
 
         const reminders = [
             spinRow(settings, 'water-minutes', _('Drink water every'), minutes, 240),
@@ -77,6 +98,7 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
                 _('Minutes before it, 0 = never'), 240),
             spinRow(settings, 'prayer-heads-up-minutes', _('Heads-up before prayer'), minutes, 60),
             switchRow(settings, 'prayer-chime', _('Soft chime at prayer time')),
+            hijriOffsetRow(settings),
         ];
         group(page, _('Prayer times'), [switchRow(settings, 'prayer-enabled', _('Show Islamic prayer times')),
             ...prayerRows]);

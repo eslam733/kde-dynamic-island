@@ -11,26 +11,14 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 
 import {COLORS} from './logic.js';
 import * as AdhkarRules from './adhkarRules.js';
-import {formatDate} from './util.js';
+import {TodayPanel, TogglesRow} from './panel.js';
 import {
-    AlbumArt, EqBars, LevelBar, Marquee, MiniBattery, ProgressRing, makeChip, makeIconButton,
+    AlbumArt, EqBars, LevelBar, Marquee, MiniBattery, ProgressRing, label, makeChip, makeIconButton, setText, spacer,
+    verticalBox,
 } from './widgets.js';
 
-// GNOME 51 removed St.BoxLayout's `vertical`; `orientation` replaced it in GNOME 48.
-let verticalProps = null;
-function verticalBox(params) {
-    if (!verticalProps) {
-        try {
-            new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL}).destroy();
-            verticalProps = {orientation: Clutter.Orientation.VERTICAL};
-        } catch (e) {
-            verticalProps = {vertical: true};
-        }
-    }
-    return new St.BoxLayout({...params, ...verticalProps});
-}
-
-const TIMER_MINUTES = [1, 5, 15, 25];
+const TIMER_MINUTES = [5, 15, 25];
+const FOCUS_COLORS = {work: '#ff6b5f', break: '#30d158'};
 
 const Face = GObject.registerClass(
 class Face extends St.Widget {
@@ -57,19 +45,6 @@ class Face extends St.Widget {
             mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
     }
 });
-
-function label(styleClass, params = {}) {
-    return new St.Label({style_class: styleClass, y_align: Clutter.ActorAlign.CENTER, ...params});
-}
-
-function spacer() {
-    return new St.Widget({x_expand: true});
-}
-
-function setText(actor, text) {
-    if (actor.text !== text)
-        actor.text = text;
-}
 
 // ------------------------------------------------------------ idle: clock + battery (+ countdown)
 // The idle island is wider while it counts down to a meeting or a prayer.
@@ -166,6 +141,35 @@ class TimerFace extends Face {
     update(logic) {
         this._ring.setValue(logic.timerTotal > 0 ? logic.timerRemaining / logic.timerTotal : 0);
         setText(this._label, logic.formatSeconds(logic.timerRemaining));
+    }
+});
+
+// ------------------------------------------------------------ focus timer (compact)
+export const FocusFace = GObject.registerClass(
+class FocusFace extends Face {
+    _init() {
+        super._init('focus', 210, 32, {layout_manager: new Clutter.BinLayout()});
+        const box = new St.BoxLayout({style_class: 'island-timer', x_expand: true, style: 'spacing: 8px;'});
+        this._ring = new ProgressRing(FOCUS_COLORS.work);
+        this._phase = label('island-focus-phase');
+        this._label = label('island-timer-text');
+        for (const child of [this._ring, this._phase, spacer(), this._label])
+            box.add_child(child);
+        this.add_child(box);
+    }
+
+    update(logic) {
+        const {focus} = logic;
+        const color = FOCUS_COLORS[focus.phase] ?? FOCUS_COLORS.work;
+        this._ring.setColor(color);
+        this._ring.setValue(focus.total > 0 ? focus.remaining / focus.total : 0);
+        setText(this._phase, focus.phase === 'break' ? _('Break') : _('Focus'));
+        setText(this._label, logic.formatSeconds(focus.remaining));
+        const style = `color: ${color};`;
+        if (this._label.style !== style) {
+            this._label.style = style;
+            this._phase.style = style;
+        }
     }
 });
 
@@ -284,7 +288,11 @@ class ExpandedFace extends Face {
         const column = verticalBox({x_expand: true, y_expand: true,
             style_class: 'island-expanded'});
         column.add_child(this._buildMusic());
-        column.add_child(this._buildClock());
+        this._today = new TodayPanel({logic, dayInfo: logic.dayInfo, dailyLog: logic.dailyLog,
+            clipboard: logic.clipboard});
+        column.add_child(this._today);
+        this._toggleRow = new TogglesRow({toggles: logic.toggles, focus: logic.focus});
+        column.add_child(this._toggleRow);
         column.add_child(this._buildBottomRow());
         this._counter = this._buildCounter();
         column.add_child(this._counter);
@@ -370,15 +378,6 @@ class ExpandedFace extends Face {
         return this._music;
     }
 
-    _buildClock() {
-        this._clockRow = new St.BoxLayout({style: 'spacing: 12px;'});
-        this._bigClock = label('island-big-clock');
-        this._date = label('island-date');
-        this._clockRow.add_child(this._bigClock);
-        this._clockRow.add_child(this._date);
-        return this._clockRow;
-    }
-
     _buildBottomRow() {
         const logic = this._logic;
         const row = new St.BoxLayout({style: 'spacing: 8px;'});
@@ -389,6 +388,8 @@ class ExpandedFace extends Face {
         row.add_child(spacer());
         this._adhkarChip = makeChip('', () => logic.openAdhkar(logic.adhkarWindow || 'tasbeeh'));
         row.add_child(this._adhkarChip);
+        this._focusChip = makeChip('', () => (logic.focus.phase ? logic.focus.stop() : logic.focus.start()));
+        row.add_child(this._focusChip);
         this._timerChips = TIMER_MINUTES.map(minutes => {
             const chip = makeChip(_('%d min').format(minutes), () => logic.startTimer(minutes));
             row.add_child(chip);
@@ -405,13 +406,16 @@ class ExpandedFace extends Face {
         this.height = view.expandedHeight;
         this._counter.visible = logic.adhkarPanel;
         this._music.visible = !logic.adhkarPanel && logic.hasPlayer;
-        this._clockRow.visible = !logic.adhkarPanel && !logic.hasPlayer;
+        this._today.visible = !logic.adhkarPanel && !logic.hasPlayer;
+        this._toggleRow.visible = !logic.adhkarPanel;
         if (logic.adhkarPanel)
             this._updateCounter(logic);
-        if (!logic.adhkarPanel && logic.hasPlayer)
+        else if (logic.hasPlayer)
             this._updateMusic(logic, view);
         else
-            this._updateClock(logic);
+            this._today.update();
+        if (!logic.adhkarPanel)
+            this._toggleRow.update();
 
         const percent = logic.batteryPercent;
         this._battery.visible = percent >= 0;
@@ -424,6 +428,9 @@ class ExpandedFace extends Face {
         this._adhkarChip.label = logic.adhkarWindow === 'morning' ? 'أذكار الصباح'
             : logic.adhkarWindow === 'evening' ? 'أذكار المساء' : 'تسبيح';
         this._cancelChip.visible = logic.timerRunning && !logic.adhkarPanel;
+        this._focusChip.visible = !logic.adhkarPanel;
+        this._focusChip.label = logic.focus.phase ? _('Stop focus') : _('Focus');
+        this._focusChip.style = `color: ${logic.focus.phase ? '#ff453a' : '#ff9f8a'};`;
         this._cancelChip.label = _('Cancel timer · %s').format(logic.formatSeconds(logic.timerRemaining));
     }
 
@@ -479,11 +486,5 @@ class ExpandedFace extends Face {
         this._seekBar.setFraction(music.length > 0 ? position / music.length : 0);
         this._seekBar.setColor(accent);
         this._playButton.child.icon_name = logic.isPlaying ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
-    }
-
-    _updateClock(logic) {
-        const now = new Date(logic.now);
-        setText(this._bigClock, logic.formatClock(now));
-        setText(this._date, formatDate(now, '%A\n%-d %B'));
     }
 });
