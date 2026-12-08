@@ -16,5 +16,5 @@ bool isFullScreen(const QRect &window, const QRect &monitor, const QString &wind
     if (notificationState == QunsRunningD3DFullScreen || notificationState == QunsPresentationMode) {
         return true;
     }
-    return window.contains(monitor);
+    return !maximisedWithCaption && window.contains(monitor);
 }
