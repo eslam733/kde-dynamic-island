@@ -80,6 +80,7 @@ signals:
     void positionChanged();
     void playersChanged();
 
+public:
     struct Impl;
 
 private:
