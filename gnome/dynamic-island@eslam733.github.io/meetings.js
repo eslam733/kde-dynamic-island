@@ -26,17 +26,19 @@ export class Meetings {
         this._http = http;
         this._settings = logic.settings;
         this.upcoming = []; // [{ uid, title, start, end, link }] for the next 24 h
+        this._warnedFor = ''; // the link the "isn't working" message was shown for
         this._announced = new Set(); // "<uid>|<start>|soon" / "|now" already shown
 
         this._fetchTimer = new Timer(FETCH_MS, () => this._fetch(), true);
         this._checkTimer = new Timer(CHECK_MS, () => this.check(), true);
         this._settleTimer = new Timer(SETTLE_MS, () => this._restart());
+        this._warnTimer = new Timer(SETTLE_MS, () => this._warnLink(this._calendarUrl));
         this._settings.connectObject('changed::calendar-url', () => this._settleTimer.restart(), this);
         this._restart();
     }
 
     destroy() {
-        for (const timer of [this._fetchTimer, this._checkTimer, this._settleTimer])
+        for (const timer of [this._fetchTimer, this._checkTimer, this._settleTimer, this._warnTimer])
             timer.stop();
         this._settings.disconnectObject(this);
     }
@@ -76,16 +78,41 @@ export class Meetings {
         this._http.getBytes(url).then(bytes => {
             const text = new TextDecoder().decode(bytes);
             if (!text.includes('BEGIN:VCALENDAR'))
-                throw new Error('the calendar link did not return a calendar');
+                throw Object.assign(new Error('the calendar link did not return a calendar'), {notCalendar: true});
             if (calendarUrl !== this._calendarUrl)
                 return;
+            this._warnedFor = '';
             const now = Date.now();
             this._setUpcoming(Calendar.meetings(text, new Date(now - LOOK_BACK_MS), new Date(now + LOOK_AHEAD_MS),
                 calendarUrl));
             this.check();
         }).catch(e => {
-            if (!isCancelled(e))
-                console.warn(`Dynamic Island: couldn't read the calendar: ${e.message.replace(url, '<calendar link>')}`);
+            if (isCancelled(e))
+                return;
+            console.warn(`Dynamic Island: couldn't read the calendar: ${e.message.replace(url, '<calendar link>')}`);
+            if (e.httpStatus || e.notCalendar)
+                this._warnLink(calendarUrl);
+        });
+    }
+
+    // Shown once per link when the calendar answers with an error or with something that isn't a
+    // calendar (e.g. the public address of a private Google calendar gives 404). Not when the
+    // network is down: that fixes itself.
+    _warnLink(calendarUrl) {
+        if (calendarUrl !== this._calendarUrl || this._warnedFor === calendarUrl)
+            return;
+        if (!this._logic.ready) { // messages are dropped for the first seconds; try again after them
+            this._warnTimer.restart();
+            return;
+        }
+        this._warnedFor = calendarUrl;
+        this._logic.pushToast({
+            emoji: '📅',
+            caption: _('Calendar'),
+            title: _("Your calendar link isn't working"),
+            body: _("Use the calendar's secret iCal address"),
+            accent: '#ff9f0a',
+            duration: 15000,
         });
     }
 

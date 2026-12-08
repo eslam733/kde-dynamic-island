@@ -77,7 +77,7 @@ export class Http {
             message, GLib.PRIORITY_DEFAULT, this._cancellable);
         const status = message.get_status();
         if (status !== Soup.Status.OK)
-            throw new Error(`${url} answered HTTP ${status}`);
+            throw Object.assign(new Error(`${url} answered HTTP ${status}`), {httpStatus: status});
         return bytes.get_data();
     }
 

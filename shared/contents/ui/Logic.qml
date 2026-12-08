@@ -1168,7 +1168,31 @@ Item {
     readonly property int meetingMinutes: cfg.meetingMinutes
     property var upcomingMeetings: []      // [{ uid, title, start, end, link }] for the next 24 h
     property var meetingAnnounced: ({})    // "<uid>|<start>|soon" / "|now" already shown
-    property string calendarError: ""
+    property string calendarWarnedFor: ""  // the link the "isn't working" message was shown for
+
+    // Shown once per link when the calendar answers with an error or with something that isn't a
+    // calendar (e.g. the public address of a private Google calendar gives 404). Not when the
+    // network is down: that fixes itself.
+    function warnCalendarLink() {
+        if (calendarWarnedFor === calendarUrl) {
+            return;
+        }
+        if (!ready) {   // messages are dropped for the first seconds; try again after them
+            calendarWarnLater.restart();
+            return;
+        }
+        calendarWarnedFor = calendarUrl;
+        pushToast({
+            emoji: "📅",
+            caption: tr("Calendar"),
+            title: tr("Your calendar link isn't working"),
+            body: tr("Use the calendar's secret iCal address"),
+            accent: "#ff9f0a",
+            duration: 15000,
+        });
+    }
+
+    Timer { id: calendarWarnLater; interval: 3000; onTriggered: root.warnCalendarLink() }
 
     function fetchCalendar() {
         if (!calendarUrl) {
@@ -1183,17 +1207,18 @@ Item {
                 return;
             }
             if (xhr.status !== 200 || xhr.responseText.indexOf("BEGIN:VCALENDAR") === -1) {
-                root.calendarError = xhr.status ? tr("The calendar link returned an error (%1)", xhr.status)
-                                                : tr("Couldn't reach the calendar link");
+                if (xhr.status) {
+                    root.warnCalendarLink();
+                }
                 return; // keep the meetings we already know about
             }
-            root.calendarError = "";
+            root.calendarWarnedFor = "";
             const now = Date.now();
             try {
                 root.upcomingMeetings = Calendar.meetings(xhr.responseText, new Date(now - 5 * 60000),
                                                           new Date(now + 24 * 3600000), root.calendarUrl);
             } catch (e) {
-                root.calendarError = tr("Couldn't read the calendar");
+                console.warn("Dynamic Island: couldn't read the calendar: " + e);
             }
             root.checkMeetings();
         };
