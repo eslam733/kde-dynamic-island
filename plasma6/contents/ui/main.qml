@@ -93,14 +93,16 @@ PlasmoidItem {
         function raisePlayer() { if (player) player.Raise(); }
         function seekTo(microseconds) { if (player) player.position = microseconds; }
 
-        // All players, for switching which one the island follows.
+        // All players, for switching which one the island follows. The model's first entry is
+        // Plasma's "choose automatically" entry, a copy of the active player; it is left out.
         property var players: []
         Instantiator {
             id: playerEntries
             model: mpris2Model
             delegate: QtObject {
-                required property int index
-                required property string identity
+                readonly property int entryIndex: index
+                readonly property string identity: model.identity || ""
+                readonly property bool multiplexer: model.isMultiplexer === true
             }
             onObjectAdded: Qt.callLater(sys.updatePlayers)
             onObjectRemoved: Qt.callLater(sys.updatePlayers)
@@ -109,11 +111,20 @@ PlasmoidItem {
             const list = [];
             for (let i = 0; i < playerEntries.count; ++i) {
                 const p = playerEntries.objectAt(i);
-                if (p) list.push({ id: String(p.index), name: p.identity });
+                if (p && !p.multiplexer) list.push({ id: String(p.entryIndex), name: p.identity });
             }
             players = list;
         }
-        readonly property string currentPlayerId: String(mpris2Model.currentIndex)
+        // While the automatic entry is current, the chip of the player it follows is highlighted.
+        readonly property string currentPlayerId: {
+            const list = players;   // read first, so this re-runs when the entries are ready
+            const current = playerEntries.objectAt(mpris2Model.currentIndex);
+            if (current && current.multiplexer) {
+                const followed = list.find(p => p.name === current.identity);
+                if (followed) return followed.id;
+            }
+            return String(mpris2Model.currentIndex);
+        }
         function selectPlayer(id) { mpris2Model.currentIndex = parseInt(id, 10); }
         readonly property var shuffle: !player || player.shuffle === Mpris.ShuffleStatus.Unknown ? undefined
             : player.shuffle === Mpris.ShuffleStatus.On

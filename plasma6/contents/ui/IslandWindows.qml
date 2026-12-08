@@ -47,7 +47,19 @@ QtObject {
         hideOnWindowDeactivate: false
         x: Math.round(islandWindows.mover.restCentreX - view.target.width / 2)
         y: Math.round(islandWindows.mover.restTop)
-        visible: islandWindows.armed && !view.hiddenWhenIdle
+        visible: islandWindows.armed && !view.hiddenWhenIdle && !reshowing
+
+        // On Wayland a shown window stays put when only its x/y change, so after the island is
+        // moved the window is shown again, at the new spot.
+        property bool reshowing: false
+        property Timer reshow: Timer { interval: 50; onTriggered: islandWindows.clickWindow.reshowing = false }
+        property Connections moved: Connections {
+            target: islandWindows.mover
+            function onSavedOffsetChanged() {
+                islandWindows.clickWindow.reshowing = true;
+                islandWindows.clickWindow.reshow.restart();
+            }
+        }
 
         mainItem: IslandMouseArea {
             width: Math.max(1, view.target.width)
