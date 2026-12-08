@@ -10,6 +10,14 @@ QtObject {
     property var island
     property rect screenRect
     property bool primary: true   // the Ask Claude box opens on the first screen only
+
+    // Where the island sits, and moving it (hold, then drag; double-click puts it back).
+    property IslandMover mover: IslandMover {
+        island: islandWindows.island
+        screenRect: islandWindows.screenRect
+        maxWidth: view.width - 2 * 28
+        maxHeight: view.height - 44
+    }
     property bool armed: false
 
     property Timer armTimer: Timer { interval: 400; running: true; onTriggered: islandWindows.armed = true }
@@ -21,8 +29,8 @@ QtObject {
         flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
             | Qt.WindowTransparentForInput
         hideOnWindowDeactivate: false
-        x: islandWindows.screenRect.x + Math.round((islandWindows.screenRect.width - view.width) / 2)
-        y: islandWindows.screenRect.y + islandWindows.island.topMargin
+        x: islandWindows.mover.windowX(view.width)
+        y: Math.round(islandWindows.mover.top)
         visible: islandWindows.armed
 
         mainItem: IslandView {
@@ -37,14 +45,15 @@ QtObject {
         backgroundHints: PlasmaCore.Dialog.NoBackground
         flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
         hideOnWindowDeactivate: false
-        x: islandWindows.drawWindow.x + Math.round((view.width - view.target.width) / 2)
-        y: islandWindows.drawWindow.y
+        x: Math.round(islandWindows.mover.restCentreX - view.target.width / 2)
+        y: Math.round(islandWindows.mover.restTop)
         visible: islandWindows.armed && !view.hiddenWhenIdle
 
         mainItem: IslandMouseArea {
             width: Math.max(1, view.target.width)
             height: Math.max(1, view.target.height)
             view: view
+            mover: islandWindows.mover
         }
     }
 
