@@ -250,10 +250,11 @@ class ToastFace extends Face {
         this._caption.visible = !!toast.caption;
         this._title.text = toast.title ?? '';
         this._title.clutter_text.set_line_alignment(toast.arabic ? Pango.Alignment.RIGHT : Pango.Alignment.LEFT);
-        // Arabic sits on the right: the labels fill the row so the alignment has room to apply.
+        // Arabic sits on the right: the labels fill the row, and St aligns lines by CSS.
         for (const text of [this._title, this._body]) {
             text.x_expand = !!toast.arabic;
             text.x_align = toast.arabic ? Clutter.ActorAlign.END : Clutter.ActorAlign.START;
+            text.style = toast.arabic ? 'text-align: right;' : '';
         }
         const lines = toast.arabic ? Math.min(4, Math.max(1, Math.ceil((toast.title ?? '').length / 42))) : 1;
         this.height = Math.max(78, 40 + 22 * lines) + ((toast.actions ?? []).length ? 34 : 0);
@@ -289,7 +290,8 @@ class ExpandedFace extends Face {
         const logic = this._logic;
         const column = verticalBox({x_expand: true, y_expand: true, style: 'spacing: 6px;'});
         this._counterHeader = label('island-expanded-title', {x_align: Clutter.ActorAlign.CENTER});
-        this._counterText = label('island-adhkar-text', {x_expand: true, x_align: Clutter.ActorAlign.FILL});
+        // A fixed width (the page minus its padding) so long adhkar wrap, centred.
+        this._counterText = label('island-adhkar-text', {width: 396, x_align: Clutter.ActorAlign.CENTER});
         this._counterText.clutter_text.line_wrap = true;
         this._counterText.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         this._counterText.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
@@ -299,6 +301,9 @@ class ExpandedFace extends Face {
         textBox.add_child(this._counterText);
         const scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC, x_expand: true, y_expand: true});
+        // Not reactive: a click on the text is a tap that the island counts, and the island
+        // scrolls the text itself (scrollCounter) when the wheel turns.
+        scroll.reactive = false;
         scroll.set_child(textBox);
         this._counterScroll = scroll;
         const count = new St.BoxLayout({style: 'spacing: 6px;', x_align: Clutter.ActorAlign.CENTER});
@@ -311,6 +316,7 @@ class ExpandedFace extends Face {
         buttons.add_child(makeChip(_('Close'), () => logic.closeAdhkar()));
         for (const child of [this._counterHeader, scroll, count, buttons])
             column.add_child(child);
+        this._counterControls = [count, buttons];
         return column;
     }
 
@@ -417,10 +423,12 @@ class ExpandedFace extends Face {
     }
 
     _updateCounter(logic) {
+        for (const control of this._counterControls)
+            control.visible = !logic.adhkarDone;
         if (logic.adhkarDone) {
             this._counterHeader.text = '';
             this._counterText.text = logic.adhkarDone;
-            this._counterText.style = 'font-size: 24px;';
+            this._counterText.style = 'font-size: 24px; text-align: center;';
             this._counterCount.text = '';
             return;
         }
@@ -432,7 +440,7 @@ class ExpandedFace extends Face {
             : state.kind === 'tasbeeh' ? _('Tasbeeh') : _('Dhikr');
         this._counterHeader.text = `${name} · ${_('%d of %d').format(state.index + 1, state.set.length)}`;
         this._counterText.text = item.text;
-        this._counterText.style = `font-size: ${AdhkarRules.fontSizeFor(item.text.length, 21)}px;`;
+        this._counterText.style = `font-size: ${AdhkarRules.fontSizeFor(item.text.length, 21)}px; text-align: center;`;
         this._counterRing.setValue(state.count / item.count);
         this._counterCount.text = `${state.count}/${item.count} · ${item.countLabel}`;
     }

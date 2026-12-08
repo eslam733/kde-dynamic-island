@@ -8,6 +8,7 @@
  * double-click to put it back (mover.js).
  */
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -24,6 +25,7 @@ const DRAG_DISTANCE = 24;
 const SWIPE_DISTANCE = 140;
 const SWIPE_SCROLL = 2; // smooth-scroll units of sideways movement that count as a swipe
 const RETURN_MS = 300;
+const DOUBLE_CLICK_DISTANCE = 5; // px, Clutter's usual double-click distance
 const DOUBLE_CLICK_MS = 600; // a click that opened the island this recently is undone by a double-click
 
 function fadeTo(actor, opacity) {
@@ -320,9 +322,10 @@ class IslandView extends St.Widget {
         this._lastPrimaryPress = {x, y, time};
         if (!previous)
             return false;
-        const settings = Clutter.Settings.get_default();
-        const isDouble = time - previous.time <= settings.double_click_time &&
-            Math.hypot(x - previous.x, y - previous.y) <= settings.double_click_distance;
+        // GNOME's own double-click time (Clutter.Settings.get_default() is gone in GNOME 51).
+        this._mouseSettings ??= new Gio.Settings({schema_id: 'org.gnome.desktop.peripherals.mouse'});
+        const isDouble = time - previous.time <= this._mouseSettings.get_int('double-click') &&
+            Math.hypot(x - previous.x, y - previous.y) <= DOUBLE_CLICK_DISTANCE;
         if (isDouble)
             this._lastPrimaryPress = null; // a third click starts over
         return isDouble;
