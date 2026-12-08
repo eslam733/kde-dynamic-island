@@ -15,6 +15,16 @@
       <default>6</default>
       <summary>Distance below the top bar in pixels</summary>
     </key>
+    <key name="offset-x" type="i">
+      <range min="-10000" max="10000"/>
+      <default>0</default>
+      <summary>How far the island was moved sideways from its usual spot, in pixels (double-click it to reset)</summary>
+    </key>
+    <key name="offset-y" type="i">
+      <range min="-10000" max="10000"/>
+      <default>0</default>
+      <summary>How far the island was moved down from its usual spot, in pixels (double-click it to reset)</summary>
+    </key>
     <key name="lyrics-enabled" type="b">
       <default>true</default>
       <summary>Show synced lyrics from lrclib.net in the music panel</summary>
