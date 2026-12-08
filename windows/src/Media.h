@@ -59,6 +59,8 @@ public:
     Q_INVOKABLE void selectPlayer(const QString &id);
     Q_INVOKABLE void toggleShuffle();
     Q_INVOKABLE void cycleLoop();
+    // Self-test hook: shows a made-up song (no media session needed).
+    Q_INVOKABLE void fake(const QString &title, const QString &artist, bool playing);
 
     // Filled in on the GUI thread from WinRT's threads.
     struct Reading {

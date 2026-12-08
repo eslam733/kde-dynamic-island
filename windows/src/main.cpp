@@ -73,6 +73,18 @@ QString argValue(const QStringList &args, const QString &name)
 }
 }
 
+// SelfTest.qml calls done() after its last step.
+class SelfTestControl : public QObject
+{
+    Q_OBJECT
+public:
+    Q_INVOKABLE void done()
+    {
+        fprintf(stderr, "selftest: finished, %d warning(s)\n", qmlWarnings);
+        QCoreApplication::exit(qmlWarnings ? 1 : 0);
+    }
+};
+
 int main(int argc, char *argv[])
 {
     // OpenGL draws transparent windows on every Windows GPU (and in VMs, through Mesa's
@@ -138,6 +150,8 @@ int main(int argc, char *argv[])
     context->setContextProperty(QStringLiteral("settings"), &settings);
     context->setContextProperty(QStringLiteral("pythonPath"), QDir::toNativeSeparators(python));
     context->setContextProperty(QStringLiteral("selfTest"), selfTest);
+    SelfTestControl selfTestControl;
+    context->setContextProperty(QStringLiteral("selfTestControl"), &selfTestControl);
     context->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
 
     Tray tray(appDir + QStringLiteral("/icons/dynamic-island.png"));
@@ -148,10 +162,13 @@ int main(int argc, char *argv[])
         return 2;
     }
     if (selfTest) {
-        QTimer::singleShot(26000, &app, []() {
-            fprintf(stderr, "selftest: %d warning(s)\n", qmlWarnings);
-            QCoreApplication::exit(qmlWarnings ? 1 : 0);
+        // Fails if the last step never ran (slow start, a step that threw).
+        QTimer::singleShot(120000, &app, []() {
+            fprintf(stderr, "selftest: did not finish, %d warning(s)\n", qmlWarnings);
+            QCoreApplication::exit(1);
         });
     }
     return app.exec();
 }
+
+#include "main.moc"

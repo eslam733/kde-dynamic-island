@@ -2,7 +2,7 @@
 #include <QStringList>
 
 bool isFullScreen(const QRect &window, const QRect &monitor, const QString &windowClass,
-                  int notificationState)
+                  int notificationState, bool maximisedWithCaption)
 {
     static const QStringList shell = {QStringLiteral("Progman"), QStringLiteral("WorkerW"),
                                       QStringLiteral("Shell_TrayWnd"), QStringLiteral("Shell_SecondaryTrayWnd")};

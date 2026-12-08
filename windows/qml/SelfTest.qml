@@ -9,7 +9,10 @@ Item {
     property var settingsWindow
     property var camera
     property var battery
+    property var player
     property int step: 0
+    // main.cpp exits on this; a run that never gets here fails.
+    signal finished()
 
     // Starts each face from a quiet island: no queued messages, nothing open.
     function quiet() {
@@ -28,7 +31,16 @@ Item {
         ["timer", () => island.startTimer(25)],
         ["open", () => { island.hovering = true; island.expanded = true; }],
         ["focus", () => { quiet(); island.cancelTimer(); island.startFocus(); }],
-        ["battery_unplugged", () => { island.stopFocus(); test.battery.fake(35, false); }],
+        ["music", () => { island.stopFocus(); test.player.fake("Self-test song", "An artist", true); }],
+        ["music_open", () => { island.hovering = true; island.expanded = true; }],
+        ["music_paused", () => { quiet(); test.player.fake("Self-test song", "An artist", false); }],
+        ["layout_chip", () => { test.player.fake("", "", false); island.showChip("input-keyboard", "English (US)"); }],
+        ["caps_lock", () => island.showChip("input-caps-on", island.tr("Caps Lock on"))],
+        ["bluetooth", () => island.src.bluetoothChanged("Headphones", "audio-headphones", true, 80)],
+        ["toast_with_button", () => { quiet(); island.pushToast({ icon: "chronometer", caption: "Self-test",
+                                                                    title: "A reminder", body: "with a button", accent: "",
+                                                                    actions: [{ name: "local:water", label: "Drank one" }] }); }],
+        ["battery_unplugged", () => { quiet(); test.battery.fake(35, false); }],
         ["battery_low", () => { quiet(); test.battery.fake(9, false); }],
         ["charging", () => { quiet(); test.battery.fake(9, true); }],
         ["adhkar", () => { quiet(); island.hovering = true; island.openAdhkar("morning"); }],
@@ -37,7 +49,7 @@ Item {
         ["arabic_open", () => { island.claudePanel = false; island.cfg.language = "ar"; }],
         ["arabic_idle", () => quiet()],
         ["settings", () => { island.cfg.language = "auto"; settingsWindow.open(); }],
-        ["end", () => settingsWindow.close()],
+        ["end", () => { settingsWindow.close(); test.finished(); }],
     ]
 
     Timer {

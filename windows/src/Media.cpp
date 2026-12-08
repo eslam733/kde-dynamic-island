@@ -263,6 +263,23 @@ Media::~Media()
     }
 }
 
+void Media::fake(const QString &title, const QString &artist, bool playing)
+{
+    Reading r;
+    r.snapshot.id = QStringLiteral("selftest");
+    r.snapshot.appName = QStringLiteral("Self-test");
+    r.snapshot.title = title;
+    r.snapshot.artist = artist;
+    r.snapshot.status = playing ? MediaPlaying : MediaPaused;
+    r.snapshot.lengthUs = 200e6;
+    r.snapshot.positionUs = 30e6;
+    r.canSeek = true;
+    r.shuffle = false;
+    r.loop = QStringLiteral("None");
+    r.players = {QVariantMap{{QStringLiteral("id"), r.snapshot.id}, {QStringLiteral("name"), r.snapshot.appName}}};
+    apply(r);
+}
+
 void Media::apply(const Reading &r)
 {
     const bool positionMoved = r.snapshot.positionUs != m_now.positionUs || r.positionStamp != m_positionStamp;

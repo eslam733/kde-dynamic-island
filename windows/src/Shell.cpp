@@ -22,6 +22,10 @@ void Shell::start(const QString &program, const QStringList &args, const QJSValu
     auto *process = new QProcess(this);
     process->setProgram(program);
     process->setArguments(args);
+    // Output is read as UTF-8 below; the bundled Python would otherwise write the ANSI code page.
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("PYTHONUTF8"), QStringLiteral("1"));
+    process->setProcessEnvironment(environment);
     process->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) {
         a->flags |= CREATE_NO_WINDOW;
     });

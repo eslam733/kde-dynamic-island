@@ -289,7 +289,7 @@ class IslandClaudeTest(unittest.TestCase):
                 mock.patch.object(self.module.sys, "executable", executable):
             self.module.cmd_install()
             installed = self.module.load_settings()
-            command = '"%s" "%s" hook' % (executable, here)
+            command = '"%s" -X utf8 "%s" hook' % (executable, here)
             self.assertEqual(installed["hooks"]["UserPromptSubmit"][-1]["hooks"][0]["command"], command)
             self.assertTrue(installed["statusLine"]["command"].endswith(" statusline"))
             self.module.cmd_uninstall()
@@ -320,6 +320,27 @@ class IslandClaudeTest(unittest.TestCase):
                 mock.patch.object(self.module, "windows_parent_map", return_value={10: 20, 20: 30, 30: 4}), \
                 mock.patch.object(self.module.os, "getppid", return_value=10):
             self.assertEqual(self.module.ancestor_pids(), [20, 30])
+
+    def test_windows_stdio_is_utf8_for_arabic_and_arrows(self):
+        import io
+        stdin = io.TextIOWrapper(io.BytesIO("سؤال → جواب".encode("utf-8")), encoding="cp1252")
+        out = io.BytesIO()
+        stdout = io.TextIOWrapper(out, encoding="cp1252")
+        with mock.patch.object(self.module, "IS_WINDOWS", True), \
+                mock.patch.object(self.module.sys, "stdin", stdin), \
+                mock.patch.object(self.module.sys, "stdout", stdout):
+            self.module.use_utf8_stdio()
+            self.assertEqual(self.module.sys.stdin.read(), "سؤال → جواب")
+            self.module.sys.stdout.write("مشروف →")
+            self.module.sys.stdout.flush()
+        self.assertEqual(out.getvalue().decode("utf-8"), "مشروف →")
+
+    def test_install_windows_hook_runs_python_in_utf8_mode(self):
+        with mock.patch.object(self.module, "IS_WINDOWS", True):
+            self.module.cmd_install([])
+        settings = self.module.load_settings()
+        command = settings["hooks"]["Stop"][-1]["hooks"][0]["command"]
+        self.assertIn(" -X utf8 ", command)
 
     def test_focus_windows_calls_windows_focus(self):
         self.module.ensure_dirs()

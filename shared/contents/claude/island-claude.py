@@ -30,6 +30,18 @@ IS_WINDOWS = os.name == "nt"
 HERE = os.path.abspath(__file__)
 
 
+def use_utf8_stdio():
+    """On Windows pipes default to the ANSI code page; Claude Code and the island speak UTF-8."""
+    if not IS_WINDOWS:
+        return
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def state_dir():
     if IS_WINDOWS:
         return os.path.join(os.environ.get("LOCALAPPDATA") or
@@ -479,6 +491,7 @@ def cmd_run():
         kwargs = {}
         if IS_WINDOWS:
             kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+            kwargs.update(encoding="utf-8", errors="replace")
         proc = subprocess.Popen(cmd, cwd=ask["folder"], env=env, stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, **kwargs)
     except OSError as e:
@@ -812,7 +825,7 @@ def cmd_install(args=None):
     # Does nothing once the widget is removed (e.g. from the KDE Store, where uninstall.sh never
     # runs), instead of every hook failing on a missing file.
     if IS_WINDOWS:
-        command = '"%s" "%s"' % (sys.executable, HERE)
+        command = '"%s" -X utf8 "%s"' % (sys.executable, HERE)
     else:
         command = "test ! -f '%s' || python3 '%s'" % (HERE, HERE)
     hooks = settings.setdefault("hooks", {})
@@ -878,6 +891,7 @@ def cmd_uninstall():
 
 
 def main():
+    use_utf8_stdio()
     args = sys.argv[1:]
     command = args[0] if args else ""
     handlers = {

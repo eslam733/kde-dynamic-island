@@ -27,6 +27,7 @@ QtObject {
     // alerts still show.
     property FullScreen fullScreen: FullScreen {
         screenRect: islandWindows.screenRect
+        window: islandWindows.drawWindow
         onActiveChanged: islandWindows.island.setFullScreen(islandWindows.screenKey, active)
         Component.onDestruction: islandWindows.island.setFullScreen(islandWindows.screenKey, false)
     }
