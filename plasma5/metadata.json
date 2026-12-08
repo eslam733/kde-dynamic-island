@@ -14,7 +14,7 @@
         "ServiceTypes": [
             "Plasma/Applet"
         ],
-        "Version": "1.4",
+        "Version": "1.5",
         "Website": "https://kde-dynamic-island.vercel.app",
         "BugReportUrl": "https://github.com/eslam733/kde-dynamic-island/issues"
     },
