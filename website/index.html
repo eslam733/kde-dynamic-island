@@ -27,7 +27,7 @@
     "operatingSystem": "Linux (KDE Plasma 5.27, Plasma 6, GNOME 46-51)",
     "url": "https://kde-dynamic-island.vercel.app/",
     "downloadUrl": "https://store.kde.org/p/2383205/",
-    "softwareVersion": "1.1",
+    "softwareVersion": "1.4",
     "license": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -39,7 +39,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@700&family=Funnel+Sans:wght@400;600&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -67,7 +67,7 @@
         <a href="#install" class="btn btn-black">Install it</a>
         <a href="https://github.com/eslam733/kde-dynamic-island" class="btn btn-outline">View on GitHub</a>
       </div>
-      <p class="hero-quiet">Runs on KDE Plasma 5.27 and 6 (tested on 6.8), with a GNOME version for Ubuntu.</p>
+      <p class="hero-quiet">Runs on KDE Plasma 5.27 and 6 and on GNOME 46 to 51, with X11 or Wayland.</p>
     </section>
 
     <div class="chapters-container">
@@ -80,9 +80,10 @@
           <ul class="chapter-list">
             <li>Time and battery, green while charging</li>
             <li>Countdown to the next prayer or meeting</li>
-            <li>Click it for the date, Hijri date, weather and quick toggles</li>
+            <li>Click it for the date, Hijri date, weather, today's meetings, copied texts and quick toggles</li>
             <li>Can hide itself when nothing is happening</li>
             <li>Drag it anywhere on the screen; double-click to put it back</li>
+            <li>Quiet mode holds everyday notifications and shows them later as a summary</li>
           </ul>
         </div>
         <div class="chapter-visuals">
@@ -157,14 +158,17 @@
       <section class="chapter" data-island="focus">
         <div class="chapter-text">
           <div class="accent-bar" style="background: linear-gradient(90deg, #FF453A 50%, #64D2FF 50%)"></div>
-          <h2>Focus, breaks and water.</h2>
-          <p>A Pomodoro timer, reminders to stand up, rest your eyes and drink water, and a short summary of your day. Reminders pause while you are away or in a call.</p>
+          <h2>Focus, timers and your workday.</h2>
+          <p>A Pomodoro timer, quick timers, reminders to stand up, rest your eyes and drink water, and a short summary of your day. Reminders pause while you are away or in a call.</p>
           <ul class="chapter-list">
             <li>Pomodoro focus timer with red ring countdown</li>
+            <li>Quick timers from the open island, with a sound at the end</li>
             <li>Health reminders to stand up, rest eyes, and fix posture</li>
             <li>Water tracker with a quick "Drank one" button</li>
             <li>End-of-day summary with active time and stats</li>
             <li>Break suggestion after 2 hours of continuous work</li>
+            <li>GitHub checks: a message when the checks on your pull requests finish</li>
+            <li>Clipboard history in the open island</li>
           </ul>
         </div>
         <div class="chapter-visuals">
@@ -185,11 +189,15 @@
             <li>Today's Hijri date and tracker (F D A M I)</li>
             <li>Ramadan mode with Iftar and Suhoor countdowns</li>
             <li>Idle countdown shows remaining time before prayer</li>
-            <li>Adhkar and Quran verses, morning and evening adhkar, and a tasbeeh counter (off by default)</li>
+            <li>Adhkar and Quran verses: a short dhikr or verse every hour, morning adhkar after Fajr and evening adhkar after Asr (off by default)</li>
+            <li>A tasbeeh counter in the open island: tap to count</li>
           </ul>
         </div>
         <div class="chapter-visuals">
           <div class="card-panel"><img src="screenshots/prayer.png" alt="Prayer heads-up" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/adhkar-dhikr.png" alt="A dhikr in the island" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/adhkar-verse.png" alt="A Quran verse in the island" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/adhkar-counter.png" alt="Tasbeeh counter" loading="lazy"></div>
         </div>
       </section>
 
@@ -197,16 +205,19 @@
         <div class="chapter-text">
           <div class="accent-bar" style="background-color: #FF9F0A"></div>
           <h2>Notifications and alerts, in the island.</h2>
-          <p>Notifications show in the island instead of KDE's pop-ups, with up to two of the app's buttons. Volume, downloads and keyboard changes show there too.</p>
+          <p>Notifications show in the island instead of the desktop's own pop-ups, with up to two of the app's buttons. Volume, downloads, devices and keyboard changes show there too.</p>
           <ul class="chapter-list">
             <li>Notifications with app icons and quick actions</li>
             <li>Slim volume and brightness bar replacing KDE's OSD</li>
             <li>Download and file copy progress rings</li>
+            <li>A red REC pill with the time while you record the screen</li>
             <li>Live download speed when transferring fast, and which program is downloading</li>
             <li>Keyboard layout and Caps Lock indicators</li>
             <li>Copied text and screenshot thumbnail previews</li>
             <li>Privacy dots for microphone and webcam use</li>
-            <li>Phone integration via KDE Connect</li>
+            <li>Battery, charger, Bluetooth (with battery %), Wi-Fi and VPN messages</li>
+            <li>CPU heat warning and update alerts</li>
+            <li>Phone calls, texts and battery through KDE Connect</li>
           </ul>
         </div>
         <div class="chapter-visuals">
@@ -233,7 +244,40 @@
         </div>
       </section>
 
+      <section class="chapter" data-island="idle">
+        <div class="chapter-text">
+          <div class="accent-bar" style="background-color: #3584E4"></div>
+          <h2>On GNOME, too.</h2>
+          <p>The GNOME version looks and works the same, just under GNOME's top bar. It hides in the Activities overview, on the lock screen and in full-screen apps, and changes no GNOME setting: turn it off and GNOME's banners come back.</p>
+          <ul class="chapter-list">
+            <li>GNOME 46 to 51, tested on Fedora 43, 44 and 45</li>
+            <li>Music with synced lyrics, meetings, prayer times, adhkar, timers and focus</li>
+            <li>The open island with weather, meetings, prayers, water and quick toggles</li>
+            <li>Notifications keep Do Not Disturb and per-app settings</li>
+            <li>Not on GNOME: download progress, the live sound bars, KDE Connect and Claude Code</li>
+          </ul>
+        </div>
+        <div class="chapter-visuals">
+          <div class="card-panel"><img src="screenshots/gnome/open-panel.png" alt="GNOME: the open island" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/gnome/music-panel.png" alt="GNOME: music with synced lyrics" loading="lazy"></div>
+          <div class="card-panel"><img src="screenshots/gnome/idle-prayer.png" alt="GNOME: the next prayer" loading="lazy"></div>
+        </div>
+      </section>
+
     </div>
+
+    <section class="privacy gestures">
+      <h2>Gestures</h2>
+      <dl class="privacy-list">
+        <div><dt>Click or drag down</dt><dd>Open the island</dd></div>
+        <div><dt>Drag up or right-click</dt><dd>Close it, or dismiss a message</dd></div>
+        <div><dt>Swipe sideways</dt><dd>Slide a message away</dd></div>
+        <div><dt>Scroll</dt><dd>Change the volume</dd></div>
+        <div><dt>Middle-click</dt><dd>Play or pause music</dd></div>
+        <div><dt>Drag it, then double-click</dt><dd>Move the island anywhere, then put it back</dd></div>
+      </dl>
+      <p class="settings-note gestures-note">Everything can be turned off or adjusted in Dynamic Island Settings on KDE, or the Extensions app on GNOME.</p>
+    </section>
 
     <section class="gallery">
       <h2>Every screenshot is real</h2>

@@ -589,3 +589,11 @@ footer {
 .note-panel { padding: 32px; color: var(--muted); font-size: 17px; line-height: 1.55; }
 .note-panel p + p { margin-top: 12px; }
 .note-panel p:first-child { color: var(--ink); font-weight: 600; }
+
+/* GESTURES (reuses the privacy list) */
+.privacy.gestures {
+  padding-bottom: 40px;
+}
+.gestures-note {
+  margin-top: 24px;
+}
