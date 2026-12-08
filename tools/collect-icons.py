@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Copies the Breeze icons the island's QML names into windows/icons/ (one SVG per name).
+
+Usage: tools/collect-icons.py OUT_DIR QML_DIR [QML_DIR ...]
+Every string literal that looks like an icon name ("media-playback-start", "chronometer") and
+exists in the installed Breeze theme is copied, links resolved, light-on-dark variant first.
+"""
+import os
+import re
+import shutil
+import sys
+
+THEMES = ["/usr/share/icons/breeze-dark", "/usr/share/icons/breeze"]
+CONTEXTS = ["actions", "status", "devices", "apps", "places", "mimetypes", "categories",
+            "preferences", "emblems"]
+SIZES = ["22", "24", "32", "48", "64", "symbolic", "16"]
+LITERAL = re.compile(r'"([a-z][a-z0-9]*(?:-[a-z0-9]+)*)"')
+
+
+def candidates(dirs):
+    names = set()
+    for d in dirs:
+        for name in sorted(os.listdir(d)):
+            if name.endswith((".qml", ".js", ".cpp")):
+                with open(os.path.join(d, name), encoding="utf-8") as f:
+                    names.update(LITERAL.findall(f.read()))
+    return names
+
+
+def find_icon(name):
+    for theme in THEMES:
+        for context in CONTEXTS:
+            for size in SIZES:
+                path = os.path.join(theme, context, size, name + ".svg")
+                if os.path.exists(path):
+                    return os.path.realpath(path)
+    return None
+
+
+def is_icon_name(name):
+    return find_icon(name) is not None
+
+
+def wanted_names(dirs):
+    """Icon names used in the QML: every literal that is a Breeze icon, or already bundled."""
+    bundled_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "windows", "icons")
+    bundled = {f[:-4] for f in os.listdir(bundled_dir)} if os.path.isdir(bundled_dir) else set()
+    return {n for n in candidates(dirs) if n in bundled or is_icon_name(n)}
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    out, dirs = sys.argv[1], sys.argv[2:]
+    os.makedirs(out, exist_ok=True)
+    for old in os.listdir(out):
+        if old.endswith(".svg"):
+            os.remove(os.path.join(out, old))
+    copied = 0
+    for name in sorted(candidates(dirs)):
+        path = find_icon(name)
+        if path:
+            shutil.copyfile(path, os.path.join(out, name + ".svg"))
+            copied += 1
+    print("copied %d icons to %s" % (copied, out))
+
+
+if __name__ == "__main__":
+    main()
