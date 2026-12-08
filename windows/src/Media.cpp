@@ -185,7 +185,11 @@ struct Media::Impl {
             return;
         }
         if (owner) {
-            onGuiThread(owner.data(), [o = owner, r]() { o->apply(r); });
+            onGuiThread(owner.data(), [o = owner, r]() {
+                if (o && !o->m_faked) {   // the self-test's made-up song stays put
+                    o->apply(r);
+                }
+            });
         }
     }
 
@@ -265,6 +269,7 @@ Media::~Media()
 
 void Media::fake(const QString &title, const QString &artist, bool playing)
 {
+    m_faked = true;
     Reading r;
     r.snapshot.id = QStringLiteral("selftest");
     r.snapshot.appName = QStringLiteral("Self-test");

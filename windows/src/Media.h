@@ -95,4 +95,5 @@ private:
     QVariant m_shuffle;
     QVariant m_loop;
     QVariantList m_players;
+    bool m_faked = false;
 };
