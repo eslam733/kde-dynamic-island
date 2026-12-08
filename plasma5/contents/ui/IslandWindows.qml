@@ -11,14 +11,22 @@ QtObject {
     property rect screenRect
     property bool primary: true   // the Ask Claude box opens on the first screen only
 
+    // Where the island sits, and moving it (hold, then drag; double-click puts it back).
+    property IslandMover mover: IslandMover {
+        island: islandWindows.island
+        screenRect: islandWindows.screenRect
+        maxWidth: view.width - 2 * 28
+        maxHeight: view.height - 44
+    }
+
     property Window drawWindow: Window {
         flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
             | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         color: "transparent"
         width: view.width
         height: view.height
-        x: islandWindows.screenRect.x + Math.round((islandWindows.screenRect.width - width) / 2)
-        y: islandWindows.screenRect.y + islandWindows.island.topMargin
+        x: islandWindows.mover.windowX(width)
+        y: Math.round(islandWindows.mover.top)
         // Qt only shows a window declared inside a widget once it is told to after loading.
         transientParent: null
         property bool armed: false
@@ -28,6 +36,10 @@ QtObject {
         IslandView {
             id: view
             island: islandWindows.island
+            // Lifts a little while it's being moved.
+            transformOrigin: Item.Top
+            scale: islandWindows.mover.moving ? 1.06 : 1
+            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
         }
     }
 
@@ -44,6 +56,7 @@ QtObject {
         IslandMouseArea {
             anchors.fill: parent
             view: view
+            mover: islandWindows.mover
         }
     }
 
