@@ -1,9 +1,10 @@
-<h1 align="center">Dynamic Island for KDE Plasma and GNOME</h1>
+<h1 align="center">Dynamic Island for KDE Plasma, GNOME and Windows</h1>
 <p align="center">A black pill at the top of the screen that shows what is happening right now, like the iPhone's Dynamic Island.</p>
 <p align="center">
   <img src="https://img.shields.io/badge/KDE_Plasma-5.27_|_6-blue?logo=kde" alt="KDE Plasma 5.27 | 6">
   <img src="https://img.shields.io/badge/GNOME-46–51-blue?logo=gnome" alt="GNOME 46–51">
   <img src="https://img.shields.io/badge/Display-X11_|_Wayland-blue" alt="X11 | Wayland">
+  <img src="https://img.shields.io/badge/Windows-10_|_11_(preview)-blue?logo=windows" alt="Windows 10 | 11 (preview)">
   <img src="https://img.shields.io/badge/License-GPL--2.0-green" alt="License GPL-2.0">
 </p>
 <p align="center">
@@ -29,6 +30,8 @@
 **KDE Plasma:** right-click the desktop → Add Widgets → Get New Widgets → search for "Dynamic Island". Store pages: [Plasma 6](https://store.kde.org/p/2383205/), [Plasma 5](https://store.kde.org/p/2383207/).
 
 **GNOME 46–51:** [extensions.gnome.org](https://extensions.gnome.org/extension/12102/dynamic-island/) (waiting for review), or from source below.
+
+**Windows 10 and 11 (preview):** download `DynamicIsland-…-Setup.exe` from the [Windows build](https://github.com/eslam733/kde-dynamic-island/actions/workflows/windows.yml) and run it. No administrator rights are needed. See [On Windows](#on-windows-preview).
 
 **From source:**
 
@@ -264,9 +267,34 @@ It looks and works the same, sitting just under GNOME's top bar. Not on GNOME: d
 
 </details>
 
+## On Windows (preview)
+
+The same island as a small Windows app: the KDE widget's QML runs in Qt 6 with Windows backends behind it. It sits at the top centre of the screen, over everything, and clicks pass through except on the pill itself.
+
+- **Works:** music from any app in Windows' media controls (Spotify, Edge, Chrome, Firefox, Media Player) with lyrics and album colours, timers and focus, prayer times and adhkar, meetings from your calendar link, the weather, volume and battery messages, Wi-Fi and Bluetooth messages, the microphone dot, Caps Lock and keyboard layout, Claude Code, the Arabic interface. It hides while a film or game is full screen.
+- **Not yet:** reading other apps' notifications (Windows only allows this to packaged apps, after you agree; it comes with an MSIX package), brightness, download progress, copied texts. KDE Connect is not available on Windows.
+- **Installing:** the installer is not signed yet, so Windows SmartScreen says "Windows protected your PC" the first time: click **More info → Run anyway**. It installs for your user only, starts with Windows (turn it off in Settings), and adds a tray icon with Settings and Quit. Uninstall it from Settings → Apps.
+- **Shortcut:** Win+Alt+C opens Ask Claude (or the island when Claude Code is off). Win+C belongs to Windows.
+- **Claude Code:** turn it on in the island's settings. It adds hooks to `%USERPROFILE%\.claude\settings.json` that run a Python bundled with the app, so nothing else needs installing.
+
+<details>
+<summary>Building it yourself</summary>
+
+You need Visual Studio 2022 (C++ desktop workload), Qt 6.8 for MSVC 2022 64-bit with Qt Multimedia, CMake and Python 3:
+
+```bat
+cmake -S windows -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+build\bin\DynamicIsland.exe
+```
+
+`DynamicIsland.exe --selftest` shows every face of the island once and fails on any QML warning. The GitHub Actions workflow `windows.yml` builds, tests and packages it.
+
+</details>
+
 ## How it works
 
-`shared/` holds the island itself; `plasma5/` and `plasma6/` connect it to each Plasma version, and `install.sh` merges them. `gnome/` is the GNOME Shell extension. On KDE the island is drawn in a fixed-size, click-through window so it can change shape smoothly, with a small invisible window over the pill for clicks and scrolling.
+`shared/` holds the island itself; `plasma5/` and `plasma6/` connect it to each Plasma version, and `install.sh` merges them. `gnome/` is the GNOME Shell extension. `windows/` is the Windows app: it loads `shared/` as it is, with small stand-ins for the few KDE parts it uses. On KDE the island is drawn in a fixed-size, click-through window so it can change shape smoothly, with a small invisible window over the pill for clicks and scrolling.
 
 ## Credits
 

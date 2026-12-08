@@ -32,6 +32,7 @@ set(KIRIGAMI_QML shims/kirigami/Icon.qml shims/kirigami/Units.qml shims/kirigami
 set_source_files_properties(${KIRIGAMI_QML} PROPERTIES QT_QML_SOURCE_VERSIONS "2.0")
 qt_add_qml_module(kirigamishim
     URI org.kde.kirigami
+    OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qmlmodules/org/kde/kirigami
     VERSION 2.20
     RESOURCE_PREFIX /qt/qml
     QML_FILES ${KIRIGAMI_QML}
@@ -43,6 +44,7 @@ set(COMPONENTS_QML shims/components/Label.qml shims/components/TextField.qml shi
 set_source_files_properties(${COMPONENTS_QML} PROPERTIES QT_QML_SOURCE_VERSIONS "3.0")
 qt_add_qml_module(componentsshim
     URI org.kde.plasma.components
+    OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qmlmodules/org/kde/plasma/components
     VERSION 3.0
     RESOURCE_PREFIX /qt/qml
     QML_FILES ${COMPONENTS_QML})
@@ -51,6 +53,7 @@ target_link_libraries(componentsshim PRIVATE Qt6::Quick)
 qt_add_library(kqcashim STATIC)
 qt_add_qml_module(kqcashim
     URI org.kde.kquickcontrolsaddons
+    OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qmlmodules/org/kde/kquickcontrolsaddons
     VERSION 2.0
     RESOURCE_PREFIX /qt/qml
     SOURCES shims/kqca/QImageItem.h shims/kqca/QImageItem.cpp)
@@ -83,6 +86,7 @@ qt_add_executable(DynamicIsland WIN32
     app.rc)
 qt_add_qml_module(DynamicIsland
     URI DynamicIsland.Windows
+    OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qmlmodules/DynamicIsland/Windows
     VERSION 1.0
 )
 target_compile_definitions(DynamicIsland PRIVATE APP_VERSION="${PROJECT_VERSION}" UNICODE _UNICODE
