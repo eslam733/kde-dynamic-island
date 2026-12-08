@@ -28,6 +28,16 @@ def candidates(dirs):
 
 
 def find_icon(name):
+    """The icon file for `name`, using the freedesktop fallback ("a-b-c", then "a-b", then "a")."""
+    parts = name.split("-")
+    for end in range(len(parts), 0, -1):
+        path = find_exact("-".join(parts[:end]))
+        if path:
+            return path
+    return None
+
+
+def find_exact(name):
     for theme in THEMES:
         for context in CONTEXTS:
             for size in SIZES:
@@ -38,7 +48,10 @@ def find_icon(name):
 
 
 def is_icon_name(name):
-    return find_icon(name) is not None
+    # Only names that exist themselves or as a hyphenated fallback ("network-wireless-off" ->
+    # "network-wireless"); one-word fallbacks would match ordinary words like "none".
+    return find_exact(name) is not None or ("-" in name and find_icon(name) is not None
+                                            and find_icon(name) != find_exact(name.split("-")[0]))
 
 
 def wanted_names(dirs):
@@ -58,7 +71,7 @@ def main():
             os.remove(os.path.join(out, old))
     copied = 0
     for name in sorted(candidates(dirs)):
-        path = find_icon(name)
+        path = find_icon(name) if is_icon_name(name) else None
         if path:
             shutil.copyfile(path, os.path.join(out, name + ".svg"))
             copied += 1

@@ -66,7 +66,13 @@ jobs:
         run: |
           $p = Start-Process build/bin/DynamicIsland.exe -ArgumentList "--selftest" -PassThru -Wait
           Get-Content "$env:LOCALAPPDATA/eslam733/DynamicIsland/selftest.log" -ErrorAction SilentlyContinue
+          Copy-Item -Recurse "$env:LOCALAPPDATA/eslam733/DynamicIsland/shots" selftest-shots -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "self-test failed with exit code $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-shots
+          path: selftest-shots
       - name: Package
         shell: pwsh
         run: |

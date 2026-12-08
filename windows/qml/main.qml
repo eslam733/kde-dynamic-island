@@ -39,7 +39,7 @@ Item {
     readonly property bool hiddenByUser: hiddenUntil > now
 
     SettingsWindow {
-        id: settingsWindow
+        id: settingsDialog
         island: logic
         autostart: autostart
     }
@@ -81,7 +81,7 @@ Item {
         function invokeNotification(entry) {}
         function invokeNotificationAction(entry, actionName) {}
         function setKdePopupsHidden(hidden) {}
-        function openSettings() { settingsWindow.open(); }
+        function openSettings() { settingsDialog.open(); }
 
         // ---------------------------------------------------------- volume & microphone
         Audio {
@@ -203,6 +203,6 @@ Item {
     // Shows every face once, so a missing shim or icon shows up as a warning (and fails the test).
     Loader {
         active: selfTest
-        sourceComponent: SelfTest { island: logic; settingsWindow: settingsWindow }
+        sourceComponent: SelfTest { island: logic; settingsWindow: settingsDialog; shell: shell; power: power }
     }
 }

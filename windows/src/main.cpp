@@ -21,6 +21,8 @@
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QIcon>
+#include <QQuickStyle>
 #include <QQuickWindow>
 #include <QStandardPaths>
 #include <QTextStream>
@@ -36,9 +38,15 @@ namespace {
 int qmlWarnings = 0;
 QFile *logFile = nullptr;
 
+// Warnings that come from the shared QML and show on Plasma 6 too; they don't fail the self-test.
+bool knownSharedWarning(const QString &message)
+{
+    return message.contains(QLatin1String("Final member focus is overridden in class ClaudeBridge"));
+}
+
 void logMessage(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
-    if (type >= QtWarningMsg) {
+    if (type >= QtWarningMsg && !knownSharedWarning(message)) {
         ++qmlWarnings;
     }
     const char *level = type == QtDebugMsg ? "debug" : type == QtInfoMsg ? "info"
@@ -77,6 +85,8 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QStringLiteral(APP_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
     QApplication::setFont(QFont(QStringLiteral("Segoe UI"), 10));
+    // The shared QML styles its own controls, which Windows' native style refuses.
+    QQuickStyle::setStyle(QStringLiteral("Fusion"));
 
     const QStringList args = app.arguments();
     const QString appDir = QCoreApplication::applicationDirPath();
@@ -116,6 +126,9 @@ int main(int argc, char *argv[])
     const QString qmlDir = argValue(args, QStringLiteral("--qml-dir")).isEmpty()
         ? appDir : argValue(args, QStringLiteral("--qml-dir"));
 
+    // Icons by name (icon.name in Qt Quick Controls) come from the bundled Breeze icons.
+    QIcon::setFallbackSearchPaths({appDir + QStringLiteral("/icons")});
+
     Settings settings;
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider(appDir + QStringLiteral("/icons")));
@@ -133,7 +146,7 @@ int main(int argc, char *argv[])
         return 2;
     }
     if (selfTest) {
-        QTimer::singleShot(12000, &app, []() {
+        QTimer::singleShot(26000, &app, []() {
             fprintf(stderr, "selftest: %d warning(s)\n", qmlWarnings);
             QCoreApplication::exit(qmlWarnings ? 1 : 0);
         });

@@ -30,6 +30,11 @@ set_source_files_properties(shims/kirigami/Units.qml PROPERTIES QT_QML_SINGLETON
 set(KIRIGAMI_QML shims/kirigami/Icon.qml shims/kirigami/Units.qml shims/kirigami/Separator.qml
                  shims/kirigami/ShadowedTexture.qml shims/kirigami/FormLayout.qml)
 set_source_files_properties(${KIRIGAMI_QML} PROPERTIES QT_QML_SOURCE_VERSIONS "2.0")
+# Each file sits next to its module's qmldir, so it sees the module's own C++ types.
+foreach(file ${KIRIGAMI_QML})
+    get_filename_component(name ${file} NAME)
+    set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${name})
+endforeach()
 qt_add_qml_module(kirigamishim
     URI org.kde.kirigami
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qmlmodules/org/kde/kirigami
@@ -43,6 +48,10 @@ target_link_libraries(kirigamishim PRIVATE Qt6::Quick)
 qt_add_library(componentsshim STATIC)
 set(COMPONENTS_QML shims/components/Label.qml shims/components/TextField.qml shims/components/ToolButton.qml)
 set_source_files_properties(${COMPONENTS_QML} PROPERTIES QT_QML_SOURCE_VERSIONS "3.0")
+foreach(file ${COMPONENTS_QML})
+    get_filename_component(name ${file} NAME)
+    set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${name})
+endforeach()
 qt_add_qml_module(componentsshim
     URI org.kde.plasma.components
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qmlmodules/org/kde/plasma/components

@@ -1,5 +1,10 @@
 #include "Shell.h"
 #include <QDesktopServices>
+#include <QDir>
+#include <QGuiApplication>
+#include <QPixmap>
+#include <QScreen>
+#include <QStandardPaths>
 #include <QFileInfo>
 #include <QProcess>
 #include <QSoundEffect>
@@ -76,4 +81,20 @@ void Shell::playSound(const QString &file)
 void Shell::open(const QString &path)
 {
     QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+
+QString Shell::screenshot(const QString &name)
+{
+    QScreen *screen = QGuiApplication::primaryScreen();
+    if (!screen) {
+        return QString();
+    }
+    const QRect area = screen->geometry();
+    const int width = qMin(area.width(), 900);
+    const QPixmap shot = screen->grabWindow(0, (area.width() - width) / 2, 0, width, qMin(area.height(), 520));
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/shots");
+    QDir().mkpath(dir);
+    const QString path = dir + QLatin1Char('/') + name + QStringLiteral(".png");
+    shot.save(path);
+    return path;
 }
