@@ -250,6 +250,11 @@ class ToastFace extends Face {
         this._caption.visible = !!toast.caption;
         this._title.text = toast.title ?? '';
         this._title.clutter_text.set_line_alignment(toast.arabic ? Pango.Alignment.RIGHT : Pango.Alignment.LEFT);
+        // Arabic sits on the right: the labels fill the row so the alignment has room to apply.
+        for (const text of [this._title, this._body]) {
+            text.x_expand = !!toast.arabic;
+            text.x_align = toast.arabic ? Clutter.ActorAlign.END : Clutter.ActorAlign.START;
+        }
         const lines = toast.arabic ? Math.min(4, Math.max(1, Math.ceil((toast.title ?? '').length / 42))) : 1;
         this.height = Math.max(78, 40 + 22 * lines) + ((toast.actions ?? []).length ? 34 : 0);
         this._body.text = toast.body ?? '';

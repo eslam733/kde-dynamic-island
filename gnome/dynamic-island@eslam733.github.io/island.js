@@ -4,7 +4,8 @@
  *
  * Mouse: click opens it (or opens a notification), right-click dismisses, middle-click
  * plays/pauses, scrolling changes the volume, sideways scrolling slides a notification away,
- * dragging down opens it and dragging up closes it.
+ * dragging down opens it and dragging up closes it. Press and hold, then drag, to move it;
+ * double-click to put it back (mover.js).
  */
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
@@ -15,12 +16,15 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 
 import {accentForArt} from './artColor.js';
 import {ExpandedFace, IdleFace, MusicFace, OsdFace, TimerFace, ToastFace, idleWidth} from './faces.js';
+import {Mover} from './mover.js';
 
 const MORPH_MS = 420;
 const MIC_DOT_ROOM = 18;
 const DRAG_DISTANCE = 24;
 const SWIPE_DISTANCE = 140;
 const SWIPE_SCROLL = 2; // smooth-scroll units of sideways movement that count as a swipe
+const RETURN_MS = 300;
+const DOUBLE_CLICK_MS = 600; // a click that opened the island this recently is undone by a double-click
 
 function fadeTo(actor, opacity) {
     if (actor._fadeTarget !== opacity) {
@@ -53,6 +57,9 @@ class IslandView extends St.Widget {
         this._sideways = 0;
         this._vertical = 0;
         this._press = null;
+        this._mover = new Mover({
+            actor: this, settings, clamp: offset => this._clampOffset(offset), onMove: () => this._place(),
+        });
 
         this.connect('notify::hover', () => logic.setHovering(this.hover));
         this.connect('button-press-event', (_a, event) => this._onPress(event));
@@ -61,7 +68,9 @@ class IslandView extends St.Widget {
         this.connect('scroll-event', (_a, event) => this._onScroll(event));
 
         logic.connectObject('changed', () => this.sync(), this);
-        settings.connectObject('changed::top-margin', () => this._place(), this);
+        settings.connectObject('changed::top-margin', () => this._place(),
+            'changed::offset-x', () => this._placeAfterMove(),
+            'changed::offset-y', () => this._placeAfterMove(), this);
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
         Main.layoutManager.panelBox.connectObject('notify::height', () => this._place(), this);
         Main.overview.connectObject('showing', () => this._updateVisibility(),
@@ -76,6 +85,7 @@ class IslandView extends St.Widget {
     }
 
     destroy() {
+        this._mover.destroy();
         for (const source of [this._logic, this._settings, Main.layoutManager, Main.layoutManager.panelBox,
             Main.overview, Main.sessionMode, global.display])
             source.disconnectObject(this);
@@ -173,9 +183,10 @@ class IslandView extends St.Widget {
             this._place();
             return;
         }
-        // x moves with the width (same easing), so the pill stays centred while it springs.
-        this.ease({x: this._centredX(width), width, duration: MORPH_MS, mode: Clutter.AnimationMode.EASE_OUT_BACK});
-        this.ease({height, duration: MORPH_MS + 40, mode: Clutter.AnimationMode.EASE_OUT_BACK,
+        // x and y move with the size (same easing), so the top centre stays put while it springs.
+        const [x, y] = this._topLeft(width, height);
+        this.ease({x, width, duration: MORPH_MS, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+        this.ease({y, height, duration: MORPH_MS + 40, mode: Clutter.AnimationMode.EASE_OUT_BACK,
             onStopped: () => this._updateRadius()});
         this.get_transition('height')?.connect('new-frame', () => this._updateRadius());
         this._jelly(width * height >= previous[0] * previous[1] ? 1 : -1);
@@ -218,18 +229,54 @@ class IslandView extends St.Widget {
         this._micDot.allocate(new Clutter.ActorBox({x1: dotX, y1: dotY, x2: dotX + 8, y2: dotY + 8}));
     }
 
-    _centredX(width) {
+    // The usual top centre: the middle of the primary monitor, just under the top bar.
+    _homeTopCentre() {
         const monitor = Main.layoutManager.primaryMonitor;
-        return monitor ? Math.round(monitor.x + (monitor.width - width) / 2) : 0;
+        const top = Main.layoutManager.panelBox.visible ? Main.layoutManager.panelBox.height : 0;
+        return [monitor.x + monitor.width / 2, monitor.y + top + this._settings.get_int('top-margin')];
+    }
+
+    // The top centre moved by `offset`, kept so a `width` × `height` pill stays on screen.
+    _topCentre(width, height, offset = this._mover.offset) {
+        const monitor = Main.layoutManager.primaryMonitor;
+        const [homeX, homeY] = this._homeTopCentre();
+        const clamp = (v, min, max) => Math.max(min, Math.min(Math.max(min, max), v));
+        return [
+            clamp(homeX + offset[0], monitor.x + width / 2, monitor.x + monitor.width - width / 2),
+            clamp(homeY + offset[1], monitor.y, monitor.y + monitor.height - height),
+        ];
+    }
+
+    _topLeft(width, height) {
+        const [centreX, top] = this._topCentre(width, height);
+        return [Math.round(centreX - width / 2), Math.round(top)];
+    }
+
+    _size() {
+        return this._target ?? [this.width, this.height];
+    }
+
+    // The offset the pill can actually have at its current size.
+    _clampOffset(offset) {
+        const [homeX, homeY] = this._homeTopCentre();
+        const [centreX, top] = this._topCentre(...this._size(), offset);
+        return [Math.round(centreX - homeX), Math.round(top - homeY)];
     }
 
     _place() {
-        const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor)
+        if (!Main.layoutManager.primaryMonitor)
             return;
-        const top = Main.layoutManager.panelBox.visible ? Main.layoutManager.panelBox.height : 0;
-        this.set_position(this._centredX(this._target?.[0] ?? this.width),
-            monitor.y + top + this._settings.get_int('top-margin'));
+        this.remove_transition('x');
+        this.remove_transition('y');
+        this.set_position(...this._topLeft(...this._size()));
+    }
+
+    // A saved offset changed: glide there, unless it's the end of a drag (already in place).
+    _placeAfterMove() {
+        if (this._mover.moving || !Main.layoutManager.primaryMonitor)
+            return;
+        const [x, y] = this._topLeft(...this._size());
+        this.ease({x, y, duration: RETURN_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
     }
 
     _updateVisibility() {
@@ -238,13 +285,61 @@ class IslandView extends St.Widget {
     }
 
     // ------------------------------------------------------------ mouse
+    // Whether the event is on one of the island's buttons (chips, music controls). Those get
+    // the press and release themselves: on newer GNOME a button only clicks when its ancestors
+    // let the events through.
+    _onButton(event) {
+        for (let actor = global.stage.get_event_actor(event); actor && actor !== this; actor = actor.get_parent()) {
+            if (actor instanceof St.Button)
+                return true;
+        }
+        return false;
+    }
+
     _onPress(event) {
+        if (this._onButton(event))
+            return Clutter.EVENT_PROPAGATE;
+        const primary = event.get_button() === Clutter.BUTTON_PRIMARY;
+        if (primary && this._isDoubleClick(event)) {
+            this._returnHome();
+            return Clutter.EVENT_STOP;
+        }
         this._press = {y: event.get_coords()[1]};
         this._dragged = false;
+        if (primary)
+            this._mover.press(event);
         return Clutter.EVENT_STOP;
     }
 
+    // Clutter no longer counts clicks, so compare with the previous primary press
+    // (GNOME's double-click time and distance).
+    _isDoubleClick(event) {
+        const [x, y] = event.get_coords();
+        const time = event.get_time();
+        const previous = this._lastPrimaryPress;
+        this._lastPrimaryPress = {x, y, time};
+        if (!previous)
+            return false;
+        const settings = Clutter.Settings.get_default();
+        const isDouble = time - previous.time <= settings.double_click_time &&
+            Math.hypot(x - previous.x, y - previous.y) <= settings.double_click_distance;
+        if (isDouble)
+            this._lastPrimaryPress = null; // a third click starts over
+        return isDouble;
+    }
+
+    // A double-click puts the island back where it started, closing it again if the first
+    // click of the double-click opened it.
+    _returnHome() {
+        this._press = null;
+        if (Date.now() - (this._openedByClickAt ?? 0) < DOUBLE_CLICK_MS)
+            this._logic.setExpanded(false);
+        this._mover.reset();
+    }
+
     _onMotion(event) {
+        if (this._mover.motion(event))
+            return Clutter.EVENT_STOP;
         if (!this._press || this._dragged)
             return Clutter.EVENT_PROPAGATE;
         const dy = event.get_coords()[1] - this._press.y;
@@ -256,10 +351,14 @@ class IslandView extends St.Widget {
     }
 
     _onRelease(event) {
+        if (!this._press && this._onButton(event))
+            return Clutter.EVENT_PROPAGATE;
         const wasPressed = !!this._press;
         this._press = null;
+        if (this._mover.release())
+            return Clutter.EVENT_STOP;
         if (wasPressed && !this._dragged && this._logic.adhkarPanel &&
-            event.get_button() === Clutter.BUTTON_PRIMARY && !(event.get_source() instanceof St.Button)) {
+            event.get_button() === Clutter.BUTTON_PRIMARY) {
             this._logic.adhkarTap();
             return Clutter.EVENT_STOP;
         }
@@ -277,7 +376,12 @@ class IslandView extends St.Widget {
         else if (button === Clutter.BUTTON_PRIMARY && logic.mode === 'toast')
             logic.activateToast();
         else if (button === Clutter.BUTTON_PRIMARY && logic.mode !== 'expanded')
-            logic.openIsland();
+            this._openByClick();
+    }
+
+    _openByClick() {
+        this._openedByClickAt = Date.now();
+        this._logic.openIsland();
     }
 
     _dismissOrClose() {
