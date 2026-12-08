@@ -144,7 +144,8 @@ Item {
         && island.currentToast.actions.length > 0
     // A dhikr or verse: Arabic text that wraps over up to four lines, so the message grows to fit.
     readonly property bool toastArabic: !!shownToast.arabic
-    readonly property int toastHeight: (toastArabic ? Math.max(78, 46 + toastTitle.implicitHeight) : 78)
+    readonly property int toastHeight: (toastArabic
+            ? Math.max(78, 50 + toastTitle.implicitHeight + (shownToast.body ? 16 : 0)) : 78)
         + (toastHasActions ? 30 : 0)
     // The adhkar counter page.
     readonly property int adhkarPanelHeight: 300

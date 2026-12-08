@@ -901,10 +901,17 @@ Item {
     // are in adhkar.js (built from tools/adhkar/sources), the rules in adhkarRules.js. Off by default.
     readonly property bool adhkarOn: !!cfg.adhkarEnabled
     // Today's prayer times for the windows, or null without prayer times or a location.
+    // Recomputed once a day (and when settings change). Built from the date's parts: Qt's
+    // JavaScript can't parse Date.toDateString() back, which gave invalid times.
+    readonly property string todayKey: {
+        const d = new Date(now);
+        return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+    }
     readonly property var todayTimes: {
-        const day = new Date(now).toDateString();   // recomputed once a day (and when settings change)
+        const parts = todayKey.split("-");
         return prayerOn && hasLocation
-            ? Prayer.compute(new Date(day), cfg.latitude, cfg.longitude, prayerMethod, !!Prayer.HANAFI[locationCountry])
+            ? Prayer.compute(new Date(+parts[0], +parts[1], +parts[2], 12), cfg.latitude, cfg.longitude,
+                             prayerMethod, !!Prayer.HANAFI[locationCountry])
             : null;
     }
     readonly property string adhkarWindow: AdhkarRules.windowAt(new Date(now), todayTimes)
