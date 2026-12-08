@@ -9,6 +9,8 @@ import "prayer.js" as Prayer
 import "calendar.js" as Calendar
 import "hijri.js" as Hijri
 import "lang.js" as Lang
+import "adhkar.js" as Adhkar
+import "adhkarRules.js" as AdhkarRules
 
 Item {
     id: root
@@ -52,7 +54,7 @@ Item {
 
     Timer {
         interval: 900
-        running: root.expanded && !root.hovering && !root.claudeAskOpen
+        running: root.expanded && !root.hovering && !root.claudeAskOpen && !root.adhkarPanel
         onTriggered: root.expanded = false
     }
 
@@ -308,7 +310,13 @@ Item {
         src.requestPosition();
         lyricsDelay.restart();
     }
-    onExpandedChanged: if (expanded) src.requestPosition()
+    onExpandedChanged: {
+        if (expanded) {
+            src.requestPosition();
+        } else {
+            adhkarPanel = false;   // closing the island closes the counter page (its place is kept)
+        }
+    }
 
     // Live sound level 0..1 for the bars, or -1 when not measured (the bars then just dance).
     readonly property real audioLevel: src.audioLevel !== undefined ? src.audioLevel : -1
@@ -713,6 +721,7 @@ Item {
         const nowMs = Date.now();
 
         dailyLog.recordActivity(idleMs, locked || idleMs >= awayAfterMs);
+        checkAdhkar(locked || idleMs >= awayAfterMs);
         if (!remindersOn) {
             return;
         }
@@ -885,6 +894,235 @@ Item {
             });
         }
     }
+
+    // ---------------------------------------------------------------- adhkar and verses
+    // A short dhikr or a verse every N minutes, the morning and evening adhkar offered once in
+    // their windows (Fajr–Dhuhr, Asr–Maghrib), and a counter page in the open island. The texts
+    // are in adhkar.js (built from tools/adhkar/sources), the rules in adhkarRules.js. Off by default.
+    readonly property bool adhkarOn: !!cfg.adhkarEnabled
+    // Today's prayer times for the windows, or null without prayer times or a location.
+    readonly property var todayTimes: {
+        const day = new Date(now).toDateString();   // recomputed once a day (and when settings change)
+        return prayerOn && hasLocation
+            ? Prayer.compute(new Date(day), cfg.latitude, cfg.longitude, prayerMethod, !!Prayer.HANAFI[locationCountry])
+            : null;
+    }
+    readonly property string adhkarWindow: AdhkarRules.windowAt(new Date(now), todayTimes)
+    property bool adhkarPanel: false
+    property var adhkarState: null           // { kind, set, index, count } while a set is in progress
+    property string adhkarDone: ""           // "تقبل الله" for a moment after the last dhikr
+    property double adhkarDue: 0             // when the next hourly dhikr/verse is due (ms)
+    property var adhkarHourly: null          // nextHourly's state
+    property double adhkarLastOffer: 0
+    // "Later" per window: { key, until, count } for "morning" and "evening".
+    property var adhkarLaterState: ({ morning: null, evening: null })
+
+    onAdhkarOnChanged: {
+        if (!adhkarOn) {
+            closeAdhkar();
+            adhkarState = null;
+            adhkarDue = 0;
+            toastQueue = toastQueue.filter(function (t) { return !t.adhkar; });
+            if (currentToast && currentToast.adhkar) {
+                nextToast();
+            }
+        }
+    }
+
+    function meetingNow(nowMs) {
+        return upcomingMeetings.some(function (m) { return m.start <= nowMs && nowMs < m.end; });
+    }
+
+    // Called by the 30 s reminder check with whether you're away.
+    function checkAdhkar(away) {
+        if (!adhkarOn) {
+            return;
+        }
+        const nowDate = new Date();
+        const nowMs = nowDate.getTime();
+        // A set in progress belongs to its window; it ends with it (unless the page is open).
+        if (adhkarState && !adhkarPanel && (adhkarState.kind === "morning" || adhkarState.kind === "evening")
+                && AdhkarRules.windowAt(nowDate, todayTimes) !== adhkarState.kind) {
+            adhkarState = null;
+        }
+        if (away || micActive || focusPhase === "work" || meetingNow(nowMs)) {
+            return;
+        }
+        if (cfg.adhkarMorningEvening && todayTimes && offerAdhkar(nowDate)) {
+            return;
+        }
+        const minutes = cfg.adhkarMinutes;
+        if (!(minutes > 0)) {
+            adhkarDue = 0;
+            return;
+        }
+        if (!adhkarDue) {
+            adhkarDue = nowMs + minutes * 60000;
+            return;
+        }
+        if (nowMs < adhkarDue) {
+            return;
+        }
+        // Keep clear of a prayer heads-up / adhan and of the morning/evening offer.
+        const prayerNear = nextPrayer && Math.abs(nextPrayer.time.getTime() - nowMs) < 10 * 60000;
+        if (prayerNear || nowMs - adhkarLastOffer < 10 * 60000 || adhkarPanel) {
+            return;
+        }
+        adhkarDue = nowMs + minutes * 60000;
+        showHourlyAdhkar();
+    }
+
+    function showHourlyAdhkar() {
+        const next = AdhkarRules.nextHourly(Adhkar, adhkarHourly, !!cfg.adhkarVerses, Math.random);
+        adhkarHourly = next.state;
+        const item = next.item;
+        const verse = next.kind === "verse";
+        const ayahs = verse ? arabicNumber(item.ayah) + (item.ayahEnd !== item.ayah ? "–" + arabicNumber(item.ayahEnd) : "") : "";
+        pushToast({
+            adhkar: true,
+            arabic: true,
+            emoji: verse ? "📖" : "📿",
+            caption: verse ? tr("Verse") : tr("Dhikr"),
+            title: item.text,
+            body: verse ? item.surah + " · " + ayahs : item.countLabel,
+            accent: verse ? "#64d2ff" : "#30d158",
+            duration: 8000 + Math.min(7000, 20 * item.text.length),
+            local: verse ? "" : "adhkar-one:" + Adhkar.SHORT.indexOf(item),
+        });
+    }
+
+    function arabicNumber(n) {
+        return String(n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; });
+    }
+
+    // Offers the morning or evening adhkar when due; returns whether it did.
+    function offerAdhkar(nowDate) {
+        const kind = AdhkarRules.windowAt(nowDate, todayTimes);
+        if (!kind) {
+            return false;
+        }
+        const key = AdhkarRules.windowKey(nowDate, kind);
+        let later = adhkarLaterState[kind];
+        if (!later || later.key !== key) {
+            later = { key: key, until: 0, count: 0 };
+        }
+        const offered = kind === "morning" ? cfg.adhkarOfferedMorning : cfg.adhkarOfferedEvening;
+        if (!AdhkarRules.shouldOffer(nowDate, todayTimes, kind, offered, later.until, later.count)) {
+            return false;
+        }
+        if (adhkarPanel || (adhkarState && adhkarState.kind === kind)) {
+            return false;   // already saying them
+        }
+        if (kind === "morning") {
+            cfg.adhkarOfferedMorning = key;
+        } else {
+            cfg.adhkarOfferedEvening = key;
+        }
+        adhkarLastOffer = nowDate.getTime();
+        const set = AdhkarRules.setFor(Adhkar, kind);
+        const friday = kind === "morning" && nowDate.getDay() === 5;
+        pushToast({
+            adhkar: true,
+            emoji: kind === "morning" ? "☀️" : "🌙",
+            caption: kind === "morning" ? tr("Morning adhkar") : tr("Evening adhkar"),
+            title: kind === "morning" ? "أذكار الصباح" : "أذكار المساء",
+            body: tr("%1 adhkar · about %2 minutes", set.length, 10) + (friday ? " · " + tr("Also: Surat al-Kahf today") : ""),
+            accent: kind === "morning" ? "#ffd60a" : "#bf5af2",
+            duration: 60000,
+            local: "adhkar-start:" + kind,
+            actions: [{ name: "local:adhkar-start:" + kind, label: tr("Start") },
+                      { name: "local:adhkar-later:" + kind, label: tr("Later") }],
+        });
+        return true;
+    }
+
+    // "Later": ask again in 30 minutes, at most twice more in this window.
+    function adhkarLater(kind) {
+        const nowDate = new Date();
+        const key = AdhkarRules.windowKey(nowDate, kind);
+        const old = adhkarLaterState[kind];
+        const count = old && old.key === key ? old.count + 1 : 1;
+        const next = { morning: adhkarLaterState.morning, evening: adhkarLaterState.evening };
+        next[kind] = { key: key, until: nowDate.getTime() + 30 * 60000, count: count };
+        adhkarLaterState = next;
+        if (kind === "morning") {
+            cfg.adhkarOfferedMorning = "";
+        } else {
+            cfg.adhkarOfferedEvening = "";
+        }
+    }
+
+    // Opens the counter with a set ("morning", "evening", "tasbeeh"), continuing one in progress.
+    function openAdhkar(kind) {
+        if (!adhkarState || adhkarState.kind !== kind) {
+            adhkarState = { kind: kind, set: AdhkarRules.setFor(Adhkar, kind), index: 0, count: 0 };
+        }
+        showAdhkarPage();
+    }
+
+    // Opens the counter with one dhikr from the hourly message.
+    function openSingleDhikr(index) {
+        const item = Adhkar.SHORT[index];
+        if (!item) {
+            return;
+        }
+        adhkarState = { kind: "one", set: [item], index: 0, count: 0 };
+        showAdhkarPage();
+    }
+
+    function showAdhkarPage() {
+        adhkarDone = "";
+        claudePanel = false;
+        claudeAskOpen = false;
+        adhkarPanel = true;
+        expanded = true;
+        adhkarIdle.restart();
+    }
+
+    function adhkarTap() {
+        if (!adhkarState || adhkarDone) {
+            return;
+        }
+        adhkarIdle.restart();
+        const r = AdhkarRules.tap(adhkarState);
+        adhkarState = { kind: adhkarState.kind, set: r.state.set, index: r.state.index, count: r.state.count };
+        if (r.finished) {
+            finishAdhkar();
+        }
+    }
+
+    function adhkarSkip() {
+        if (!adhkarState || adhkarDone) {
+            return;
+        }
+        adhkarIdle.restart();
+        const r = AdhkarRules.skip(adhkarState);
+        adhkarState = { kind: adhkarState.kind, set: r.state.set, index: r.state.index, count: r.state.count };
+        if (r.finished) {
+            finishAdhkar();
+        }
+    }
+
+    function finishAdhkar() {
+        adhkarDone = "تقبل الله";
+        adhkarState = null;
+        adhkarDoneTimer.restart();
+    }
+
+    // Closes the page; a set in progress keeps its place.
+    function closeAdhkar() {
+        adhkarIdle.stop();
+        adhkarDoneTimer.stop();
+        adhkarDone = "";
+        if (adhkarPanel) {
+            adhkarPanel = false;
+            expanded = false;
+        }
+    }
+
+    // The counter never holds the island open: it closes after 5 minutes without a tap.
+    Timer { id: adhkarIdle; interval: 5 * 60000; onTriggered: root.closeAdhkar() }
+    Timer { id: adhkarDoneTimer; interval: 3000; onTriggered: root.closeAdhkar() }
 
     // ---------------------------------------------------------------- meetings (calendar link)
     // The calendar is read from a private iCal link (e.g. Google Calendar's "Secret address in
@@ -1456,6 +1694,12 @@ Item {
                 + " || kwriteconfig5 --file plasmarc --group OSD --key Enabled false", null);
         } else if (name === "claude-explain") {
             claudeQuickPrompt("explain", cfg.claudeFolder || "~");
+        } else if (name.indexOf("adhkar-start:") === 0) {
+            openAdhkar(name.slice(13));
+        } else if (name.indexOf("adhkar-later:") === 0) {
+            adhkarLater(name.slice(13));
+        } else if (name.indexOf("adhkar-one:") === 0) {
+            openSingleDhikr(parseInt(name.slice(11), 10));
         } else if (name === "claude-open") {
             claudePanel = true;
             expanded = true;
