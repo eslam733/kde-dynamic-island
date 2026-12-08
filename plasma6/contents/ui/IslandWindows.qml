@@ -20,6 +20,16 @@ QtObject {
     }
     property bool armed: false
 
+    // Hides the island on this screen while a film or game is full screen in front of it.
+    // Calls and urgent alerts still show.
+    property FullScreenWatch fullScreen: FullScreenWatch {
+        screenRect: islandWindows.screenRect
+        onActiveChanged: islandWindows.island.setFullScreen(islandWindows.screenKey, active)
+        Component.onDestruction: islandWindows.island.setFullScreen(islandWindows.screenKey, false)
+    }
+    readonly property string screenKey: screenRect.x + "," + screenRect.y + "," + screenRect.width + "," + screenRect.height
+    readonly property bool hiddenForFullScreen: fullScreen.active && island.hideInFullScreen && !island.urgentShowing
+
     property Timer armTimer: Timer { interval: 400; running: true; onTriggered: islandWindows.armed = true }
 
     property PlasmaCore.Dialog drawWindow: PlasmaCore.Dialog {
@@ -31,7 +41,7 @@ QtObject {
         hideOnWindowDeactivate: false
         x: islandWindows.mover.windowX(view.width)
         y: Math.round(islandWindows.mover.top)
-        visible: islandWindows.armed
+        visible: islandWindows.armed && !islandWindows.hiddenForFullScreen
 
         mainItem: IslandView {
             id: view
@@ -47,7 +57,7 @@ QtObject {
         hideOnWindowDeactivate: false
         x: Math.round(islandWindows.mover.restCentreX - view.target.width / 2)
         y: Math.round(islandWindows.mover.restTop)
-        visible: islandWindows.armed && !view.hiddenWhenIdle && !reshowing
+        visible: islandWindows.armed && !view.hiddenWhenIdle && !reshowing && !islandWindows.hiddenForFullScreen
 
         // On Wayland a shown window stays put when only its x/y change, so after the island is
         // moved the window is shown again, at the new spot.

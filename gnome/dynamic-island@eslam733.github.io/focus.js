@@ -18,6 +18,7 @@ export class Focus {
         this.rounds = 0;
         this.quiet = false;
         this._held = [];
+        this.heldInFullScreen = false;
     }
 
     get _workMinutes() {
@@ -57,6 +58,21 @@ export class Focus {
         if (!this.quiet)
             this._releaseHeld();
         this._logic.emit('changed');
+    }
+
+    // Anything shown while a film or game is full screen waits, except calls and urgent alerts.
+    holdForFullScreen(toast) {
+        if (toast.accent === COLORS.red || toast.emoji === '📞')
+            return false;
+        this._held.push(toast);
+        this.heldInFullScreen = true;
+        return true;
+    }
+
+    // Full screen ended: show what waited, unless focus or quiet mode still holds it.
+    fullScreenEnded() {
+        if (!this.holding)
+            this._releaseHeld();
     }
 
     // A notification that should wait: true when it was held.
@@ -99,14 +115,18 @@ export class Focus {
     }
 
     _releaseHeld() {
+        if (this._logic.fullScreen)
+            return;
         const held = this._held;
+        const caption = this.heldInFullScreen ? _('While in full screen') : _('While you focused');
         this._held = [];
+        this.heldInFullScreen = false;
         if (held.length === 1) {
             this._logic.pushToast(held[0]);
         } else if (held.length > 1) {
             this._logic.pushToast({
                 iconName: 'preferences-system-notifications-symbolic',
-                caption: _('While you focused'),
+                caption,
                 title: ngettext('%d notification', '%d notifications', held.length).format(held.length),
                 body: held.slice(0, 3).map(t => t.caption || t.title).join(', '),
                 accent: COLORS.blue,

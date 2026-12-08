@@ -128,6 +128,12 @@ Item {
         if (!ready) {
             return;
         }
+        // While a film or game is full screen the island is hidden: everyday messages wait.
+        if (fullScreenQuiet && !urgentToast(toast)) {
+            heldNotifications.push(toast);
+            heldInFullScreen = true;
+            return;
+        }
         toastQueue.push(toast);
         if (!currentToast) {
             nextToast();
@@ -246,7 +252,7 @@ Item {
                 }
             }
             // While focusing or in quiet mode, everyday notifications wait (urgent ones and calls still show).
-            if ((root.focusPhase === "work" || root.quietMode || root.autoQuiet) && toast.accent !== "#ff453a" && toast.emoji !== "📞") {
+            if ((root.focusPhase === "work" || root.quietMode || root.autoQuiet) && !root.urgentToast(toast)) {
                 root.heldNotifications.push(toast);
                 return;
             }
@@ -1443,14 +1449,19 @@ Item {
         now = Date.now();
     }
     function releaseHeldNotifications() {
+        if (fullScreenQuiet) {
+            return;
+        }
         const held = heldNotifications;
+        const caption = heldInFullScreen ? tr("While in full screen") : tr("While you focused");
         heldNotifications = [];
+        heldInFullScreen = false;
         if (held.length === 1) {
             pushToast(held[0]);
         } else if (held.length > 1) {
             pushToast({
                 icon: "preferences-desktop-notification",
-                caption: tr("While you focused"),
+                caption: caption,
                 title: trp("%1 notification", "%1 notifications", held.length),
                 body: held.slice(0, 3).map(function (t) { return t.caption || t.title; }).join(", "),
                 accent: "#0a84ff",
@@ -1701,6 +1712,34 @@ Item {
         if (/slack/.test(c)) return "Slack";
         if (/discord/.test(c)) return "Discord";
         return micClient || tr("Call");
+    }
+
+    // ---------------------------------------------------------------- full screen
+    // Each island reports whether the window in front of it is full screen; the island hides
+    // there, and only calls and urgent alerts get through until the film or game ends.
+    property var fullScreenOn: ({})
+    property bool heldInFullScreen: false
+    readonly property bool hideInFullScreen: cfg.hideInFullScreen !== false
+    readonly property bool fullScreenQuiet: hideInFullScreen && Object.keys(fullScreenOn).length > 0
+    function setFullScreen(key, on) {
+        const next = Object.assign({}, fullScreenOn);
+        if (on) {
+            next[key] = true;
+        } else {
+            delete next[key];
+        }
+        fullScreenOn = next;
+    }
+    function urgentToast(toast) {
+        return !!toast && (toast.accent === "#ff453a" || toast.emoji === "📞");
+    }
+    readonly property bool urgentShowing: urgentToast(currentToast)
+    onFullScreenQuietChanged: {
+        if (fullScreenQuiet) {
+            expanded = false;
+        } else if (!autoQuiet && !quietMode && focusPhase !== "work") {
+            releaseHeldNotifications();
+        }
     }
 
     // ---------------------------------------------------------------- auto quiet mode

@@ -46,6 +46,8 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
             switchRow(settings, 'hide-gnome-banners', _('Show notifications only in the island'),
                 _("Hides GNOME's own banners. Notifications still go to the notification list.")),
             switchRow(settings, 'hide-when-idle', _('Hide when nothing is happening')),
+            switchRow(settings, 'hide-in-fullscreen', _('Hide in full screen (films, games)'),
+                _('Calls and urgent alerts still show; other messages wait until you leave full screen')),
             spinRow(settings, 'top-margin', _('Distance below the top bar'), _('Pixels'), 80, 1),
             switchRow(settings, 'lyrics-enabled', _('Show synced lyrics'),
                 _('Looks the playing song up on lrclib.net (only its title and artist are sent)')),

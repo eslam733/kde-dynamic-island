@@ -93,6 +93,7 @@ Click the island to open it.
 - **Without music:** a big clock, dates, weather, today's meetings, prayer and water tracker, clipboard history, quick toggles and phone battery.
 - **With music:** big album art, synced lyrics, a progress bar you can drag, and controls.
 - **Quiet mode** holds everyday notifications and shows them later as a summary.
+- **Full screen:** the island hides while a film or game is full screen. Calls and urgent alerts still show; everything else waits and appears when you leave full screen.
 
 <p align="center">
   <img src="screenshots/quick-toggles.png" alt="Quick toggles" width="438">
@@ -199,7 +200,7 @@ Everything can be turned off or adjusted in **Dynamic Island Settings** (KDE) or
 
 | Section | What you can change |
 |---|---|
-| General | Language (Automatic, English, العربية), hide KDE's own pop-ups, hide when idle, distance from the top, show on every screen |
+| General | Language (Automatic, English, العربية), hide KDE's own pop-ups, hide when idle, hide in full screen, distance from the top, show on every screen |
 | Music and weather | Synced lyrics, weather |
 | Meetings | Your calendar link, minutes before the heads-up |
 | Focus timer | Focus and break lengths |
@@ -243,7 +244,7 @@ It looks and works the same, sitting just under GNOME's top bar. Not on GNOME: d
 <details>
 <summary>More about GNOME</summary>
 
-- It hides in the Activities overview, on the lock screen and in full-screen apps. Turn on "Hide when nothing is happening" if it covers a maximised window's title bar.
+- It hides in the Activities overview and on the lock screen. Turn on "Hide when nothing is happening" if it covers a maximised window's title bar.
 - Notifications keep working with Do Not Disturb and per-app settings, and stay in GNOME's notification list. No GNOME setting is changed: turning the extension off brings GNOME's banners back.
 - GNOME's volume and brightness pop-up is replaced while the extension is on.
 - GNOME 45 and older are not supported: GNOME 46 rewrote its notifications.

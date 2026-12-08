@@ -38,6 +38,7 @@ Kirigami.FormLayout {
     property alias cfg_clipboardChips: clipboardChips.checked
     property alias cfg_phoneEnabled: phoneEnabled.checked
     property alias cfg_allScreens: allScreens.checked
+    property alias cfg_hideInFullScreen: hideInFullScreen.checked
     property alias cfg_callActivity: callActivity.checked
     property alias cfg_autoQuiet: autoQuiet.checked
     property alias cfg_githubChecks: githubChecks.checked
@@ -83,6 +84,10 @@ Kirigami.FormLayout {
         id: hideWhenIdle
         Kirigami.FormData.label: t("Island:")
         text: t("Hide when nothing is happening")
+    }
+    QQC2.CheckBox {
+        id: hideInFullScreen
+        text: t("Hide in full screen (films, games)")
     }
     QQC2.CheckBox {
         id: allScreens

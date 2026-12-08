@@ -152,6 +152,8 @@ var AR = {
   "Click to open Discover": "انقر لفتح Discover",
   "Ring": "رنين",
   "While you focused": "أثناء التركيز",
+  "While in full screen": "أثناء ملء الشاشة",
+  "Hide in full screen (films, games)": "الإخفاء في وضع ملء الشاشة (الأفلام والألعاب)",
   "Time for a %1-minute break": "حان وقت استراحة مدتها %1 دقيقة",
   "Back to focus for %1 minutes": "العودة إلى التركيز لمدة %1 دقيقة",
   "Off": "إيقاف",

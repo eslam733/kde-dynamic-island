@@ -19,6 +19,16 @@ QtObject {
         maxHeight: view.height - 44
     }
 
+    // Hides the island on this screen while a film or game is full screen in front of it.
+    // Calls and urgent alerts still show.
+    property FullScreenWatch fullScreen: FullScreenWatch {
+        screenRect: islandWindows.screenRect
+        onActiveChanged: islandWindows.island.setFullScreen(islandWindows.screenKey, active)
+        Component.onDestruction: islandWindows.island.setFullScreen(islandWindows.screenKey, false)
+    }
+    readonly property string screenKey: screenRect.x + "," + screenRect.y + "," + screenRect.width + "," + screenRect.height
+    readonly property bool hiddenForFullScreen: fullScreen.active && island.hideInFullScreen && !island.urgentShowing
+
     property Window drawWindow: Window {
         flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
             | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
@@ -32,7 +42,7 @@ QtObject {
         transientParent: null
         property bool armed: false
         Timer { interval: 400; running: true; onTriggered: islandWindows.drawWindow.armed = true }
-        visible: armed && !islandWindows.ghostOnScreen
+        visible: armed && !islandWindows.ghostOnScreen && !islandWindows.hiddenForFullScreen
         // After a drop, the picture stays until the island has drawn itself at the new spot.
         onFrameSwapped: if (islandWindows.landing && !islandWindows.landSettle.running) islandWindows.landSettle.start()
 
@@ -108,7 +118,7 @@ QtObject {
         y: Math.round(islandWindows.mover.restTop)
         width: Math.max(1, view.target.width)
         height: Math.max(1, view.target.height)
-        visible: islandWindows.drawWindow.armed && !view.hiddenWhenIdle
+        visible: islandWindows.drawWindow.armed && !view.hiddenWhenIdle && !islandWindows.hiddenForFullScreen
 
         IslandMouseArea {
             anchors.fill: parent

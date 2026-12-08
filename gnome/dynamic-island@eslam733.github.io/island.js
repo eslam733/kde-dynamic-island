@@ -16,6 +16,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {accentForArt} from './artColor.js';
+import {COLORS} from './logic.js';
 import {ExpandedFace, FocusFace, IdleFace, MusicFace, OsdFace, TimerFace, ToastFace, idleWidth} from './faces.js';
 import {TodayPanel} from './panel.js';
 import {Mover} from './mover.js';
@@ -80,6 +81,7 @@ class IslandView extends St.Widget {
             'hidden', () => this._updateVisibility(), this);
         Main.sessionMode.connectObject('updated', () => this._updateVisibility(), this);
         global.display.connectObject('in-fullscreen-changed', () => this._updateVisibility(), this);
+        settings.connectObject('changed::hide-in-fullscreen', () => this._updateVisibility(), this);
 
         // Receives input by default; GNOME 50 removed the affectsInputRegion option (it throws).
         Main.layoutManager.addTopChrome(this);
@@ -176,6 +178,8 @@ class IslandView extends St.Widget {
         this._morphTo(this._targetSize(mode));
         this._updateRadius();
         this.queue_relayout();
+        if (this._logic.fullScreen)   // a call or urgent alert shows over a full-screen film
+            this._updateVisibility();
     }
 
     // ------------------------------------------------------------ shape & motion
@@ -285,9 +289,14 @@ class IslandView extends St.Widget {
         this.ease({x, y, duration: RETURN_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
     }
 
+    // Hidden on the lock screen, in the overview, and while a film or game is full screen
+    // (calls and urgent alerts still show then; other messages wait, see Focus).
     _updateVisibility() {
-        const fullscreen = Main.layoutManager.primaryMonitor?.inFullscreen ?? false;
-        this.visible = !Main.sessionMode.isLocked && !Main.overview.visible && !fullscreen;
+        const fullscreen = (Main.layoutManager.primaryMonitor?.inFullscreen ?? false) &&
+            this._settings.get_boolean('hide-in-fullscreen');
+        this._logic.setFullScreen(fullscreen);
+        const urgent = this._logic.currentToast?.accent === COLORS.red || this._logic.currentToast?.emoji === '📞';
+        this.visible = !Main.sessionMode.isLocked && !Main.overview.visible && (!fullscreen || urgent);
     }
 
     // ------------------------------------------------------------ mouse

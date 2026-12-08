@@ -30,6 +30,7 @@ KCM.SimpleKCM {
     property alias cfg_clipboardChips: form.cfg_clipboardChips
     property alias cfg_phoneEnabled: form.cfg_phoneEnabled
     property alias cfg_allScreens: form.cfg_allScreens
+    property alias cfg_hideInFullScreen: form.cfg_hideInFullScreen
     property alias cfg_callActivity: form.cfg_callActivity
     property alias cfg_autoQuiet: form.cfg_autoQuiet
     property alias cfg_githubChecks: form.cfg_githubChecks

@@ -6,6 +6,10 @@
       <default>true</default>
       <summary>Show notifications only in the island (hide GNOME's own banners)</summary>
     </key>
+    <key name="hide-in-fullscreen" type="b">
+      <default>true</default>
+      <summary>Hide the island while a full-screen window (a film, a game) is in front; calls and urgent alerts still show</summary>
+    </key>
     <key name="hide-when-idle" type="b">
       <default>false</default>
       <summary>Hide the island when nothing is happening</summary>

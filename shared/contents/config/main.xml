@@ -164,6 +164,10 @@
       <label>Show your phone (KDE Connect): battery, calls and texts</label>
       <default>true</default>
     </entry>
+    <entry name="hideInFullScreen" type="Bool">
+      <label>Hide the island while a full-screen window (a film, a game) is in front; calls and urgent alerts still show</label>
+      <default>true</default>
+    </entry>
     <entry name="allScreens" type="Bool">
       <label>Show the island on every screen instead of only the desktop's screen</label>
       <default>false</default>

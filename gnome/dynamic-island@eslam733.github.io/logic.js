@@ -66,6 +66,7 @@ export class IslandLogic extends EventEmitter {
         this.meetings = null;
         // The open island's other parts (set by the extension with setParts).
         this.focus = null;
+        this.fullScreen = false;   // a film or game is full screen (see Island._updateVisibility)
         this.dailyLog = null;
         this.dayInfo = null;
         this.clipboard = null;
@@ -218,6 +219,17 @@ export class IslandLogic extends EventEmitter {
         if (meeting?.link)
             openLink(meeting.link);
         this.setExpanded(false);
+    }
+
+    // The island reports whether a film or game is full screen in front of it.
+    setFullScreen(on) {
+        if (this.fullScreen === on)
+            return;
+        this.fullScreen = on;
+        if (on)
+            this.setExpanded(false);
+        else
+            this.focus?.fullScreenEnded();
     }
 
     // A notification from an app: it waits during focus and in quiet mode (urgent ones don't).
@@ -451,6 +463,8 @@ export class IslandLogic extends EventEmitter {
     // `url` (a meeting link) is opened when the toast is clicked.
     pushToast(toast) {
         if (!this.ready)
+            return;
+        if (this.fullScreen && this.focus?.holdForFullScreen(toast))
             return;
         this.toastQueue.push(toast);
         if (!this.currentToast)
