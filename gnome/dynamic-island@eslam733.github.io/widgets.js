@@ -65,6 +65,14 @@ class ProgressRing extends St.DrawingArea {
         this._value = 0;
     }
 
+    setColor(color) {
+        const next = rgb(color);
+        if (next.join() !== this._color.join()) {
+            this._color = next;
+            this.queue_repaint();
+        }
+    }
+
     setValue(value) {
         const clamped = Math.max(0, Math.min(1, value));
         if (clamped === this._value)
@@ -350,4 +358,49 @@ export function makeIconButton(iconName, size, prominent, onClicked) {
     });
     button.connect('clicked', () => onClicked());
     return button;
+}
+
+// ------------------------------------------------------------ layout helpers
+// GNOME 51 removed St.BoxLayout's `vertical`; `orientation` replaced it in GNOME 48.
+let verticalProps = null;
+export function verticalBox(params) {
+    if (!verticalProps) {
+        try {
+            new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL}).destroy();
+            verticalProps = {orientation: Clutter.Orientation.VERTICAL};
+        } catch (e) {
+            verticalProps = {vertical: true};
+        }
+    }
+    return new St.BoxLayout({...params, ...verticalProps});
+}
+
+export function label(styleClass, params = {}) {
+    return new St.Label({style_class: styleClass, y_align: Clutter.ActorAlign.CENTER, ...params});
+}
+
+export function spacer() {
+    return new St.Widget({x_expand: true});
+}
+
+export function setText(actor, text) {
+    if (actor.text !== text)
+        actor.text = text;
+}
+
+// A round quick toggle (Wi-Fi, Bluetooth, ...): coloured when on, grey when off.
+export function makeToggle(iconName, onColor, onClicked) {
+    const button = new St.Button({style_class: 'island-toggle', width: 34, height: 34,
+        child: new St.Icon({icon_name: iconName, icon_size: 18})});
+    button._onColor = onColor;
+    button.connect('clicked', () => onClicked());
+    return button;
+}
+
+export function setToggle(button, on, iconName) {
+    const style = on ? `background-color: ${button._onColor};` : '';
+    if (button.style !== style)
+        button.style = style;
+    if (iconName && button.child.icon_name !== iconName)
+        button.child.icon_name = iconName;
 }

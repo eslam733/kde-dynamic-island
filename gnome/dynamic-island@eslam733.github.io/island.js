@@ -16,7 +16,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {accentForArt} from './artColor.js';
-import {ExpandedFace, IdleFace, MusicFace, OsdFace, TimerFace, ToastFace, idleWidth} from './faces.js';
+import {ExpandedFace, FocusFace, IdleFace, MusicFace, OsdFace, TimerFace, ToastFace, idleWidth} from './faces.js';
+import {TodayPanel} from './panel.js';
 import {Mover} from './mover.js';
 
 const MORPH_MS = 420;
@@ -47,7 +48,7 @@ class IslandView extends St.Widget {
         this.set_pivot_point(0.5, 0);
 
         this._faces = [
-            new IdleFace(this), new MusicFace(), new TimerFace(), new OsdFace(), new ToastFace(logic),
+            new IdleFace(this), new MusicFace(), new TimerFace(), new FocusFace(), new OsdFace(), new ToastFace(logic),
             new ExpandedFace(logic),
         ];
         for (const face of this._faces)
@@ -125,13 +126,15 @@ class IslandView extends St.Widget {
         return this._lyrics.currentLine(this._logic.position);
     }
 
-    // The music panel grows a line when the song has synced lyrics.
+    // The music panel grows a line when the song has synced lyrics; without music the panel
+    // grows with today's meetings and copied texts. The quick toggles row comes on top of both.
     get expandedHeight() {
         if (this._logic.adhkarPanel)
             return 300;
+        const toggles = 46;
         if (!this._logic.hasPlayer)
-            return 134;
-        return this.hasLyrics ? 256 : 232;
+            return TodayPanel.heightFor(this._logic, this._logic.clipboard) + toggles;
+        return (this.hasLyrics ? 256 : 232) + toggles;
     }
 
     get _showMicDot() {
@@ -147,6 +150,7 @@ class IslandView extends St.Widget {
         switch (mode) {
         case 'music': return [320 + mic, 32];
         case 'timer': return [196 + mic, 32];
+        case 'focus': return [210 + mic, 32];
         case 'osd': return [300, 38];
         case 'toast': return [400, this._faces.find(face => face.mode === 'toast').height];
         case 'expanded': return [440, this.expandedHeight];

@@ -106,5 +106,42 @@
       <default>''</default>
       <summary>When the location was last detected (ISO date)</summary>
     </key>
+    <key name="weather-enabled" type="b">
+      <default>true</default>
+      <summary>Show the weather in the open island (Open-Meteo, for the prayer-times location)</summary>
+    </key>
+    <key name="hijri-offset" type="i">
+      <range min="-2" max="2"/>
+      <default>0</default>
+      <summary>Days to shift the Hijri date for local moon sighting</summary>
+    </key>
+    <key name="water-goal" type="i">
+      <range min="0" max="20"/>
+      <default>8</default>
+      <summary>Glasses of water to drink each day</summary>
+    </key>
+    <key name="break-minutes" type="i">
+      <range min="0" max="480"/>
+      <default>120</default>
+      <summary>Suggest a break after this many minutes of continuous work (0 = off)</summary>
+    </key>
+    <key name="daily-log" type="s">
+      <default>''</default>
+      <summary>Today's water, prayers and active time (JSON)</summary>
+    </key>
+    <key name="focus-minutes" type="i">
+      <range min="0" max="180"/>
+      <default>25</default>
+      <summary>Focus timer: minutes of focus</summary>
+    </key>
+    <key name="focus-break-minutes" type="i">
+      <range min="0" max="60"/>
+      <default>5</default>
+      <summary>Focus timer: minutes of break</summary>
+    </key>
+    <key name="clipboard-history" type="b">
+      <default>true</default>
+      <summary>Keep the last few copied texts in the open island (never passwords; not saved to disk)</summary>
+    </key>
   </schema>
 </schemalist>

@@ -83,7 +83,7 @@ export class Reminders {
         }
 
         // Probably in a call: try again on the next check.
-        if (this._logic.audio.micActive)
+        if (this._logic.audio.micActive || this._logic.focus?.phase === 'work')
             return;
 
         if (!this._settings.get_boolean('reminders-enabled'))

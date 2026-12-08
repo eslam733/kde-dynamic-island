@@ -3,7 +3,7 @@
  * It reads system data from the services and emits 'changed' whenever what the island
  * shows may have changed; IslandView draws it.
  *
- * Priority of what is shown: osd > toast > expanded > timer > music > idle.
+ * Priority of what is shown: osd > toast > expanded > focus > timer > music > idle.
  */
 import Gio from 'gi://Gio';
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
@@ -64,6 +64,12 @@ export class IslandLogic extends EventEmitter {
         this._lastTitle = music.title;
         this.prayer = null;
         this.meetings = null;
+        // The open island's other parts (set by the extension with setParts).
+        this.focus = null;
+        this.dailyLog = null;
+        this.dayInfo = null;
+        this.clipboard = null;
+        this.toggles = null;
         this.adhkarPanel = false;
         this.adhkarState = null;
         this._adhkarSaved = null; // the set put aside while a single dhikr is open
@@ -124,8 +130,8 @@ export class IslandLogic extends EventEmitter {
         for (const timer of this._timers)
             timer.stop();
         for (const source of [this.music, this.power, this.audio, this._bluetooth, this._network,
-            this.settings, this._interfaceSettings])
-            source.disconnectObject(this);
+            this.settings, this._interfaceSettings, this.clipboard, this.toggles])
+            source?.disconnectObject(this);
     }
 
     _changed() {
@@ -141,13 +147,15 @@ export class IslandLogic extends EventEmitter {
             return 'toast';
         if (this.expanded)
             return 'expanded';
+        if (this.focus?.phase)
+            return 'focus';
         if (this.timerRunning)
             return 'timer';
         return this.musicActive ? 'music' : 'idle';
     }
 
     get compactMode() {
-        return ['idle', 'music', 'timer'].includes(this.mode);
+        return ['idle', 'music', 'timer', 'focus'].includes(this.mode);
     }
 
     get hideWhenIdle() {
@@ -198,6 +206,25 @@ export class IslandLogic extends EventEmitter {
 
     setMeetings(meetings) {
         this.meetings = meetings;
+    }
+
+    setParts({focus, dailyLog, dayInfo, clipboard, toggles}) {
+        Object.assign(this, {focus, dailyLog, dayInfo, clipboard, toggles});
+        for (const source of [clipboard, toggles])
+            source.connectObject('changed', () => this._changed(), this);
+    }
+
+    joinMeeting(meeting) {
+        if (meeting?.link)
+            openLink(meeting.link);
+        this.setExpanded(false);
+    }
+
+    // A notification from an app: it waits during focus and in quiet mode (urgent ones don't).
+    pushNotification(toast) {
+        if (this.ready && this.focus?.hold(toast))
+            return;
+        this.pushToast(toast);
     }
 
     get adhkarOn() {
@@ -382,7 +409,7 @@ export class IslandLogic extends EventEmitter {
 
     // A clock other parts can bind to; ticks only while something needs it.
     _updateClock() {
-        const needed = this.mode === 'idle' || this.expanded || this.timerRunning ||
+        const needed = this.mode === 'idle' || this.expanded || this.timerRunning || !!this.focus?.phase ||
             this.music.isPlaying || this.settings.get_boolean('prayer-enabled');
         if (needed && !this._clock.running)
             this.now = Date.now();
@@ -400,6 +427,7 @@ export class IslandLogic extends EventEmitter {
         }
         if (this.timerRunning && this.timerRemaining === 0)
             this._finishTimer();
+        this.focus?.tick();
         this._changed();
     }
 
