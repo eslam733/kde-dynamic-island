@@ -271,6 +271,12 @@ It looks and works the same, sitting just under GNOME's top bar. Not on GNOME: d
 
 The same island as a small Windows app: the KDE widget's QML runs in Qt 6 with Windows backends behind it. It sits at the top centre of the screen, over everything, and clicks pass through except on the pill itself.
 
+<p align="center">
+  <img src="screenshots/windows/music-open.png" alt="Windows: the open island playing music" width="400">
+  <img src="screenshots/windows/arabic.png" alt="Windows: the open island in Arabic with the weather, the Hijri date and prayer times" width="400">
+</p>
+
+- **Tested so far** on Windows Server 2025 (GitHub's build machine, the same core as Windows 11 24H2), where `--selftest` shows every face; Windows 11 testing is next.
 - **Works:** music from any app in Windows' media controls (Spotify, Edge, Chrome, Firefox, Media Player) with lyrics and album colours, timers and focus, prayer times and adhkar, meetings from your calendar link, the weather, volume and battery messages, Wi-Fi and Bluetooth messages, the microphone dot, Caps Lock and keyboard layout, Claude Code, the Arabic interface. It hides while a film or game is full screen.
 - **Not yet:** reading other apps' notifications (Windows only allows this to packaged apps, after you agree; it comes with an MSIX package), brightness, download progress, copied texts. KDE Connect is not available on Windows.
 - **Installing:** the installer is not signed yet, so Windows SmartScreen says "Windows protected your PC" the first time: click **More info → Run anyway**. It installs for your user only, starts with Windows (turn it off in Settings), and adds a tray icon with Settings and Quit. Uninstall it from Settings → Apps.
