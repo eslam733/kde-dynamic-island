@@ -1,0 +1,95 @@
+# Builds the Windows version, runs its tests and the QML self-test, and packages it
+# (a zip and a per-user installer). The KDE/GNOME tests run on Linux in the same workflow.
+name: Windows build
+
+on:
+  push:
+    branches: [master, "feature/windows-*"]
+    paths: ["windows/**", "shared/**", "tools/**", "tests/**", ".github/workflows/windows.yml"]
+    tags: ["windows-v*"]
+  pull_request:
+    paths: ["windows/**", "shared/**", "tools/**", "tests/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  QT_VERSION: "6.8.3"
+  PYTHON_EMBED: "3.12.8"
+
+jobs:
+  linux-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node --test tests/*.test.mjs
+      - run: python3 -m unittest discover tests -v
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+          cache: true
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Configure
+        run: cmake -S windows -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build -- -k 0
+      - name: Unit tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Deploy Qt next to the app
+        shell: pwsh
+        run: |
+          windeployqt --release --qmldir windows/qml --qmldir shared/contents/ui --qmldir windows/shims --no-translations build/bin/DynamicIsland.exe
+          Remove-Item build/bin/tst_* -ErrorAction SilentlyContinue
+      - name: Bundle Python for the Claude Code helper
+        shell: pwsh
+        run: |
+          $zip = "python-$env:PYTHON_EMBED-embed-amd64.zip"
+          Invoke-WebRequest "https://www.python.org/ftp/python/$env:PYTHON_EMBED/$zip" -OutFile $zip
+          (Get-FileHash $zip -Algorithm SHA256).Hash
+          Expand-Archive $zip -DestinationPath build/bin/python
+      - name: QML self-test
+        shell: pwsh
+        run: |
+          $p = Start-Process build/bin/DynamicIsland.exe -ArgumentList "--selftest" -PassThru -Wait
+          Get-Content "$env:LOCALAPPDATA/eslam733/DynamicIsland/selftest.log" -ErrorAction SilentlyContinue
+          Copy-Item -Recurse "$env:LOCALAPPDATA/eslam733/DynamicIsland/shots" selftest-shots -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "self-test failed with exit code $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-shots
+          path: selftest-shots
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path windows/CMakeLists.txt -Pattern 'project\(DynamicIsland VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          Compress-Archive -Path build/bin/* -DestinationPath "DynamicIsland-$version-windows.zip"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" "/DSourceDir=$PWD\build\bin" "/O$PWD" windows/installer/DynamicIsland.iss
+          "VERSION=$version" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DynamicIsland-windows
+          path: |
+            DynamicIsland-*-windows.zip
+            DynamicIsland-*-Setup.exe
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/windows-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            DynamicIsland-*-windows.zip
+            DynamicIsland-*-Setup.exe
