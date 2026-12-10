@@ -8,6 +8,9 @@ Item {
     property string icon: ""
     property bool checked: false
     property color onColor: "#0a84ff"
+    property real pillScale: 1
+    property int baseSize: 34
+    property int baseIconSize: 18
     property bool hovered: false
     property bool pressed: false
     readonly property bool tappable: true
@@ -15,8 +18,8 @@ Item {
 
     function tap(x, y) { clicked(); }
 
-    implicitWidth: 34
-    implicitHeight: 34
+    implicitWidth: Math.round(baseSize * pillScale)
+    implicitHeight: Math.round(baseSize * pillScale)
 
     Rectangle {
         anchors.fill: parent
@@ -28,8 +31,8 @@ Item {
     }
     Kirigami.Icon {
         anchors.centerIn: parent
-        width: 18
-        height: 18
+        width: Math.round(toggle.baseIconSize * toggle.pillScale)
+        height: Math.round(toggle.baseIconSize * toggle.pillScale)
         source: toggle.icon
         isMask: true
         color: "#ffffff"

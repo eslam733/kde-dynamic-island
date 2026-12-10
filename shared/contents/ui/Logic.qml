@@ -11,6 +11,7 @@ import "hijri.js" as Hijri
 import "lang.js" as Lang
 import "adhkar.js" as Adhkar
 import "adhkarRules.js" as AdhkarRules
+import "islandStyle.js" as IslandStyle
 
 Item {
     id: root
@@ -19,8 +20,7 @@ Item {
     property var cfg
     property rect screenGeometry
 
-    readonly property string language: cfg.language === "ar" || (cfg.language !== "en"
-        && Qt.locale().name.indexOf("ar") === 0) ? "ar" : "en"
+    readonly property string language: Lang.resolveLanguage(cfg.language, Qt.locale().name)
     readonly property bool isArabic: language === "ar"
     function tr(text) { return Lang.tr(language, text, Array.prototype.slice.call(arguments, 1)); }
     function trp(singular, plural, n) {
@@ -30,6 +30,13 @@ Item {
     // ---------------------------------------------------------------- settings
     readonly property bool hideWhenIdle: cfg.hideWhenIdle
     readonly property int topMargin: cfg.topMargin
+    readonly property int fontSize: IslandStyle.clampFontSize(cfg.fontSize || IslandStyle.DEFAULT_FONT_SIZE)
+    readonly property int islandSize: IslandStyle.clampIslandSize(cfg.islandSize || IslandStyle.DEFAULT_ISLAND_SIZE)
+    readonly property int islandTransparency: IslandStyle.clampTransparency(
+        cfg.islandTransparency !== undefined ? cfg.islandTransparency : IslandStyle.DEFAULT_TRANSPARENCY)
+    readonly property real fontScale: IslandStyle.fontScale(fontSize)
+    readonly property real pillScale: IslandStyle.pillScale(islandSize)
+    readonly property real pillAlpha: IslandStyle.pillAlpha(islandTransparency)
 
     // Ignore the burst of "changes" every source reports while it starts up.
     property bool ready: false

@@ -171,7 +171,7 @@ Paste your calendar's private iCal link in the settings.
 - Battery, charger, Bluetooth (with battery %), Wi-Fi and VPN messages, CPU heat warning, and update alerts.
 - Keyboard layout and Caps Lock chips, and dots when the microphone or camera is in use.
 - Phone calls, texts and battery through KDE Connect.
-- An Arabic, right-to-left interface, and one island per screen if you like.
+- A Brazilian Portuguese and an Arabic (right-to-left) interface, and one island per screen if you like.
 
 <p align="center">
   <img src="screenshots/keyboard-layout.png" alt="Keyboard layout">
@@ -200,7 +200,7 @@ Everything can be turned off or adjusted in **Dynamic Island Settings** (KDE) or
 
 | Section | What you can change |
 |---|---|
-| General | Language (Automatic, English, العربية), hide KDE's own pop-ups, hide when idle, hide in full screen, distance from the top, show on every screen |
+| General | Language (Automatic, English, Português (Brasil), العربية), hide KDE's own pop-ups, hide when idle, hide in full screen, distance from the top, font size, island size, island transparency, show on every screen |
 | Music and weather | Synced lyrics, weather |
 | Meetings | Your calendar link, minutes before the heads-up |
 | Focus timer | Focus and break lengths |
