@@ -7,10 +7,14 @@ import "lang.js" as Lang
 
 // The settings form, shared by both builds (Plasma 6 wraps it in a KCM page).
 Kirigami.FormLayout {
+    id: form
     property string cfg_language: "auto"
     property alias cfg_hideKdePopups: hideKdePopups.checked
     property alias cfg_hideWhenIdle: hideWhenIdle.checked
     property alias cfg_topMargin: topMargin.value
+    property alias cfg_fontSize: fontSize.value
+    property alias cfg_islandSize: islandSize.value
+    property alias cfg_islandTransparency: islandTransparency.value
     property alias cfg_remindersEnabled: remindersEnabled.checked
     property alias cfg_waterMinutes: waterMinutes.value
     property alias cfg_standMinutes: standMinutes.value
@@ -57,9 +61,9 @@ Kirigami.FormLayout {
     property string cfg_locationCountry
     property string cfg_locationUpdated
 
+    readonly property var languageCodes: ["auto", "en", "pt_BR", "ar"]
     function formLang() {
-        return cfg_language === "ar" || (cfg_language !== "en" && Qt.locale().name.indexOf("ar") === 0)
-            ? "ar" : "en";
+        return Lang.resolveLanguage(cfg_language, Qt.locale().name);
     }
     function t(text) { return Lang.tr(formLang(), text, Array.prototype.slice.call(arguments, 1)); }
     function tp(singular, plural, n) {
@@ -68,11 +72,11 @@ Kirigami.FormLayout {
 
     QQC2.ComboBox {
         id: language
-        Kirigami.FormData.label: "Language:"
-        model: ["Automatic", "English", "العربية"]
-        onActivated: cfg_language = ["auto", "en", "ar"][currentIndex]
+        Kirigami.FormData.label: t("Language:")
+        model: ["Automatic", "English", "Português (Brasil)", "العربية"]
+        onActivated: cfg_language = form.languageCodes[currentIndex]
         // Follows the saved value, which Plasma may fill in after this page is created.
-        currentIndex: Math.max(0, ["auto", "en", "ar"].indexOf(cfg_language))
+        currentIndex: Math.max(0, form.languageCodes.indexOf(cfg_language))
     }
 
     QQC2.CheckBox {
@@ -99,6 +103,30 @@ Kirigami.FormLayout {
         from: 0
         to: 80
     }
+    QQC2.SpinBox {
+        id: fontSize
+        Kirigami.FormData.label: t("Font size (px):")
+        from: 8
+        to: 28
+    }
+    QQC2.SpinBox {
+        id: islandSize
+        Kirigami.FormData.label: t("Island size (%):")
+        from: 70
+        to: 200
+        stepSize: 5
+        textFromValue: function (value) { return value + "%"; }
+        valueFromText: function (text) { return parseInt(text, 10) || 100; }
+    }
+    QQC2.SpinBox {
+        id: islandTransparency
+        Kirigami.FormData.label: t("Island transparency (%):")
+        from: 0
+        to: 100
+        stepSize: 5
+        textFromValue: function (value) { return value + "%"; }
+        valueFromText: function (text) { return parseInt(text, 10) || 0; }
+    }
 
     QQC2.CheckBox {
         id: lyricsEnabled
@@ -118,12 +146,14 @@ Kirigami.FormLayout {
     }
     MinutesBox {
         id: focusMinutes
+        lang: form.formLang()
         Kirigami.FormData.label: t("Focus for:")
         from: 5
         to: 120
     }
     MinutesBox {
         id: focusBreakMinutes
+        lang: form.formLang()
         Kirigami.FormData.label: t("Then a break of:")
         from: 1
         to: 60
@@ -186,6 +216,7 @@ Kirigami.FormLayout {
     }
     MinutesBox {
         id: breakMinutes
+        lang: form.formLang()
         Kirigami.FormData.label: t("Suggest a break after:")
         to: 240
         stepSize: 15
@@ -195,7 +226,10 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: t("End-of-day summary at:")
         from: 0
         to: 23
-        textFromValue: function (value) { return value === 0 ? t("Off") : value + ":00"; }
+        textFromValue: {
+            var _lang = form.formLang();
+            return function (value) { return value === 0 ? Lang.tr(_lang, "Off") : value + ":00"; };
+        }
         valueFromText: function (text) { return parseInt(text, 10) || 0; }
     }
 
@@ -233,6 +267,7 @@ Kirigami.FormLayout {
     }
     MinutesBox {
         id: meetingMinutes
+        lang: form.formLang()
         Kirigami.FormData.label: t("Heads-up before meetings:")
         enabled: calendarUrl.text.length > 0
         to: 60
@@ -246,10 +281,10 @@ Kirigami.FormLayout {
         id: remindersEnabled
         text: t("Remind me (paused while I'm away or on a call)")
     }
-    MinutesBox { id: waterMinutes; Kirigami.FormData.label: t("Drink water every:"); enabled: remindersEnabled.checked }
-    MinutesBox { id: standMinutes; Kirigami.FormData.label: t("Stand up every:"); enabled: remindersEnabled.checked }
-    MinutesBox { id: eyesMinutes; Kirigami.FormData.label: t("Rest eyes every:"); enabled: remindersEnabled.checked }
-    MinutesBox { id: postureMinutes; Kirigami.FormData.label: t("Check posture every:"); enabled: remindersEnabled.checked }
+    MinutesBox { id: waterMinutes; lang: form.formLang(); Kirigami.FormData.label: t("Drink water every:"); enabled: remindersEnabled.checked }
+    MinutesBox { id: standMinutes; lang: form.formLang(); Kirigami.FormData.label: t("Stand up every:"); enabled: remindersEnabled.checked }
+    MinutesBox { id: eyesMinutes; lang: form.formLang(); Kirigami.FormData.label: t("Rest eyes every:"); enabled: remindersEnabled.checked }
+    MinutesBox { id: postureMinutes; lang: form.formLang(); Kirigami.FormData.label: t("Check posture every:"); enabled: remindersEnabled.checked }
 
     Kirigami.Separator {
         Kirigami.FormData.isSection: true
@@ -274,14 +309,19 @@ Kirigami.FormLayout {
     }
     MinutesBox {
         id: prayerIdleMinutes
+        lang: form.formLang()
         Kirigami.FormData.label: t("Show next prayer in island:")
         enabled: prayerEnabled.checked
-        textFromValue: function (value) {
-            return value === 0 ? t("Never") : tp("%1 minute before", "%1 minutes before", value);
+        textFromValue: {
+            var _lang = form.formLang();
+            return function (value) {
+                return value === 0 ? Lang.tr(_lang, "Never") : Lang.trp(_lang, "%1 minute before", "%1 minutes before", value);
+            };
         }
     }
     MinutesBox {
         id: prayerHeadsUp
+        lang: form.formLang()
         Kirigami.FormData.label: t("Heads-up before prayer:")
         enabled: prayerEnabled.checked
         to: 60
@@ -292,8 +332,11 @@ Kirigami.FormLayout {
         enabled: prayerEnabled.checked
         from: -2
         to: 2
-        textFromValue: function (value) {
-            return value === 0 ? t("None") : (value > 0 ? "+" : "") + tp("%1 day", "%1 days", value);
+        textFromValue: {
+            var _lang = form.formLang();
+            return function (value) {
+                return value === 0 ? Lang.tr(_lang, "None") : (value > 0 ? "+" : "") + Lang.trp(_lang, "%1 day", "%1 days", value);
+            };
         }
         valueFromText: function (text) { return parseInt(text, 10) || 0; }
     }
@@ -316,10 +359,14 @@ Kirigami.FormLayout {
     }
     MinutesBox {
         id: adhkarMinutes
+        lang: form.formLang()
         Kirigami.FormData.label: t("A dhikr or verse every:")
         enabled: adhkarEnabled.checked
-        textFromValue: function (value) {
-            return value === 0 ? t("Only morning and evening") : tp("%1 minute", "%1 minutes", value);
+        textFromValue: {
+            var _lang = form.formLang();
+            return function (value) {
+                return value === 0 ? Lang.tr(_lang, "Only morning and evening") : Lang.trp(_lang, "%1 minute", "%1 minutes", value);
+            };
         }
     }
     QQC2.CheckBox {

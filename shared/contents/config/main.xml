@@ -20,6 +20,24 @@
       <label>Distance from the top of the screen in pixels</label>
       <default>6</default>
     </entry>
+    <entry name="fontSize" type="Int">
+      <label>Base font size of the island in pixels</label>
+      <default>13</default>
+      <min>8</min>
+      <max>28</max>
+    </entry>
+    <entry name="islandSize" type="Int">
+      <label>Size of the island pill as a percentage</label>
+      <default>100</default>
+      <min>70</min>
+      <max>200</max>
+    </entry>
+    <entry name="islandTransparency" type="Int">
+      <label>Background transparency of the island pill as a percentage</label>
+      <default>0</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
     <entry name="offsetX" type="Int">
       <label>How far the island was moved sideways from its usual spot, in pixels (double-click it to reset)</label>
       <default>0</default>

@@ -4,17 +4,21 @@ import QtQuick 2.15
 import QtQuick.Layouts 1.15
 import org.kde.plasma.components 3.0 as PC3
 import org.kde.kirigami 2.20 as Kirigami
+import "islandStyle.js" as IslandStyle
 
 Rectangle {
     id: box
     property var island
+    readonly property real pScale: island.pillScale !== undefined ? island.pillScale : 1
+    readonly property real fScale: island.fontScale !== undefined ? island.fontScale : 1
+    readonly property real pAlpha: island.pillAlpha !== undefined ? island.pillAlpha : 1
 
-    width: 440
-    height: island.claudeFollowUp ? 98 : 128   // one-click requests don't apply to a follow-up
-    radius: 26
-    color: "#000000"
+    width: IslandStyle.scaledWidth(440, pScale, fScale)
+    height: IslandStyle.scaledPanelHeight(island.claudeFollowUp ? 98 : 128, pScale, fScale)   // one-click requests don't apply to a follow-up
+    radius: IslandStyle.scalePx(26, pScale)
+    color: Qt.rgba(0, 0, 0, pAlpha)
     border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.12)
+    border.color: Qt.rgba(1, 1, 1, pAlpha < 0.2 ? 0.16 : 0.12)
     Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
     Kirigami.Theme.inherit: false
 
@@ -53,14 +57,14 @@ Rectangle {
                 Layout.fillWidth: true
                 placeholderText: box.island.claudeFollowUp ? box.island.tr("Follow up…")
                     : box.island.tr("Ask Claude to do something…")
-                font.pixelSize: 14
+                font.pixelSize: IslandStyle.scaleFont(14, box.fScale)
                 color: "white"
                 placeholderTextColor: "#8e8e93"
                 leftPadding: 12
                 rightPadding: 12
                 background: Rectangle {
-                    implicitHeight: 34
-                    radius: 12
+                    implicitHeight: IslandStyle.scalePx(34, box.pScale)
+                    radius: IslandStyle.scalePx(12, box.pScale)
                     color: "#1c1c1e"
                     border.width: 1
                     border.color: prompt.activeFocus ? "#e0896a" : Qt.rgba(1, 1, 1, 0.08)
@@ -90,9 +94,9 @@ Rectangle {
                 delegate: Rectangle {
                     visible: modelData.kind !== "explain" || box.island.lastCopied.length > 0
                     Layout.fillWidth: true
-                    Layout.maximumWidth: lbl.implicitWidth + 20
-                    implicitHeight: 24
-                    radius: 12
+                    Layout.maximumWidth: lbl.implicitWidth + IslandStyle.scalePx(20, box.pScale)
+                    implicitHeight: Math.max(IslandStyle.scalePx(24, box.pScale), lbl.implicitHeight + 8)
+                    radius: height / 2
                     color: activeFocus ? "#48484a" : ma.pressed ? "#48484a" : ma.containsMouse ? "#3a3a3c" : "#2c2c2e"
                     activeFocusOnTab: true
                     
@@ -106,7 +110,7 @@ Rectangle {
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         color: "white"
-                        font.pixelSize: 11
+                        font.pixelSize: IslandStyle.scaleFont(11, box.fScale)
                         font.weight: Font.Medium
                         text: modelData.text
                     }
@@ -129,20 +133,20 @@ Rectangle {
             PC3.Label {
                 text: box.island.tr("Folder")
                 color: "#a1a1a6"
-                font.pixelSize: 11
+                font.pixelSize: IslandStyle.scaleFont(11, box.fScale)
             }
             PC3.TextField {
                 id: folder
                 Layout.fillWidth: true
                 // A follow-up stays in the folder of the conversation.
                 enabled: !box.island.claudeFollowUp
-                font.pixelSize: 11
+                font.pixelSize: IslandStyle.scaleFont(11, box.fScale)
                 color: enabled ? "white" : "#8e8e93"
                 leftPadding: 9
                 rightPadding: 9
                 background: Rectangle {
-                    implicitHeight: 24
-                    radius: 9
+                    implicitHeight: IslandStyle.scalePx(24, box.pScale)
+                    radius: IslandStyle.scalePx(9, box.pScale)
                     color: "#1c1c1e"
                     border.width: 1
                     border.color: folder.activeFocus ? "#e0896a" : Qt.rgba(1, 1, 1, 0.08)
@@ -153,7 +157,7 @@ Rectangle {
             PC3.Label {
                 text: box.island.tr("Enter to send · Esc to close")
                 color: "#6e6e73"
-                font.pixelSize: 10
+                font.pixelSize: IslandStyle.scaleFont(10, box.fScale)
             }
         }
     }

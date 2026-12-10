@@ -11,11 +11,23 @@ import org.kde.plasma.components 3.0 as PC3
 import org.kde.kirigami 2.20 as Kirigami
 import org.kde.kquickcontrolsaddons 2.0 as KQCA
 import "adhkarRules.js" as AdhkarRules
+import "islandStyle.js" as IslandStyle
 
 Item {
     id: win
 
     property var island
+
+    readonly property real pillScale: island.pillScale !== undefined ? island.pillScale : 1
+    readonly property real fontScale: island.fontScale !== undefined ? island.fontScale : 1
+    readonly property real pillAlpha: island.pillAlpha !== undefined ? island.pillAlpha : 1
+    readonly property color pillBgColor: Qt.rgba(0, 0, 0, pillAlpha)
+
+    function sc(px) { return IslandStyle.scalePx(px, pillScale); }
+    function fs(px) { return IslandStyle.scaleFont(px, fontScale); }
+    function ch(h) { return IslandStyle.compactHeight(h, pillScale, fontScale); }
+    function sw(w) { return IslandStyle.scaledWidth(w, pillScale, fontScale); }
+    function sh(h) { return IslandStyle.scaledPanelHeight(h, pillScale, fontScale); }
 
     readonly property string mode: island.mode
     readonly property bool compactMode: mode === "idle" || mode === "music" || mode === "timer" || mode === "job"
@@ -24,7 +36,7 @@ Item {
     // Privacy dots, like the iPhone: orange while a microphone records, green while the camera is on.
     readonly property bool showMicDot: island.micActive && compactMode
     readonly property bool showCameraDot: island.cameraActive && compactMode
-    readonly property int dotsWidth: (showMicDot ? 14 : 0) + (showCameraDot ? 14 : 0) + (showMicDot || showCameraDot ? 4 : 0)
+    readonly property int dotsWidth: (showMicDot ? sc(14) : 0) + (showCameraDot ? sc(14) : 0) + (showMicDot || showCameraDot ? sc(4) : 0)
     readonly property bool hiddenWhenIdle: mode === "idle" && island.hideWhenIdle && !island.micActive
 
     readonly property color textColor: "#ffffff"
@@ -36,19 +48,19 @@ Item {
     readonly property size target: {
         const mic = dotsWidth;
         switch (mode) {
-        case "music": return Qt.size(320 + mic, 32);
-        case "timer": return Qt.size(196 + mic, 32);
-        case "job": return Qt.size(300 + mic, 32);
-        case "rec": return Qt.size(150 + mic, 32);
-        case "call": return Qt.size(250 + mic, 34);
-        case "net": return Qt.size((island.netApp ? 250 : 170) + mic, 32);
-        case "claude": return Qt.size(300 + mic, 32);
-        case "focus": return Qt.size(210 + mic, 32);
-        case "osd": return island.osdText ? Qt.size(Math.min(320, chipMetrics.width + 70), 34) : Qt.size(300, 38);
-        case "toast": return Qt.size(400, toastHeight);
-        case "expanded": return island.adhkarPanel ? Qt.size(440, adhkarPanelHeight)
-            : island.claudePanel ? Qt.size(440, claudePanelHeight) : Qt.size(440, expandedHeight);
-        default: return hiddenWhenIdle ? Qt.size(60, 8) : Qt.size(idleWidth + mic, 30);
+        case "music": return Qt.size(sw(320) + mic, ch(32));
+        case "timer": return Qt.size(sw(196) + mic, ch(32));
+        case "job": return Qt.size(sw(300) + mic, ch(32));
+        case "rec": return Qt.size(sw(150) + mic, ch(32));
+        case "call": return Qt.size(sw(250) + mic, ch(34));
+        case "net": return Qt.size(sw(island.netApp ? 250 : 170) + mic, ch(32));
+        case "claude": return Qt.size(sw(300) + mic, ch(32));
+        case "focus": return Qt.size(sw(210) + mic, ch(32));
+        case "osd": return island.osdText ? Qt.size(Math.min(sw(320), chipMetrics.width + sc(70)), ch(34)) : Qt.size(sw(300), ch(38));
+        case "toast": return Qt.size(toastWidth, toastHeight);
+        case "expanded": return island.adhkarPanel ? Qt.size(expandedWidth, adhkarPanelHeight)
+            : island.claudePanel ? Qt.size(expandedWidth, claudePanelHeight) : Qt.size(expandedWidth, expandedHeight);
+        default: return hiddenWhenIdle ? Qt.size(sc(60), sc(8)) : Qt.size(idleWidth + mic, ch(30));
         }
     }
     // Idle shows the clock and battery, plus the next prayer when that's turned on.
@@ -78,7 +90,9 @@ Item {
         const m = Math.max(0, Math.ceil((target.getTime() - island.now) / 60000));
         return m >= 60 ? island.tr("in %1h %2m", Math.floor(m / 60), m % 60) : island.tr("in %1m", m);
     }
-    readonly property int idleWidth: showUpcoming ? 270 : 150
+    readonly property int idleWidth: sw(showUpcoming ? 270 : 150)
+    readonly property int toastWidth: sw(400)
+    readonly property int expandedWidth: sw(440)
     readonly property string prayerIdleText: {
         if (!showPrayerInIdle) {
             return "";
@@ -92,12 +106,12 @@ Item {
     // Without music it shows the clock and, below it, the rest of today's meetings (30 px each).
     // Music adds a volume row (34) and, with several players, a row to switch (32); both modes end
     // with the quick-toggles row (46).
-    readonly property int expandedHeight: (island.hasPlayer
+    readonly property int expandedHeight: sh((island.hasPlayer
         ? (island.lyrics.length ? 256 : 232) + 34 + (island.players.length > 1 ? 32 : 0)
         : 134 + island.agenda.length * 36 + 42 + (island.clipHistory.length ? 38 : 0)) + 46
-        + (island.claudeOn ? 38 : 0)
+        + (island.claudeOn ? 38 : 0))
     // The Claude page: header, question, answer, a row of buttons, and Allow / Deny when asked.
-    readonly property int claudePanelHeight: 320 + (island.claudeAskApprovals.length ? 78 : 0)
+    readonly property int claudePanelHeight: sh(320 + (island.claudeAskApprovals.length ? 78 : 0))
 
     // The Claude pill: what the busiest session is doing, or that one waits for you.
     readonly property var claudeSession: island.claude.waitingSession
@@ -145,12 +159,12 @@ Item {
     // A dhikr or verse: Arabic text that wraps over up to four lines, so the message grows to fit.
     readonly property bool toastArabic: !!shownToast.arabic
     readonly property int toastHeight: (toastArabic
-            ? Math.max(78, 50 + toastTitle.implicitHeight + (shownToast.body ? 16 : 0)) : 78)
-        + (toastHasActions ? 30 : 0)
+            ? Math.max(sh(78), sc(50) + toastTitle.implicitHeight + (shownToast.body ? sc(16) : 0)) : sh(78))
+        + (toastHasActions ? sc(30) : 0)
     // The adhkar counter page.
-    readonly property int adhkarPanelHeight: 300
+    readonly property int adhkarPanelHeight: sh(300)
 
-    readonly property real targetRadius: mode === "expanded" ? 32 : mode === "toast" ? 28 : target.height / 2
+    readonly property real targetRadius: mode === "expanded" ? sc(32) : mode === "toast" ? sc(28) : target.height / 2
 
     // Toast content stays readable while the toast fades out.
     property var shownToast: ({})
@@ -163,11 +177,12 @@ Item {
         }
     }
 
-    // Fixed size: the window holding this view never moves or resizes (resizing an X11
-    // window shows a half-updated frame, which made the island jump during animations).
-    // Room around the largest shape (440 × 256) for the springy overshoot.
-    width: 440 + 2 * 28
-    height: 404 + 44
+    // Fixed size: the window holding this view never moves or resizes during animations
+    // (resizing an X11 window shows a half-updated frame, which made the island jump).
+    // Room around the largest shape for the springy overshoot.
+    readonly property var maxWinSize: IslandStyle.maxWindowSize(pillScale, fontScale)
+    width: maxWinSize.width
+    height: maxWinSize.height
 
     // ------------------------------------------------------------ jelly motion
     // Besides springing to its new size, the pill squashes and stretches for a moment, like the
@@ -283,9 +298,9 @@ Item {
         width: win.target.width
         height: win.target.height
         radius: Math.min(height / 2, win.targetRadius)
-        color: "#000000"
+        color: win.pillBgColor
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.07)
+        border.color: Qt.rgba(1, 1, 1, win.pillAlpha < 0.2 ? 0.14 : 0.07)
         clip: true
         opacity: win.hiddenWhenIdle ? 0 : 1
 
@@ -309,32 +324,32 @@ Item {
         Layer {
             shown: win.mode === "idle" && !win.hiddenWhenIdle
             width: win.idleWidth
-            height: 30
+            height: win.ch(30)
             anchors.horizontalCenterOffset: -win.dotsWidth / 2
 
             // Clock | upcoming meeting or prayer (shortened if long) | battery
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                spacing: 10
+                anchors.leftMargin: win.sc(14)
+                anchors.rightMargin: win.sc(14)
+                spacing: win.sc(10)
 
                 PC3.Label {
                     text: Qt.formatTime(new Date(win.island.now), Qt.locale().timeFormat(Locale.ShortFormat))
                     color: win.textColor
-                    font.pixelSize: 13
+                    font.pixelSize: win.fs(13)
                     font.weight: Font.DemiBold
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: win.sc(4)
                     visible: win.showUpcoming
 
                     Item { Layout.fillWidth: true }
                     Text {
                         text: win.upcomingEmoji
                         font.family: "Noto Color Emoji"
-                        font.pixelSize: 11
+                        font.pixelSize: win.fs(11)
                     }
                     PC3.Label {
                         Layout.maximumWidth: implicitWidth
@@ -342,31 +357,32 @@ Item {
                         elide: Text.ElideRight
                         text: win.upcomingName
                         color: win.upcomingColor
-                        font.pixelSize: 11
+                        font.pixelSize: win.fs(11)
                         font.weight: Font.Medium
                     }
                     PC3.Label {
                         text: win.upcomingWhen
                         color: win.upcomingColor
-                        font.pixelSize: 11
+                        font.pixelSize: win.fs(11)
                         font.weight: Font.Medium
                     }
                     Item { Layout.fillWidth: true }
                 }
                 Item { Layout.fillWidth: true; visible: !win.showUpcoming }
                 RowLayout {
-                    spacing: 5
+                    spacing: win.sc(5)
                     visible: win.island.batteryPercent >= 0
 
                     PC3.Label {
                         text: win.island.batteryPercent + "%"
                         color: win.island.pluggedIn ? win.green : win.subtleColor
-                        font.pixelSize: 11
+                        font.pixelSize: win.fs(11)
                         font.weight: Font.Medium
                     }
                     MiniBattery {
                         percent: win.island.batteryPercent
                         charging: !!win.island.pluggedIn
+                        pillScale: win.pillScale
                     }
                 }
             }
@@ -375,36 +391,39 @@ Item {
         // ------------------------------------------------------------ music (compact)
         Layer {
             shown: win.mode === "music"
-            width: 320
-            height: 32
+            width: win.sw(320)
+            height: win.ch(32)
 
             RoundedImage {
                 anchors.left: parent.left
-                anchors.leftMargin: 6
+                anchors.leftMargin: win.sc(6)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 22
-                height: 22
-                radius: 6
+                width: win.sc(22)
+                height: win.sc(22)
+                radius: win.sc(6)
                 source: win.island.artUrl
                 fallbackIcon: win.island.playerIcon
             }
             // Song title (and artist), sliding slowly when it doesn't fit.
             Marquee {
                 anchors.left: parent.left
-                anchors.leftMargin: 38
+                anchors.leftMargin: win.sc(38)
                 anchors.right: compactBars.left
-                anchors.rightMargin: 12
+                anchors.rightMargin: win.sc(12)
                 anchors.verticalCenter: parent.verticalCenter
-                height: 18
+                height: Math.max(win.sc(18), win.fs(13) + 6)
                 running: parent.visible
+                fontScale: win.fontScale
+                fadeColor: win.pillBgColor
                 text: win.island.trackTitle
                 secondaryText: win.island.trackArtist
             }
             EqBars {
                 id: compactBars
                 anchors.right: parent.right
-                anchors.rightMargin: 14
+                anchors.rightMargin: win.sc(14)
                 anchors.verticalCenter: parent.verticalCenter
+                pillScale: win.pillScale
                 active: win.island.isPlaying && parent.visible
                 level: win.island.audioLevel
                 barColor: win.musicAccent
@@ -414,45 +433,47 @@ Item {
         // ------------------------------------------------------------ download / copy (compact)
         Layer {
             shown: win.mode === "job"
-            width: 300
-            height: 32
+            width: win.sw(300)
+            height: win.ch(32)
 
             Kirigami.Icon {
                 id: jobIcon
                 anchors.left: parent.left
-                anchors.leftMargin: 10
+                anchors.leftMargin: win.sc(10)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                width: win.sc(18)
+                height: win.sc(18)
                 source: win.island.jobIcon
             }
             Marquee {
                 anchors.left: jobIcon.right
-                anchors.leftMargin: 8
+                anchors.leftMargin: win.sc(8)
                 anchors.right: jobPercent.left
-                anchors.rightMargin: 8
+                anchors.rightMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
-                height: 18
+                height: Math.max(win.sc(18), win.fs(13) + 6)
                 running: parent.visible
+                fontScale: win.fontScale
+                fadeColor: win.pillBgColor
                 text: win.island.jobTitle
             }
             Text {
                 id: jobPercent
                 anchors.right: jobRing.left
-                anchors.rightMargin: 6
+                anchors.rightMargin: win.sc(6)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.jobPercent + "%"
                 color: "#64d2ff"
-                font.pixelSize: 12
+                font.pixelSize: win.fs(12)
                 font.weight: Font.DemiBold
             }
             ProgressRing {
                 id: jobRing
                 anchors.right: parent.right
-                anchors.rightMargin: 10
+                anchors.rightMargin: win.sc(10)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                width: win.sc(18)
+                height: win.sc(18)
                 color: "#64d2ff"
                 value: win.island.jobPercent / 100
             }
@@ -461,37 +482,37 @@ Item {
         // ------------------------------------------------------------ focus timer (compact)
         Layer {
             shown: win.mode === "focus"
-            width: 210
-            height: 32
+            width: win.sw(210)
+            height: win.ch(32)
             anchors.horizontalCenterOffset: -win.dotsWidth / 2
             readonly property color tint: win.island.focusPhase === "work" ? "#ff6b5f" : "#30d158"
 
             ProgressRing {
                 id: focusRing
                 anchors.left: parent.left
-                anchors.leftMargin: 8
+                anchors.leftMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                width: win.sc(18)
+                height: win.sc(18)
                 color: parent.tint
                 value: win.island.focusTotal > 0 ? win.island.focusRemaining / win.island.focusTotal : 0
             }
             PC3.Label {
                 anchors.left: focusRing.right
-                anchors.leftMargin: 8
+                anchors.leftMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.focusPhase === "work" ? win.island.tr("Focus") : win.island.tr("Break")
                 color: parent.tint
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
                 font.weight: Font.DemiBold
             }
             PC3.Label {
                 anchors.right: parent.right
-                anchors.rightMargin: 14
+                anchors.rightMargin: win.sc(14)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.formatSeconds(win.island.focusRemaining)
                 color: parent.tint
-                font.pixelSize: 15
+                font.pixelSize: win.fs(15)
                 font.weight: Font.DemiBold
             }
         }
@@ -499,25 +520,25 @@ Item {
         // ------------------------------------------------------------ timer (compact)
         Layer {
             shown: win.mode === "timer"
-            width: 196
-            height: 32
+            width: win.sw(196)
+            height: win.ch(32)
 
             ProgressRing {
                 anchors.left: parent.left
-                anchors.leftMargin: 8
+                anchors.leftMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                width: win.sc(18)
+                height: win.sc(18)
                 color: win.orange
                 value: win.island.timerTotal > 0 ? win.island.timerRemaining / win.island.timerTotal : 0
             }
             PC3.Label {
                 anchors.right: parent.right
-                anchors.rightMargin: 14
+                anchors.rightMargin: win.sc(14)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.formatSeconds(win.island.timerRemaining)
                 color: win.orange
-                font.pixelSize: 15
+                font.pixelSize: win.fs(15)
                 font.weight: Font.DemiBold
             }
         }
@@ -525,16 +546,16 @@ Item {
         // Privacy dots at the right end of the small island.
         Row {
             anchors.right: parent.right
-            anchors.rightMargin: 12
+            anchors.rightMargin: win.sc(12)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
+            spacing: win.sc(6)
             Rectangle {
-                width: 8; height: 8; radius: 4
+                width: win.sc(8); height: win.sc(8); radius: width / 2
                 color: "#ff9f0a"
                 visible: win.showMicDot
             }
             Rectangle {
-                width: 8; height: 8; radius: 4
+                width: win.sc(8); height: win.sc(8); radius: width / 2
                 color: win.green
                 visible: win.showCameraDot
             }
@@ -544,50 +565,51 @@ Item {
         // Green like the iPhone's call pill: app, time in the call, and a mute button.
         Layer {
             shown: win.mode === "call"
-            width: 250
-            height: 34
+            width: win.sw(250)
+            height: win.ch(34)
             anchors.horizontalCenterOffset: -win.dotsWidth / 2
 
             Kirigami.Icon {
                 id: callIcon
                 anchors.left: parent.left
-                anchors.leftMargin: 12
+                anchors.leftMargin: win.sc(12)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                width: win.sc(18)
+                height: win.sc(18)
                 source: "call-start"
                 isMask: true
                 color: win.green
             }
             PC3.Label {
                 anchors.left: callIcon.right
-                anchors.leftMargin: 8
+                anchors.leftMargin: win.sc(8)
                 anchors.right: callTime.left
-                anchors.rightMargin: 8
+                anchors.rightMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.callApp
                 color: win.green
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
             PC3.Label {
                 id: callTime
                 anchors.right: callMute.left
-                anchors.rightMargin: 8
+                anchors.rightMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.formatSeconds((win.island.now - win.island.callSince) / 1000)
                 color: win.textColor
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
                 font.weight: Font.DemiBold
             }
             ToggleButton {
                 id: callMute
                 anchors.right: parent.right
-                anchors.rightMargin: 4
+                anchors.rightMargin: win.sc(4)
                 anchors.verticalCenter: parent.verticalCenter
-                implicitWidth: 26
-                implicitHeight: 26
+                pillScale: win.pillScale
+                baseSize: 26
+                baseIconSize: 16
                 icon: win.island.micMuted ? "microphone-sensitivity-muted" : "audio-input-microphone"
                 checked: win.island.micMuted
                 onColor: "#ff453a"
@@ -598,17 +620,17 @@ Item {
         // ------------------------------------------------------------ Claude (compact)
         Layer {
             shown: win.mode === "claude"
-            width: 300
-            height: 32
+            width: win.sw(300)
+            height: win.ch(32)
             anchors.horizontalCenterOffset: -win.dotsWidth / 2
 
             Kirigami.Icon {
                 id: claudePillIcon
                 anchors.left: parent.left
-                anchors.leftMargin: 12
+                anchors.leftMargin: win.sc(12)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16
-                height: 16
+                width: win.sc(16)
+                height: win.sc(16)
                 source: win.island.claudeIcon
                 // Spins slowly while Claude works.
                 RotationAnimation on rotation {
@@ -621,42 +643,42 @@ Item {
             }
             PC3.Label {
                 anchors.left: claudePillIcon.right
-                anchors.leftMargin: 8
+                anchors.leftMargin: win.sc(8)
                 anchors.right: claudeTime.left
-                anchors.rightMargin: 8
+                anchors.rightMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.claudePillText
                 color: win.claudeNeedsYou ? win.orange : win.textColor
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
                 font.weight: win.claudeNeedsYou ? Font.DemiBold : Font.Medium
                 elide: Text.ElideRight
             }
             PC3.Label {
                 id: claudeTime
                 anchors.right: claudeCountBadge.visible ? claudeCountBadge.left : parent.right
-                anchors.rightMargin: claudeCountBadge.visible ? 6 : 14
+                anchors.rightMargin: claudeCountBadge.visible ? win.sc(6) : win.sc(14)
                 anchors.verticalCenter: parent.verticalCenter
                 visible: win.claudeStarted > 0
                 text: win.island.formatSeconds(Math.max(0, win.island.now / 1000 - win.claudeStarted))
                 color: win.subtleColor
-                font.pixelSize: 12
+                font.pixelSize: win.fs(12)
             }
             // How many sessions are busy, when more than one.
             Rectangle {
                 id: claudeCountBadge
                 anchors.right: parent.right
-                anchors.rightMargin: 8
+                anchors.rightMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
                 visible: win.claudeCount > 1
-                width: 20
-                height: 20
-                radius: 10
+                width: win.sc(20)
+                height: win.sc(20)
+                radius: width / 2
                 color: win.island.claudeColor
                 Text {
                     anchors.centerIn: parent
                     text: win.claudeCount
                     color: "black"
-                    font.pixelSize: 11
+                    font.pixelSize: win.fs(11)
                     font.weight: Font.Bold
                 }
             }
@@ -665,17 +687,17 @@ Item {
         // ------------------------------------------------------------ download speed (compact)
         Layer {
             shown: win.mode === "net"
-            width: win.island.netApp ? 250 : 170
-            height: 32
+            width: win.sw(win.island.netApp ? 250 : 170)
+            height: win.ch(32)
             anchors.horizontalCenterOffset: -win.dotsWidth / 2
 
             Kirigami.Icon {
                 id: netIcon
                 anchors.left: parent.left
-                anchors.leftMargin: 12
+                anchors.leftMargin: win.sc(12)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16
-                height: 16
+                width: win.sc(16)
+                height: win.sc(16)
                 source: "download"
                 isMask: true
                 color: "#64d2ff"
@@ -683,23 +705,23 @@ Item {
             // The program downloading the most, when it can be told.
             PC3.Label {
                 anchors.left: netIcon.right
-                anchors.leftMargin: 8
+                anchors.leftMargin: win.sc(8)
                 anchors.right: netSpeedLabel.left
-                anchors.rightMargin: 8
+                anchors.rightMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.netApp
                 color: "white"
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
                 elide: Text.ElideRight
             }
             PC3.Label {
                 id: netSpeedLabel
                 anchors.right: parent.right
-                anchors.rightMargin: 14
+                anchors.rightMargin: win.sc(14)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.netSpeedText
                 color: "#64d2ff"
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
                 font.weight: Font.DemiBold
             }
         }
@@ -707,16 +729,16 @@ Item {
         // ------------------------------------------------------------ screen recording (compact)
         Layer {
             shown: win.mode === "rec"
-            width: 150
-            height: 32
+            width: win.sw(150)
+            height: win.ch(32)
             anchors.horizontalCenterOffset: -win.dotsWidth / 2
 
             Rectangle {
                 id: recDot
                 anchors.left: parent.left
-                anchors.leftMargin: 12
+                anchors.leftMargin: win.sc(12)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 10; height: 10; radius: 5
+                width: win.sc(10); height: win.sc(10); radius: width / 2
                 color: "#ff453a"
                 SequentialAnimation on opacity {
                     running: parent.visible
@@ -727,20 +749,20 @@ Item {
             }
             PC3.Label {
                 anchors.left: recDot.right
-                anchors.leftMargin: 8
+                anchors.leftMargin: win.sc(8)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.tr("REC")
                 color: "#ff453a"
-                font.pixelSize: 12
+                font.pixelSize: win.fs(12)
                 font.weight: Font.Bold
             }
             PC3.Label {
                 anchors.right: parent.right
-                anchors.rightMargin: 14
+                anchors.rightMargin: win.sc(14)
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.island.formatSeconds((win.island.now - win.island.recordingSince) / 1000)
                 color: win.textColor
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
                 font.weight: Font.DemiBold
             }
         }
@@ -748,26 +770,26 @@ Item {
         // ------------------------------------------------------------ volume / brightness
         Layer {
             shown: win.mode === "osd"
-            width: win.island.osdText ? Math.min(320, chipMetrics.width + 70) : 300
-            height: win.island.osdText ? 34 : 38
+            width: win.island.osdText ? Math.min(win.sw(320), chipMetrics.width + win.sc(70)) : win.sw(300)
+            height: win.island.osdText ? win.ch(34) : win.ch(38)
 
             TextMetrics {
                 id: chipMetrics
                 text: win.island.osdText
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
                 font.weight: Font.DemiBold
             }
             // Text chip (keyboard layout, Caps Lock)
             PC3.Label {
                 anchors.left: osdIcon.right
-                anchors.leftMargin: 10
+                anchors.leftMargin: win.sc(10)
                 anchors.right: parent.right
-                anchors.rightMargin: 16
+                anchors.rightMargin: win.sc(16)
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !!win.island.osdText
                 text: win.island.osdText
                 color: win.textColor
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -775,10 +797,10 @@ Item {
             Kirigami.Icon {
                 id: osdIcon
                 anchors.left: parent.left
-                anchors.leftMargin: 14
+                anchors.leftMargin: win.sc(14)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 20
-                height: 20
+                width: win.sc(20)
+                height: win.sc(20)
                 source: win.island.osdIcon
                 // These are all one-colour system icons; draw them white on the black pill.
                 isMask: true
@@ -786,19 +808,19 @@ Item {
             }
             Rectangle {
                 anchors.left: osdIcon.right
-                anchors.leftMargin: 12
+                anchors.leftMargin: win.sc(12)
                 anchors.right: osdValue.left
-                anchors.rightMargin: 12
+                anchors.rightMargin: win.sc(12)
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !win.island.osdText
-                height: 6
-                radius: 3
+                height: win.sc(6)
+                radius: height / 2
                 color: "#3a3a3c"
 
                 Rectangle {
                     width: parent.width * win.island.osdValue / 100
                     height: parent.height
-                    radius: 3
+                    radius: height / 2
                     color: win.textColor
                     Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                 }
@@ -806,14 +828,14 @@ Item {
             PC3.Label {
                 id: osdValue
                 anchors.right: parent.right
-                anchors.rightMargin: 16
+                anchors.rightMargin: win.sc(16)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 28
+                width: win.sc(28)
                 visible: !win.island.osdText
                 horizontalAlignment: Text.AlignRight
                 text: win.island.osdValue
                 color: win.textColor
-                font.pixelSize: 13
+                font.pixelSize: win.fs(13)
             }
         }
 
@@ -822,23 +844,23 @@ Item {
             shown: win.mode === "toast"
             anchors.horizontalCenterOffset: win.toastShift
             opacity: shown ? 1 - Math.min(1, Math.abs(win.toastShift) / 140) : 0
-            width: 400
-            height: win.toastArabic ? win.toastHeight : shownActions.length ? 108 : 78
+            width: win.toastWidth
+            height: win.toastArabic ? win.toastHeight : shownActions.length ? win.sh(108) : win.sh(78)
             readonly property var shownActions: win.shownToast.actions || []
 
             Item {
                 id: toastIcon
                 anchors.left: parent.left
-                anchors.leftMargin: 16
+                anchors.leftMargin: win.sc(16)
                 anchors.top: parent.top
-                anchors.topMargin: 16
-                width: win.shownToast.thumbnail ? 72 : 46
-                height: 46
+                anchors.topMargin: win.sc(16)
+                width: win.shownToast.thumbnail ? win.sc(72) : win.sc(46)
+                height: win.sc(46)
 
                 // A screenshot's own picture.
                 RoundedImage {
                     anchors.fill: parent
-                    radius: 8
+                    radius: win.sc(8)
                     visible: !!win.shownToast.thumbnail
                     source: win.shownToast.thumbnail || ""
                     fallbackIcon: "spectacle"
@@ -867,14 +889,14 @@ Item {
                         Kirigami.ShadowedTexture {
                             anchors.fill: parent
                             source: toastImageTexture
-                            radius: 12
+                            radius: win.sc(12)
                             color: "transparent"
                         }
                     }
                 }
                 Kirigami.Icon {
                     anchors.fill: parent
-                    anchors.margins: 3
+                    anchors.margins: win.sc(3)
                     source: win.shownToast.icon || ""
                     visible: !toastImage.active && !win.shownToast.emoji && !win.shownToast.thumbnail
                 }
@@ -889,7 +911,7 @@ Item {
                         text: win.shownToast.emoji || ""
                         color: "white"
                         font.family: "Noto Color Emoji"
-                        font.pixelSize: 24
+                        font.pixelSize: win.fs(24)
                     }
                 }
             }
@@ -897,15 +919,17 @@ Item {
             // The app's own buttons (e.g. "Mute", "Reply"), under the text.
             Row {
                 anchors.right: parent.right
-                anchors.rightMargin: 16
+                anchors.rightMargin: win.sc(16)
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 12
-                spacing: 8
+                anchors.bottomMargin: win.sc(12)
+                spacing: win.sc(8)
                 visible: parent.shownActions.length > 0
                 Repeater {
                     model: parent.parent.shownActions
                     Chip {
                         text: modelData.label
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.invokeToastAction(modelData.name)
                     }
                 }
@@ -913,20 +937,20 @@ Item {
 
             ColumnLayout {
                 anchors.left: toastIcon.right
-                anchors.leftMargin: 14
+                anchors.leftMargin: win.sc(14)
                 anchors.right: parent.right
-                anchors.rightMargin: 22
+                anchors.rightMargin: win.sc(22)
                 anchors.top: toastIcon.top
-                anchors.topMargin: parent.shownActions.length || win.toastArabic ? -2 : (46 - height) / 2
+                anchors.topMargin: parent.shownActions.length || win.toastArabic ? -2 : (toastIcon.height - height) / 2
                 spacing: 1
 
                 RowLayout {
-                    spacing: 6
+                    spacing: win.sc(6)
                     Layout.fillWidth: true
                     Rectangle {
-                        width: 6
-                        height: 6
-                        radius: 3
+                        width: win.sc(6)
+                        height: win.sc(6)
+                        radius: width / 2
                         color: win.shownToast.accent || win.subtleColor
                         visible: !!win.shownToast.accent
                     }
@@ -934,7 +958,7 @@ Item {
                         Layout.fillWidth: true
                         text: win.shownToast.caption || ""
                         color: win.shownToast.accent || win.subtleColor
-                        font.pixelSize: 11
+                        font.pixelSize: win.fs(11)
                         elide: Text.ElideRight
                         visible: text.length > 0
                     }
@@ -944,7 +968,7 @@ Item {
                     Layout.fillWidth: true
                     text: win.shownToast.title || ""
                     color: win.textColor
-                    font.pixelSize: win.toastArabic ? AdhkarRules.fontSizeFor(text.length, 16) : 14
+                    font.pixelSize: win.toastArabic ? AdhkarRules.fontSizeFor(text.length, win.fs(16)) : win.fs(14)
                     font.weight: Font.DemiBold
                     // Arabic wraps instead of being cut: Qt shortens right-to-left lines in the wrong order.
                     elide: win.toastArabic ? Text.ElideNone : Text.ElideRight
@@ -960,7 +984,7 @@ Item {
                     Layout.fillWidth: true
                     text: win.shownToast.body || ""
                     color: win.subtleColor
-                    font.pixelSize: 12
+                    font.pixelSize: win.fs(12)
                     // A dhikr or verse sits on the right in both interfaces (not mirrored away in the
                     // Arabic one); other messages keep the alignment that follows their text.
                     horizontalAlignment: win.toastArabic ? Text.AlignRight : undefined
@@ -979,7 +1003,7 @@ Item {
             id: claudePage
             win: win
             shown: win.mode === "expanded" && win.island.claudePanel && !win.island.adhkarPanel
-            width: 440
+            width: win.expandedWidth
             height: win.claudePanelHeight
         }
 
@@ -988,7 +1012,7 @@ Item {
             id: adhkarPage
             win: win
             shown: win.mode === "expanded" && win.island.adhkarPanel
-            width: 440
+            width: win.expandedWidth
             height: win.adhkarPanelHeight
         }
 
@@ -996,31 +1020,31 @@ Item {
         Layer {
             id: expandedLayer
             shown: win.mode === "expanded" && !win.island.claudePanel && !win.island.adhkarPanel
-            width: 440
+            width: win.expandedWidth
             height: win.expandedHeight
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 22
-                anchors.rightMargin: 22
-                anchors.topMargin: 18
-                anchors.bottomMargin: 16
-                spacing: 12
+                anchors.leftMargin: win.sc(22)
+                anchors.rightMargin: win.sc(22)
+                anchors.topMargin: win.sc(18)
+                anchors.bottomMargin: win.sc(16)
+                spacing: win.sc(12)
 
                 // Music
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: win.sc(6)
                     visible: win.island.hasPlayer
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 14
+                        spacing: win.sc(14)
 
                         RoundedImage {
-                            width: 64
-                            height: 64
-                            radius: 14
+                            width: win.sc(64)
+                            height: win.sc(64)
+                            radius: win.sc(14)
                             source: win.island.artUrl
                             fallbackIcon: win.island.playerIcon
                             readonly property bool tappable: true
@@ -1033,7 +1057,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: win.island.trackTitle
                                 color: win.textColor
-                                font.pixelSize: 15
+                                font.pixelSize: win.fs(15)
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -1041,12 +1065,13 @@ Item {
                                 Layout.fillWidth: true
                                 text: win.island.trackArtist
                                 color: win.subtleColor
-                                font.pixelSize: 13
+                                font.pixelSize: win.fs(13)
                                 elide: Text.ElideRight
                             }
                         }
                         EqBars {
                             Layout.alignment: Qt.AlignTop
+                            pillScale: win.pillScale
                             active: win.island.isPlaying && expandedLayer.visible
                             level: win.island.audioLevel
                             barColor: win.musicAccent
@@ -1056,11 +1081,11 @@ Item {
                     // Current line of the synced lyrics.
                     Text {
                         Layout.fillWidth: true
-                        Layout.topMargin: 4
+                        Layout.topMargin: win.sc(4)
                         visible: win.island.lyrics.length > 0
                         text: win.island.currentLyric || "♪"
                         color: win.musicAccent
-                        font.pixelSize: 14
+                        font.pixelSize: win.fs(14)
                         font.weight: Font.DemiBold
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
@@ -1071,29 +1096,29 @@ Item {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.topMargin: 6
-                        spacing: 10
+                        Layout.topMargin: win.sc(6)
+                        spacing: win.sc(10)
                         PC3.Label {
                             text: win.island.formatSeconds(win.island.position / 1e6)
                             color: win.subtleColor
-                            font.pixelSize: 11
+                            font.pixelSize: win.fs(11)
                         }
                         Item {
                             Layout.fillWidth: true
-                            height: 14
+                            height: win.sc(14)
                             readonly property bool tappable: win.island.canSeek
                             function tap(x, y) { win.island.seekTo(x / width); }
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width
-                                height: 5
-                                radius: 2.5
+                                height: win.sc(5)
+                                radius: height / 2
                                 color: "#3a3a3c"
                                 Rectangle {
                                     width: win.island.trackLength > 0
                                         ? parent.width * Math.min(1, win.island.position / win.island.trackLength) : 0
                                     height: parent.height
-                                    radius: 2.5
+                                    radius: height / 2
                                     color: win.musicAccent
                                     Behavior on color { ColorAnimation { duration: 400 } }
                                 }
@@ -1103,57 +1128,58 @@ Item {
                             text: win.island.trackLength > 0
                                 ? "-" + win.island.formatSeconds((win.island.trackLength - win.island.position) / 1e6) : ""
                             color: win.subtleColor
-                            font.pixelSize: 11
+                            font.pixelSize: win.fs(11)
                         }
                     }
 
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
-                        spacing: 22
-                        IconButton { icon: "media-skip-backward"; size: 22; onClicked: win.island.previousTrack() }
+                        spacing: win.sc(22)
+                        IconButton { icon: "media-skip-backward"; size: win.sc(22); onClicked: win.island.previousTrack() }
                         IconButton {
                             icon: win.island.isPlaying ? "media-playback-pause" : "media-playback-start"
-                            size: 26
+                            size: win.sc(26)
                             prominent: true
                             onClicked: win.island.playPause()
                         }
-                        IconButton { icon: "media-skip-forward"; size: 22; onClicked: win.island.nextTrack() }
+                        IconButton { icon: "media-skip-forward"; size: win.sc(22); onClicked: win.island.nextTrack() }
                     }
 
                     // Volume, shuffle and repeat
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.topMargin: 4
-                        spacing: 10
+                        Layout.topMargin: win.sc(4)
+                        spacing: win.sc(10)
                         Kirigami.Icon {
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
+                            Layout.preferredWidth: win.sc(16)
+                            Layout.preferredHeight: win.sc(16)
                             source: win.island.volumeIcon(win.island.volumePercent, false)
                             isMask: true
                             color: win.subtleColor
                         }
                         Item {
                             Layout.fillWidth: true
-                            height: 16
+                            height: win.sc(16)
                             readonly property bool tappable: true
                             function tap(x, y) { win.island.setVolume(100 * x / width); }
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width
-                                height: 5
-                                radius: 2.5
+                                height: win.sc(5)
+                                radius: height / 2
                                 color: "#3a3a3c"
                                 Rectangle {
                                     width: parent.width * Math.min(100, win.island.volumePercent) / 100
                                     height: parent.height
-                                    radius: 2.5
+                                    radius: height / 2
                                     color: win.textColor
                                 }
                             }
                         }
                         ToggleButton {
-                            implicitWidth: 28
-                            implicitHeight: 28
+                            pillScale: win.pillScale
+                            baseSize: 28
+                            baseIconSize: 16
                             visible: win.island.shuffle !== undefined
                             icon: "media-playlist-shuffle"
                             checked: win.island.shuffle === true
@@ -1161,8 +1187,9 @@ Item {
                             onClicked: win.island.toggleShuffle()
                         }
                         ToggleButton {
-                            implicitWidth: 28
-                            implicitHeight: 28
+                            pillScale: win.pillScale
+                            baseSize: 28
+                            baseIconSize: 16
                             visible: win.island.loopStatus !== undefined
                             icon: win.island.loopStatus === "Track" ? "media-repeat-single" : "media-repeat-all"
                             checked: win.island.loopStatus === "Playlist" || win.island.loopStatus === "Track"
@@ -1174,11 +1201,13 @@ Item {
                     // Switch between players when more than one is open
                     RowLayout {
                         visible: win.island.players.length > 1
-                        spacing: 6
+                        spacing: win.sc(6)
                         Repeater {
                             model: win.island.players
                             Chip {
                                 text: modelData.name
+                                fontScale: win.fontScale
+                                pillScale: win.pillScale
                                 textColor: modelData.id === win.island.currentPlayerId ? win.musicAccent : "#ffffff"
                                 onClicked: win.island.selectPlayer(modelData.id)
                             }
@@ -1190,37 +1219,39 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     visible: !win.island.hasPlayer
-                    spacing: 12
+                    spacing: win.sc(12)
                     PC3.Label {
                         text: Qt.formatTime(new Date(win.island.now), Qt.locale().timeFormat(Locale.ShortFormat))
                         color: win.textColor
-                        font.pixelSize: 34
+                        font.pixelSize: win.fs(34)
                         font.weight: Font.Light
                     }
                     PC3.Label {
                         Layout.fillWidth: true
                         text: (win.island.isArabic
                             ? new Date(win.island.now).toLocaleDateString(Qt.locale("ar_EG"), "dddd، d MMMM")
+                            : win.island.language === "pt_BR"
+                            ? new Date(win.island.now).toLocaleDateString(Qt.locale("pt_BR"), "dddd, d 'de' MMMM")
                             : Qt.formatDate(new Date(win.island.now), "dddd, d MMMM"))
                             + "\n" + win.island.hijriText
                             + (win.island.isRamadan ? "  🌙" : "")
                         color: win.subtleColor
-                        font.pixelSize: 12
+                        font.pixelSize: win.fs(12)
                         lineHeight: 1.15
                     }
                     // Weather
                     RowLayout {
                         visible: win.island.weatherText !== ""
-                        spacing: 6
+                        spacing: win.sc(6)
                         Text {
                             text: win.island.weatherEmoji
                             font.family: "Noto Color Emoji"
-                            font.pixelSize: 22
+                            font.pixelSize: win.fs(22)
                         }
                         PC3.Label {
                             text: win.island.weatherText
                             color: win.textColor
-                            font.pixelSize: 22
+                            font.pixelSize: win.fs(22)
                             font.weight: Font.Light
                         }
                     }
@@ -1231,26 +1262,28 @@ Item {
                     model: win.island.hasPlayer ? [] : win.island.agenda
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 24
-                        spacing: 10
+                        Layout.preferredHeight: Math.max(win.sc(24), win.fs(12) + 10)
+                        spacing: win.sc(10)
                         PC3.Label {
                             text: win.island.formatClock(modelData.start)
                             color: "#7fd3ff"
-                            font.pixelSize: 12
+                            font.pixelSize: win.fs(12)
                             font.weight: Font.DemiBold
-                            Layout.preferredWidth: 64
+                            Layout.preferredWidth: win.sw(64)
                         }
                         PC3.Label {
                             Layout.fillWidth: true
                             text: modelData.title
                             color: win.textColor
-                            font.pixelSize: 12
+                            font.pixelSize: win.fs(12)
                             elide: Text.ElideRight
                         }
                         Chip {
                             visible: !!modelData.link
                             text: modelData.start.getTime() <= win.island.now ? win.island.tr("Join now") : win.island.tr("Join")
                             textColor: "#7fd3ff"
+                            fontScale: win.fontScale
+                            pillScale: win.pillScale
                             onClicked: win.island.joinMeeting(modelData)
                         }
                     }
@@ -1260,7 +1293,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     visible: !win.island.hasPlayer
-                    spacing: 6
+                    spacing: win.sc(6)
                     Repeater {
                         model: ["fajr", "dhuhr", "asr", "maghrib", "isha"]
                         Rectangle {
@@ -1270,29 +1303,31 @@ Item {
                             property bool pressed: false
                             readonly property bool tappable: true
                             function tap(x, y) { win.island.log.togglePrayed(modelData); }
-                            implicitWidth: 26
-                            implicitHeight: 26
-                            radius: 13
+                            implicitWidth: win.sc(26)
+                            implicitHeight: win.sc(26)
+                            radius: width / 2
                             color: done ? "#34c759" : (hovered ? "#3a3a3c" : "#2c2c2e")
                             Text {
                                 anchors.centerIn: parent
                                 text: win.island.tr(parent.fullName).charAt(0)
                                 color: parent.done ? "#000000" : "#a1a1a6"
-                                font.pixelSize: 11
+                                font.pixelSize: win.fs(11)
                                 font.weight: Font.Bold
                             }
                         }
                     }
                     Chip {
-                        Layout.leftMargin: 6
+                        Layout.leftMargin: win.sc(6)
                         text: "💧 " + win.island.log.water + "/" + win.island.log.waterGoal
                         textColor: "#64d2ff"
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.handleLocalAction("water")
                     }
                     PC3.Label {
                         text: win.island.tr("%1 today", win.island.log.formatDuration(win.island.log.activeMs))
                         color: win.subtleColor
-                        font.pixelSize: 11
+                        font.pixelSize: win.fs(11)
                     }
                     Item { Layout.fillWidth: true }
                 }
@@ -1301,10 +1336,10 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     visible: !win.island.hasPlayer && win.island.clipHistory.length > 0
-                    spacing: 6
+                    spacing: win.sc(6)
                     Kirigami.Icon {
-                        Layout.preferredWidth: 16
-                        Layout.preferredHeight: 16
+                        Layout.preferredWidth: win.sc(16)
+                        Layout.preferredHeight: win.sc(16)
                         source: "edit-paste"
                         isMask: true
                         color: win.subtleColor
@@ -1314,6 +1349,8 @@ Item {
                         Chip {
                             text: modelData.replace(/\s+/g, " ").trim()
                             maxWidth: 112
+                            fontScale: win.fontScale
+                            pillScale: win.pillScale
                             onClicked: win.island.recopy(modelData)
                         }
                     }
@@ -1325,12 +1362,12 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     visible: win.island.claudeOn
-                    spacing: 8
+                    spacing: win.sc(8)
                     readonly property var approval: win.island.claudeSessionApprovals.length
                         ? win.island.claudeSessionApprovals[0] : null
                     Kirigami.Icon {
-                        Layout.preferredWidth: 16
-                        Layout.preferredHeight: 16
+                        Layout.preferredWidth: win.sc(16)
+                        Layout.preferredHeight: win.sc(16)
                         source: win.island.claudeIcon
                     }
                     PC3.Label {
@@ -1347,7 +1384,7 @@ Item {
                             : win.island.claudeUsageText || "Claude"
                         color: parent.approval || (win.claudeSession && win.claudeSession.state === "waiting")
                             ? win.orange : (hovered ? "white" : win.subtleColor)
-                        font.pixelSize: 12
+                        font.pixelSize: win.fs(12)
                         font.underline: hovered && tappable
                         elide: Text.ElideRight
                     }
@@ -1356,23 +1393,31 @@ Item {
                         visible: !!parent.approval
                         text: win.island.tr("Deny")
                         textColor: "#ff6961"
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.claude.answer(parent.approval.id, false)
                     }
                     Chip {
                         visible: !!parent.approval
                         text: win.island.tr("Allow")
                         textColor: "#30d158"
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.claude.answer(parent.approval.id, true)
                     }
                     Chip {
                         visible: !parent.approval && !!win.island.claude.ask && !!win.island.claude.ask.prompt
                         text: win.island.claude.askBusy ? win.island.tr("Working…") : win.island.tr("Last answer")
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.claudePanel = true
                     }
                     Chip {
                         visible: !parent.approval
                         text: win.island.tr("Ask Claude")
                         textColor: win.island.claudeColor
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.claudeOpenAsk(false)
                     }
                 }
@@ -1380,20 +1425,23 @@ Item {
                 // Quick toggles, and your phone (KDE Connect)
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: win.sc(8)
                     ToggleButton {
+                        pillScale: win.pillScale
                         visible: win.island.wifiAvailable
                         icon: win.island.wifiOn ? "network-wireless-on" : "network-wireless-off"
                         checked: win.island.wifiOn
                         onClicked: win.island.toggleWifi()
                     }
                     ToggleButton {
+                        pillScale: win.pillScale
                         visible: win.island.bluetoothAvailable
                         icon: win.island.bluetoothOn ? "network-bluetooth-activated" : "network-bluetooth"
                         checked: win.island.bluetoothOn
                         onClicked: win.island.toggleBluetooth()
                     }
                     ToggleButton {
+                        pillScale: win.pillScale
                         visible: win.island.nightLightAvailable
                         icon: "redshift-status-on"
                         checked: win.island.nightLightOn
@@ -1401,6 +1449,7 @@ Item {
                         onClicked: win.island.toggleNightLight()
                     }
                     ToggleButton {
+                        pillScale: win.pillScale
                         visible: win.island.micAvailable
                         icon: win.island.micMuted ? "microphone-sensitivity-muted" : "audio-input-microphone"
                         checked: win.island.micMuted
@@ -1408,6 +1457,7 @@ Item {
                         onClicked: win.island.toggleMicMute()
                     }
                     ToggleButton {
+                        pillScale: win.pillScale
                         icon: win.island.quietMode ? "notifications-disabled" : "notifications"
                         checked: win.island.quietMode
                         onColor: "#5e5ce6"
@@ -1419,13 +1469,15 @@ Item {
                         text: win.island.phone ? (win.island.phone.charge >= 0
                             ? win.island.tr("%1 %2%", win.island.phone.name, win.island.phone.charge) : win.island.phone.name) : ""
                         color: win.island.phone && win.island.phone.charging ? win.green : win.subtleColor
-                        font.pixelSize: 12
+                        font.pixelSize: win.fs(12)
                         elide: Text.ElideRight
-                        Layout.maximumWidth: 120
+                        Layout.maximumWidth: win.sw(120)
                     }
                     Chip {
                         visible: !!win.island.phone
                         text: win.island.tr("Ring")
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.ringPhone()
                     }
                 }
@@ -1433,17 +1485,18 @@ Item {
                 // Battery + timer shortcuts
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: win.sc(8)
 
                     MiniBattery {
                         percent: win.island.batteryPercent
                         charging: !!win.island.pluggedIn
+                        pillScale: win.pillScale
                         visible: win.island.batteryPercent >= 0
                     }
                     PC3.Label {
                         text: win.island.batteryPercent >= 0 ? win.island.batteryPercent + "%" : ""
                         color: win.island.pluggedIn ? win.green : win.textColor
-                        font.pixelSize: 12
+                        font.pixelSize: win.fs(12)
                     }
                     Item { Layout.fillWidth: true }
 
@@ -1453,17 +1506,23 @@ Item {
                         text: win.island.adhkarWindow === "morning" ? "أذكار الصباح"
                             : win.island.adhkarWindow === "evening" ? "أذكار المساء" : "تسبيح"
                         textColor: "#30d158"
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.openAdhkar(win.island.adhkarWindow || "tasbeeh")
                     }
                     Chip {
                         text: win.island.focusPhase ? win.island.tr("Stop focus") : win.island.tr("Focus")
                         textColor: win.island.focusPhase ? "#ff453a" : "#ff9f8a"
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.focusPhase ? win.island.stopFocus() : win.island.startFocus()
                     }
                     Repeater {
                         model: win.island.timerRunning ? [] : [5, 15, 25]
                         Chip {
                             text: win.island.tr("%1 min", modelData)
+                            fontScale: win.fontScale
+                            pillScale: win.pillScale
                             onClicked: win.island.startTimer(modelData)
                         }
                     }
@@ -1471,6 +1530,8 @@ Item {
                         visible: win.island.timerRunning
                         text: win.island.tr("Cancel timer · %1", win.island.formatSeconds(win.island.timerRemaining))
                         textColor: win.orange
+                        fontScale: win.fontScale
+                        pillScale: win.pillScale
                         onClicked: win.island.cancelTimer()
                     }
                 }

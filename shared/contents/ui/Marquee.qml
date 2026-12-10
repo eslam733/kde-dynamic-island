@@ -1,12 +1,15 @@
 // One line of text that slides slowly to show the rest when it doesn't fit, pausing at
 // each end; the edges fade out so the text doesn't look cut off.
 import QtQuick 2.15
+import "islandStyle.js" as IslandStyle
 
 Item {
     id: marquee
     property string text: ""
     property string secondaryText: ""
     property bool running: true
+    property real fontScale: 1
+    property color fadeColor: "#000000"
 
     clip: true
 
@@ -22,14 +25,14 @@ Item {
         Text {
             text: marquee.text
             color: "#ffffff"
-            font.pixelSize: 13
+            font.pixelSize: IslandStyle.scaleFont(13, marquee.fontScale)
             font.weight: Font.DemiBold
             textFormat: Text.PlainText
         }
         Text {
             text: marquee.secondaryText ? "· " + marquee.secondaryText : ""
             color: "#a1a1a6"
-            font.pixelSize: 12
+            font.pixelSize: IslandStyle.scaleFont(12, marquee.fontScale)
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -47,7 +50,7 @@ Item {
     // Restart from the beginning whenever the song changes.
     onTextChanged: line.x = 0
 
-    // Soft fade at the right edge (and the left one while scrolled), drawn in the pill's black.
+    // Soft fade at the right edge (and the left one while scrolled), matching the pill background.
     Rectangle {
         anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
         width: 14
@@ -55,7 +58,7 @@ Item {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: "#00000000" }
-            GradientStop { position: 1; color: "#000000" }
+            GradientStop { position: 1; color: marquee.fadeColor }
         }
     }
     Rectangle {
@@ -64,7 +67,7 @@ Item {
         visible: marquee.overflowing && line.x < -1
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: "#000000" }
+            GradientStop { position: 0; color: marquee.fadeColor }
             GradientStop { position: 1; color: "#00000000" }
         }
     }

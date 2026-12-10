@@ -30,30 +30,30 @@ Layer {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: 22
-        anchors.rightMargin: 22
-        anchors.topMargin: 16
-        anchors.bottomMargin: 14
-        spacing: 10
+        anchors.leftMargin: panel.win.sc(22)
+        anchors.rightMargin: panel.win.sc(22)
+        anchors.topMargin: panel.win.sc(16)
+        anchors.bottomMargin: panel.win.sc(14)
+        spacing: panel.win.sc(10)
         visible: !panel.island.adhkarDone
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
-            Rectangle { width: 6; height: 6; radius: 3; color: panel.accent }
+            spacing: panel.win.sc(8)
+            Rectangle { width: panel.win.sc(6); height: panel.win.sc(6); radius: width / 2; color: panel.accent }
             PC3.Label {
                 Layout.fillWidth: true
                 text: panel.kind === "morning" ? panel.island.tr("Morning adhkar")
                     : panel.kind === "evening" ? panel.island.tr("Evening adhkar")
                     : panel.kind === "tasbeeh" ? panel.island.tr("Tasbeeh") : panel.island.tr("Dhikr")
                 color: panel.accent
-                font.pixelSize: 12
+                font.pixelSize: panel.win.fs(12)
             }
             PC3.Label {
                 visible: !!panel.cur && panel.cur.set.length > 1
                 text: panel.cur ? panel.island.tr("%1 of %2", panel.cur.index + 1, panel.cur.set.length) : ""
                 color: "#8e8e93"
-                font.pixelSize: 12
+                font.pixelSize: panel.win.fs(12)
             }
         }
 
@@ -72,19 +72,19 @@ Layer {
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
                 color: "white"
-                font.pixelSize: AdhkarRules.fontSizeFor(text.length, 21)
+                font.pixelSize: AdhkarRules.fontSizeFor(text.length, panel.win.fs(21))
                 lineHeight: 1.15
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: panel.win.sc(12)
 
             // The count: a ring that fills up, with "7 / 33" inside.
             Item {
-                Layout.preferredWidth: 58
-                Layout.preferredHeight: 58
+                Layout.preferredWidth: panel.win.sc(58)
+                Layout.preferredHeight: panel.win.sc(58)
                 ProgressRing {
                     anchors.fill: parent
                     color: panel.accent
@@ -94,7 +94,7 @@ Layer {
                     anchors.centerIn: parent
                     text: panel.item ? panel.cur.count + "/" + panel.item.count : ""
                     color: "white"
-                    font.pixelSize: panel.item && panel.item.count >= 100 ? 12 : 14
+                    font.pixelSize: panel.item && panel.item.count >= 100 ? panel.win.fs(12) : panel.win.fs(14)
                     font.weight: Font.DemiBold
                 }
             }
@@ -102,16 +102,20 @@ Layer {
                 Layout.fillWidth: true
                 text: panel.item ? panel.item.countLabel : ""
                 color: "#8e8e93"
-                font.pixelSize: 12
+                font.pixelSize: panel.win.fs(12)
                 elide: Text.ElideRight
             }
             Chip {
                 visible: !!panel.cur && panel.cur.set.length > 1
                 text: panel.island.tr("Skip")
+                fontScale: panel.win.fontScale
+                pillScale: panel.win.pillScale
                 onClicked: panel.island.adhkarSkip()
             }
             Chip {
                 text: panel.island.tr("Close")
+                fontScale: panel.win.fontScale
+                pillScale: panel.win.pillScale
                 onClicked: panel.island.closeAdhkar()
             }
         }
@@ -123,7 +127,7 @@ Layer {
         visible: !!panel.island.adhkarDone
         text: panel.island.adhkarDone
         color: panel.accent
-        font.pixelSize: 26
+        font.pixelSize: panel.win.fs(26)
         font.weight: Font.DemiBold
     }
 }

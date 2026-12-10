@@ -8,10 +8,11 @@ Row {
     property bool active: false
     property real level: -1
     property color barColor: "white"
+    property real pillScale: 1
     readonly property bool live: active && level >= 0
 
-    spacing: 2
-    height: 16
+    spacing: Math.max(1, Math.round(2 * pillScale))
+    height: Math.round(16 * pillScale)
 
     // Drives the per-bar wobble while following the real level.
     property real phase: 0
@@ -32,13 +33,14 @@ Row {
         Rectangle {
             id: bar
             readonly property var spec: modelData
+            readonly property real baseMin: Math.max(2, Math.round(3 * bars.pillScale))
             readonly property real liveHeight: {
                 const wobble = 0.7 + 0.3 * Math.abs(Math.sin(bars.phase * spec.speed + index));
-                return 3 + 13 * Math.min(1, Math.max(0, bars.level) * spec.weight * wobble * 1.1);
+                return baseMin + Math.round(13 * bars.pillScale) * Math.min(1, Math.max(0, bars.level) * spec.weight * wobble * 1.1);
             }
-            width: 3
-            height: 3
-            radius: 1.5
+            width: Math.max(2, Math.round(3 * bars.pillScale))
+            height: baseMin
+            radius: width / 2
             anchors.verticalCenter: parent.verticalCenter
             color: bars.barColor
             Behavior on color { ColorAnimation { duration: 400 } }
@@ -54,16 +56,16 @@ Row {
 
             Connections {
                 target: bars
-                function onActiveChanged() { if (!bars.active) bar.height = 3; }
+                function onActiveChanged() { if (!bars.active) bar.height = bar.baseMin; }
             }
 
             SequentialAnimation on height {
                 running: bars.active && !bars.live
                 loops: Animation.Infinite
-                NumberAnimation { to: bar.spec.steps[0]; duration: 190 + index * 23; easing.type: Easing.InOutSine }
-                NumberAnimation { to: bar.spec.steps[1]; duration: 210 + index * 17; easing.type: Easing.InOutSine }
-                NumberAnimation { to: bar.spec.steps[2]; duration: 170 + index * 29; easing.type: Easing.InOutSine }
-                NumberAnimation { to: bar.spec.steps[3]; duration: 230 + index * 11; easing.type: Easing.InOutSine }
+                NumberAnimation { to: Math.round(bar.spec.steps[0] * bars.pillScale); duration: 190 + index * 23; easing.type: Easing.InOutSine }
+                NumberAnimation { to: Math.round(bar.spec.steps[1] * bars.pillScale); duration: 210 + index * 17; easing.type: Easing.InOutSine }
+                NumberAnimation { to: Math.round(bar.spec.steps[2] * bars.pillScale); duration: 170 + index * 29; easing.type: Easing.InOutSine }
+                NumberAnimation { to: Math.round(bar.spec.steps[3] * bars.pillScale); duration: 230 + index * 11; easing.type: Easing.InOutSine }
             }
         }
     }
