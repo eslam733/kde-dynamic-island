@@ -1,7 +1,7 @@
 {
   "uuid": "dynamic-island@eslam733.github.io",
   "name": "Dynamic Island",
-  "description": "An iPhone-style Dynamic Island: a black pill at the top centre of the screen that shows the time and battery, music, notifications, volume and brightness, a timer, health reminders and prayer times.",
+  "description": "An iPhone-style Dynamic Island: a black pill at the top centre of the screen that shows the time and battery, music, notifications, volume and brightness, a timer, health reminders and prayer times. It reads the clipboard to keep your last few copied texts in the open island (in memory only, never passwords); you can turn that off in its settings.",
   "shell-version": ["46", "47", "48", "49", "50", "51"],
   "session-modes": ["user", "unlock-dialog"],
   "settings-schema": "org.gnome.shell.extensions.dynamic-island",
