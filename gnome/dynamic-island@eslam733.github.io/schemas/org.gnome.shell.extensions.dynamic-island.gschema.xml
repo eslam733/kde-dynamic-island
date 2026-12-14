@@ -19,6 +19,21 @@
       <default>6</default>
       <summary>Distance below the top bar in pixels</summary>
     </key>
+    <key name="font-size" type="i">
+      <range min="8" max="28"/>
+      <default>13</default>
+      <summary>Base font size of the island in pixels</summary>
+    </key>
+    <key name="island-size" type="i">
+      <range min="70" max="200"/>
+      <default>100</default>
+      <summary>Size of the island pill as a percentage</summary>
+    </key>
+    <key name="island-transparency" type="i">
+      <range min="0" max="80"/>
+      <default>0</default>
+      <summary>Background transparency of the island pill as a percentage (at most 80, so the pill never vanishes behind its text)</summary>
+    </key>
     <key name="offset-x" type="i">
       <range min="-10000" max="10000"/>
       <default>0</default>

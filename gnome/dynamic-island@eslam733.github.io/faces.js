@@ -26,13 +26,24 @@ class Face extends St.Widget {
         super._init({width, height, opacity: 0, visible: false, ...params});
         this.mode = mode;
         this.shown = false;
+        // The island-size setting: the face is laid out at 1/scale of the pill and drawn scaled.
+        this.contentScale = 1;
+        this.set_pivot_point(0.5, 0);
+    }
+
+    setContentScale(scale) {
+        if (scale === this.contentScale)
+            return;
+        this.contentScale = scale;
+        this.remove_transition('scale-x');
+        this.remove_transition('scale-y');
+        this.scale_x = this.scale_y = this.shown ? scale : 0.9 * scale;
     }
 
     setShown(shown) {
         if (shown === this.shown)
             return;
         this.shown = shown;
-        this.set_pivot_point(0.5, 0);
         this.remove_all_transitions();
         if (shown)
             this.visible = true;
@@ -41,8 +52,8 @@ class Face extends St.Widget {
                 if (!this.shown)
                     this.visible = false;
             }});
-        this.ease({scale_x: shown ? 1 : 0.9, scale_y: shown ? 1 : 0.9, duration: 320,
-            mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+        const scale = (shown ? 1 : 0.9) * this.contentScale;
+        this.ease({scale_x: scale, scale_y: scale, duration: 320, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
     }
 });
 
@@ -119,6 +130,7 @@ class MusicFace extends Face {
         const {music} = logic;
         this._art.setArt(music.artPath, music.playerGicon);
         this._marquee.setText(music.title, music.artist);
+        this._marquee.setLook(view.marqueeHeight, view.pillAlpha);
         this._marquee.setRunning(this.shown);
         this._bars.setActive(logic.isPlaying && this.shown);
         this._bars.setColor(view.musicAccent);
@@ -440,7 +452,7 @@ class ExpandedFace extends Face {
         if (logic.adhkarDone) {
             this._counterHeader.text = '';
             this._counterText.text = logic.adhkarDone;
-            this._counterText.style = 'font-size: 24px; text-align: center;';
+            this._counterText.style = `font-size: ${24 / 13}em; text-align: center;`;
             this._counterCount.text = '';
             return;
         }
@@ -452,7 +464,7 @@ class ExpandedFace extends Face {
             : state.kind === 'tasbeeh' ? _('Tasbeeh') : _('Dhikr');
         this._counterHeader.text = `${name} · ${_('%d of %d').format(state.index + 1, state.set.length)}`;
         this._counterText.text = item.text;
-        this._counterText.style = `font-size: ${AdhkarRules.fontSizeFor(item.text.length, 21)}px; text-align: center;`;
+        this._counterText.style = `font-size: ${AdhkarRules.fontSizeFor(item.text.length, 21) / 13}em; text-align: center;`;
         this._counterRing.setValue(state.count / item.count);
         this._counterCount.text = `${state.count}/${item.count} · ${item.countLabel}`;
     }

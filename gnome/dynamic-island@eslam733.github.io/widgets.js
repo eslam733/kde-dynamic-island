@@ -227,6 +227,19 @@ class Marquee extends St.Widget {
         this._restart();
     }
 
+    // Taller for a bigger font; the edge fades match the pill's background (transparency setting).
+    setLook(height, backgroundAlpha) {
+        for (const actor of [this, this._row, this._rightFade, this._leftFade])
+            actor.height = height;
+        const look = `${height}:${backgroundAlpha}`;
+        if (look === this._look)
+            return;
+        this._look = look;
+        const solid = `rgba(0, 0, 0, ${backgroundAlpha})`;
+        this._rightFade.style = `background-gradient-end: ${solid};`;
+        this._leftFade.style = `background-gradient-start: ${solid};`;
+    }
+
     setRunning(running) {
         if (running !== this._running) {
             this._running = running;

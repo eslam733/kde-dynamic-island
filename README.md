@@ -200,7 +200,7 @@ Everything can be turned off or adjusted in **Dynamic Island Settings** (KDE) or
 
 | Section | What you can change |
 |---|---|
-| General | Language (Automatic, English, Português (Brasil) on KDE, العربية), hide KDE's own pop-ups, hide when idle, hide in full screen, distance from the top, font size, island size and island transparency (KDE only), show on every screen |
+| General | Language (Automatic, English, Português (Brasil), العربية), hide KDE's own pop-ups, hide when idle, hide in full screen, distance from the top, font size, island size, island transparency (up to 80%), show on every screen |
 | Music and weather | Synced lyrics, weather |
 | Meetings | Your calendar link, minutes before the heads-up |
 | Focus timer | Focus and break lengths |
@@ -247,6 +247,7 @@ It looks and works the same, sitting just under GNOME's top bar. Not on GNOME: d
 - It hides in the Activities overview and on the lock screen. Turn on "Hide when nothing is happening" if it covers a maximised window's title bar.
 - Notifications keep working with Do Not Disturb and per-app settings, and stay in GNOME's notification list. No GNOME setting is changed: turning the extension off brings GNOME's banners back.
 - GNOME's volume and brightness pop-up is replaced while the extension is on.
+- It follows the system language: English or Brazilian Portuguese (the Arabic interface is KDE only for now).
 - GNOME 45 and older are not supported: GNOME 46 rewrote its notifications.
 
 <p align="center">
