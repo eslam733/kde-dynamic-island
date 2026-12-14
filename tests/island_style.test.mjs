@@ -24,7 +24,8 @@ test('clampers enforce bounds and fall back on invalid input', () => {
     assert.equal(S.clampTransparency(undefined), 0);
     assert.equal(S.clampTransparency(-10), 0);
     assert.equal(S.clampTransparency(35), 35);
-    assert.equal(S.clampTransparency(120), 100);
+    assert.equal(S.clampTransparency(100), 80);
+    assert.equal(S.clampTransparency(120), 80);
 });
 
 test('defaults preserve exact 1:1 pill and font dimensions', () => {
@@ -45,11 +46,13 @@ test('defaults preserve exact 1:1 pill and font dimensions', () => {
     assert.equal(S.scaledPanelHeight(300, p, f), 300);
 });
 
-test('transparency maps 0..100% to alpha 1..0', () => {
+// Capped at 80% so the pill never disappears behind its own text.
+test('transparency maps 0..80% to alpha 1..0.2', () => {
     assert.equal(S.pillAlpha(0), 1);
     assert.equal(S.pillAlpha(25), 0.75);
     assert.equal(S.pillAlpha(50), 0.5);
-    assert.equal(S.pillAlpha(100), 0);
+    assert.ok(Math.abs(S.pillAlpha(80) - 0.2) < 1e-9);
+    assert.ok(Math.abs(S.pillAlpha(100) - 0.2) < 1e-9);
 });
 
 test('bullet size scales pill dimensions independently of font size', () => {

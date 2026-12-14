@@ -13,6 +13,8 @@ var MIN_ISLAND_SIZE = 70;
 var MAX_ISLAND_SIZE = 200;
 
 var DEFAULT_TRANSPARENCY = 0;
+// Past 80% the pill vanishes and its text floats over whatever is behind it.
+var MAX_TRANSPARENCY = 80;
 
 function clampNumber(value, fallback, min, max) {
     var n = Number(value);
@@ -31,7 +33,7 @@ function clampIslandSize(value) {
 }
 
 function clampTransparency(value) {
-    return Math.round(clampNumber(value, DEFAULT_TRANSPARENCY, 0, 100));
+    return Math.round(clampNumber(value, DEFAULT_TRANSPARENCY, 0, MAX_TRANSPARENCY));
 }
 
 function fontScale(fontSize) {
@@ -82,6 +84,7 @@ if (typeof module !== "undefined") {
         MIN_ISLAND_SIZE: MIN_ISLAND_SIZE,
         MAX_ISLAND_SIZE: MAX_ISLAND_SIZE,
         DEFAULT_TRANSPARENCY: DEFAULT_TRANSPARENCY,
+        MAX_TRANSPARENCY: MAX_TRANSPARENCY,
         clampFontSize: clampFontSize,
         clampIslandSize: clampIslandSize,
         clampTransparency: clampTransparency,

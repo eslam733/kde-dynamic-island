@@ -200,7 +200,7 @@ Everything can be turned off or adjusted in **Dynamic Island Settings** (KDE) or
 
 | Section | What you can change |
 |---|---|
-| General | Language (Automatic, English, Português (Brasil), العربية), hide KDE's own pop-ups, hide when idle, hide in full screen, distance from the top, font size, island size, island transparency, show on every screen |
+| General | Language (Automatic, English, Português (Brasil) on KDE, العربية), hide KDE's own pop-ups, hide when idle, hide in full screen, distance from the top, font size, island size and island transparency (KDE only), show on every screen |
 | Music and weather | Synced lyrics, weather |
 | Meetings | Your calendar link, minutes before the heads-up |
 | Focus timer | Focus and break lengths |

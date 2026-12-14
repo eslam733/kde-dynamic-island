@@ -122,7 +122,7 @@ Kirigami.FormLayout {
         id: islandTransparency
         Kirigami.FormData.label: t("Island transparency (%):")
         from: 0
-        to: 100
+        to: 80
         stepSize: 5
         textFromValue: function (value) { return value + "%"; }
         valueFromText: function (text) { return parseInt(text, 10) || 0; }
