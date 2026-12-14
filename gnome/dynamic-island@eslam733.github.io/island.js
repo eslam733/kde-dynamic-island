@@ -16,6 +16,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {accentForArt} from './artColor.js';
+import * as IslandStyle from './islandStyle.js';
 import {COLORS} from './logic.js';
 import {ExpandedFace, FocusFace, IdleFace, MusicFace, OsdFace, TimerFace, ToastFace, idleWidth} from './faces.js';
 import {TodayPanel} from './panel.js';
@@ -82,10 +83,14 @@ class IslandView extends St.Widget {
         Main.sessionMode.connectObject('updated', () => this._updateVisibility(), this);
         global.display.connectObject('in-fullscreen-changed', () => this._updateVisibility(), this);
         settings.connectObject('changed::hide-in-fullscreen', () => this._updateVisibility(), this);
+        // Font size, island size and transparency (islandStyle.js, shared with the KDE build).
+        settings.connectObject('changed::font-size', () => this._lookChanged(),
+            'changed::island-size', () => this._lookChanged(),
+            'changed::island-transparency', () => this._lookChanged(), this);
 
         // Receives input by default; GNOME 50 removed the affectsInputRegion option (it throws).
         Main.layoutManager.addTopChrome(this);
-        this.sync();
+        this._lookChanged();
         this._updateVisibility();
     }
 
@@ -147,22 +152,82 @@ class IslandView extends St.Widget {
         return this._logic.mode === 'idle' && this._logic.hideWhenIdle && !this._logic.audio.micActive;
     }
 
-    _targetSize(mode) {
-        const mic = this._showMicDot ? MIC_DOT_ROOM : 0;
+    // ------------------------------------------------------------ size settings
+    // The island-size setting scales the pill and everything in it; the font-size setting
+    // scales the text, and the pill grows to fit it (the same math as the KDE build).
+    get _pillScale() {
+        return IslandStyle.pillScale(this._settings.get_int('island-size'));
+    }
+
+    get _fontScale() {
+        return IslandStyle.fontScale(this._settings.get_int('font-size'));
+    }
+
+    get pillAlpha() {
+        return IslandStyle.pillAlpha(this._settings.get_int('island-transparency'));
+    }
+
+    _sc(px) {
+        return IslandStyle.scalePx(px, this._pillScale);
+    }
+
+    // The music title line, in the face's own (unscaled) pixels: room for the font plus a little.
+    get marqueeHeight() {
+        const p = this._pillScale;
+        return Math.round(Math.max(IslandStyle.scalePx(18, p), IslandStyle.scaleFont(13, this._fontScale) + 6) / p);
+    }
+
+    _lookChanged() {
+        for (const face of this._faces)
+            face.setContentScale(this._pillScale);
+        // Jump to the new size (no spring) even if the mode is the same.
+        for (const property of ['x', 'y', 'width', 'height'])
+            this.remove_transition(property);
+        this._target = null;
+        this.sync();
+    }
+
+    // Each mode's size at 100% with the default font.
+    _baseSize(mode) {
         switch (mode) {
-        case 'music': return [320 + mic, 32];
-        case 'timer': return [196 + mic, 32];
-        case 'focus': return [210 + mic, 32];
+        case 'music': return [320, 32];
+        case 'timer': return [196, 32];
+        case 'focus': return [210, 32];
         case 'osd': return [300, 38];
-        case 'toast': return [400, this._faces.find(face => face.mode === 'toast').height];
+        // natural_height: what the face asked for, not the size it was last given
+        case 'toast': return [400, this._faces.find(face => face.mode === 'toast').natural_height];
         case 'expanded': return [440, this.expandedHeight];
-        default: return this._hiddenWhenIdle ? [60, 8] : [idleWidth(this.upcoming) + mic, 30];
+        default: return [idleWidth(this.upcoming), 30];
         }
+    }
+
+    // A mode's pill size with the size settings applied (no mic dot).
+    _scaledSize(mode) {
+        const [width, height] = this._baseSize(mode);
+        const p = this._pillScale, f = this._fontScale;
+        const panel = mode === 'toast' || mode === 'expanded';
+        return [IslandStyle.scaledWidth(width, p, f),
+            panel ? IslandStyle.scaledPanelHeight(height, p, f) : IslandStyle.compactHeight(height, p, f)];
+    }
+
+    _targetSize(mode) {
+        if (mode === 'idle' && this._hiddenWhenIdle)
+            return [this._sc(60), this._sc(8)];
+        const [width, height] = this._scaledSize(mode);
+        const withMic = ['idle', 'music', 'timer', 'focus'].includes(mode);
+        return [width + (withMic && this._showMicDot ? this._sc(MIC_DOT_ROOM) : 0), height];
+    }
+
+    // The box a face is laid out in: the pill's size in the face's own pixels (it is drawn scaled).
+    _faceSize(face) {
+        const p = this._pillScale;
+        const [width, height] = this._scaledSize(face.mode);
+        return [Math.round(width / p), Math.round(height / p)];
     }
 
     get _targetRadius() {
         const mode = this._logic.mode;
-        return mode === 'expanded' ? 32 : mode === 'toast' ? 28 : 999;
+        return mode === 'expanded' ? this._sc(32) : mode === 'toast' ? this._sc(28) : 999;
     }
 
     sync() {
@@ -216,27 +281,37 @@ class IslandView extends St.Widget {
         });
     }
 
+    // The pill's look: its corners follow its height; the font-size and transparency settings.
+    // The faces are drawn at the island-size scale, so their text is set 1/scale as big.
     _updateRadius() {
         const radius = Math.round(Math.min(this.height / 2, this._targetRadius));
-        const style = `border-radius: ${radius}px;`;
+        const fontPx = IslandStyle.clampFontSize(this._settings.get_int('font-size')) / this._pillScale;
+        const alpha = this.pillAlpha;
+        const style = `border-radius: ${radius}px; font-size: ${fontPx.toFixed(2)}px; ` +
+            `background-color: rgba(0, 0, 0, ${alpha}); border-color: rgba(255, 255, 255, ${alpha < 0.2 ? 0.14 : 0.07});`;
         if (this.style !== style)
             this.style = style;
+        const dot = this._sc(8);
+        const dotStyle = `border-radius: ${dot / 2}px;`;
+        if (this._micDot.style !== dotStyle)
+            this._micDot.style = dotStyle;
     }
 
     // The faces sit at the pill's top centre at their own size; the mic dot at the right.
     vfunc_allocate(box) {
         this.set_allocation(box);
         const width = box.get_width();
-        const offset = this._showMicDot && this._logic.mode === 'idle' ? -MIC_DOT_ROOM / 2 : 0;
+        const offset = this._showMicDot && this._logic.mode === 'idle' ? -this._sc(MIC_DOT_ROOM) / 2 : 0;
+        // Each face is scaled about its top centre, so centring its unscaled box centres it.
         for (const face of this._faces) {
-            const [, faceWidth] = face.get_preferred_width(-1);
-            const [, faceHeight] = face.get_preferred_height(faceWidth);
-            const x = Math.round((width - faceWidth) / 2 + offset);
+            const [faceWidth, faceHeight] = this._faceSize(face);
+            const x = Math.round(width / 2 + offset - faceWidth / 2);
             face.allocate(new Clutter.ActorBox({x1: x, y1: 0, x2: x + faceWidth, y2: faceHeight}));
         }
-        const dotX = width - 12 - 8;
-        const dotY = Math.round((box.get_height() - 8) / 2);
-        this._micDot.allocate(new Clutter.ActorBox({x1: dotX, y1: dotY, x2: dotX + 8, y2: dotY + 8}));
+        const dot = this._sc(8);
+        const dotX = width - this._sc(12) - dot;
+        const dotY = Math.round((box.get_height() - dot) / 2);
+        this._micDot.allocate(new Clutter.ActorBox({x1: dotX, y1: dotY, x2: dotX + dot, y2: dotY + dot}));
     }
 
     // The usual top centre: the middle of the primary monitor, just under the top bar.

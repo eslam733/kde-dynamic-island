@@ -31,8 +31,16 @@ as_module adhkar.js 'MORNING, EVENING, SHORT, TASBEEH, VERSES, CREDITS'
 as_module adhkarRules.js 'windowAt, windowKey, shouldOffer, setFor, nextHourly, tap, tapPaused, skip, fontSizeFor'
 as_module calendar.js 'meetings, parseLines, ownerFromUrl'
 as_module hijri.js 'fromDate, format'
+as_module islandStyle.js 'DEFAULT_FONT_SIZE, clampFontSize, fontScale, pillScale, pillAlpha, scalePx, scaleFont, compactHeight, scaledWidth, scaledPanelHeight'
 
 glib-compile-schemas "$DEST/schemas"
+
+# Translations (Brazilian Portuguese): compile gnome/po/*.po into the extension's locale folder.
+if command -v python3 >/dev/null; then
+    python3 "$HERE/po/compile.py" "$DEST"
+else
+    echo "python3 was not found, so the island stays in English." >&2
+fi
 
 if gnome-extensions enable "$UUID" 2>/dev/null; then
     echo "Dynamic Island installed and enabled."

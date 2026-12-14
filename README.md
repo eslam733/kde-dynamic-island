@@ -171,7 +171,7 @@ Paste your calendar's private iCal link in the settings.
 - Battery, charger, Bluetooth (with battery %), Wi-Fi and VPN messages, CPU heat warning, and update alerts.
 - Keyboard layout and Caps Lock chips, and dots when the microphone or camera is in use.
 - Phone calls, texts and battery through KDE Connect.
-- An Arabic, right-to-left interface, and one island per screen if you like.
+- A Brazilian Portuguese and an Arabic (right-to-left) interface, and one island per screen if you like.
 
 <p align="center">
   <img src="screenshots/keyboard-layout.png" alt="Keyboard layout">
@@ -200,7 +200,7 @@ Everything can be turned off or adjusted in **Dynamic Island Settings** (KDE) or
 
 | Section | What you can change |
 |---|---|
-| General | Language (Automatic, English, العربية), hide KDE's own pop-ups, hide when idle, hide in full screen, distance from the top, show on every screen |
+| General | Language (Automatic, English, Português (Brasil), العربية), hide KDE's own pop-ups, hide when idle, hide in full screen, distance from the top, font size, island size, island transparency (up to 80%), show on every screen |
 | Music and weather | Synced lyrics, weather |
 | Meetings | Your calendar link, minutes before the heads-up |
 | Focus timer | Focus and break lengths |
@@ -247,6 +247,7 @@ It looks and works the same, sitting just under GNOME's top bar. Not on GNOME: d
 - It hides in the Activities overview and on the lock screen. Turn on "Hide when nothing is happening" if it covers a maximised window's title bar.
 - Notifications keep working with Do Not Disturb and per-app settings, and stay in GNOME's notification list. No GNOME setting is changed: turning the extension off brings GNOME's banners back.
 - GNOME's volume and brightness pop-up is replaced while the extension is on.
+- It follows the system language: English or Brazilian Portuguese (the Arabic interface is KDE only for now).
 - GNOME 45 and older are not supported: GNOME 46 rewrote its notifications.
 
 <p align="center">

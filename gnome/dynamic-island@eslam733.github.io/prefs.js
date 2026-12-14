@@ -19,6 +19,15 @@ function spinRow(settings, key, title, subtitle, max, step = 5) {
     return row;
 }
 
+// A spin row for a setting with its own range (spinRow starts at 0).
+function rangeRow(settings, key, title, subtitle, min, max, step) {
+    const row = Adw.SpinRow.new_with_range(min, max, step);
+    row.set_title(title);
+    row.set_subtitle(subtitle);
+    settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+    return row;
+}
+
 function group(page, title, rows) {
     const prefsGroup = new Adw.PreferencesGroup({title});
     for (const row of rows)
@@ -49,6 +58,9 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
             switchRow(settings, 'hide-in-fullscreen', _('Hide in full screen (films, games)'),
                 _('Calls and urgent alerts still show; other messages wait until you leave full screen')),
             spinRow(settings, 'top-margin', _('Distance below the top bar'), _('Pixels'), 80, 1),
+            rangeRow(settings, 'font-size', _('Font size'), _('Pixels'), 8, 28, 1),
+            rangeRow(settings, 'island-size', _('Island size'), _('Percent'), 70, 200, 5),
+            rangeRow(settings, 'island-transparency', _('Island transparency'), _('Percent'), 0, 80, 5),
             switchRow(settings, 'lyrics-enabled', _('Show synced lyrics'),
                 _('Looks the playing song up on lrclib.net (only its title and artist are sent)')),
             switchRow(settings, 'weather-enabled', _('Show the weather'),

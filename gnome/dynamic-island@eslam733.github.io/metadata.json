@@ -5,6 +5,7 @@
   "shell-version": ["46", "47", "48", "49", "50", "51"],
   "session-modes": ["user", "unlock-dialog"],
   "settings-schema": "org.gnome.shell.extensions.dynamic-island",
+  "gettext-domain": "dynamic-island",
   "url": "https://github.com/eslam733/kde-dynamic-island",
   "version-name": "1.4"
 }

@@ -40,37 +40,37 @@ Layer {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: 22
-        anchors.rightMargin: 22
-        anchors.topMargin: 16
-        anchors.bottomMargin: 14
-        spacing: 8
+        anchors.leftMargin: panel.win.sc(22)
+        anchors.rightMargin: panel.win.sc(22)
+        anchors.topMargin: panel.win.sc(16)
+        anchors.bottomMargin: panel.win.sc(14)
+        spacing: panel.win.sc(8)
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: panel.win.sc(8)
             Kirigami.Icon {
-                Layout.preferredWidth: 18
-                Layout.preferredHeight: 18
+                Layout.preferredWidth: panel.win.sc(18)
+                Layout.preferredHeight: panel.win.sc(18)
                 source: panel.island.claudeIcon
             }
             PC3.Label {
                 text: "Claude"
                 color: "white"
-                font.pixelSize: 15
+                font.pixelSize: panel.win.fs(15)
                 font.weight: Font.DemiBold
             }
             PC3.Label {
                 Layout.fillWidth: true
                 text: panel.folderName
                 color: panel.win.subtleColor
-                font.pixelSize: 12
+                font.pixelSize: panel.win.fs(12)
                 elide: Text.ElideMiddle
             }
             PC3.Label {
                 text: panel.island.claudeUsageText
                 color: panel.win.subtleColor
-                font.pixelSize: 11
+                font.pixelSize: panel.win.fs(11)
             }
         }
 
@@ -79,7 +79,7 @@ Layer {
             Layout.fillWidth: true
             text: panel.ask.prompt || ""
             color: panel.win.subtleColor
-            font.pixelSize: 12
+            font.pixelSize: panel.win.fs(12)
             elide: Text.ElideRight
             maximumLineCount: 1
         }
@@ -98,7 +98,7 @@ Layer {
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 color: panel.ask.state === "error" ? "#ff6961" : "white"
-                font.pixelSize: 13
+                font.pixelSize: panel.win.fs(13)
                 lineHeight: 1.15
             }
             // Fades the bottom edge when there is more below.
@@ -106,11 +106,11 @@ Layer {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: 18
+                height: panel.win.sc(18)
                 visible: panel.scroll < panel.maxScroll - 2
                 gradient: Gradient {
                     GradientStop { position: 0; color: "#00000000" }
-                    GradientStop { position: 1; color: "#000000" }
+                    GradientStop { position: 1; color: panel.win.pillBgColor }
                 }
             }
         }
@@ -118,41 +118,47 @@ Layer {
         // Claude wants to edit a file or run a command: nothing happens until you answer.
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 70
+            Layout.preferredHeight: Math.max(panel.win.sc(70), panel.win.fs(13) * 2 + panel.win.sc(40))
             visible: !!panel.approval
-            radius: 16
+            radius: panel.win.sc(16)
             color: Qt.rgba(1, 0.62, 0.04, 0.14)
             border.width: 1
             border.color: Qt.rgba(1, 0.62, 0.04, 0.35)
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 10
-                anchors.leftMargin: 14
-                spacing: 4
+                anchors.margins: panel.win.sc(10)
+                anchors.leftMargin: panel.win.sc(14)
+                spacing: panel.win.sc(4)
                 RowLayout {
                     Layout.fillWidth: true
                     PC3.Label {
                         Layout.fillWidth: true
                         text: panel.approval ? panel.island.tr("Claude wants to: %1", panel.approval.what) : ""
                         color: "#ffb340"
-                        font.pixelSize: 13
+                        font.pixelSize: panel.win.fs(13)
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
                     Chip {
                         text: panel.island.tr("Deny")
                         textColor: "#ff6961"
+                        fontScale: panel.win.fontScale
+                        pillScale: panel.win.pillScale
                         onClicked: panel.island.claude.answer(panel.approval.id, false)
                     }
                     Chip {
                         text: panel.island.tr("Allow")
                         textColor: "#30d158"
+                        fontScale: panel.win.fontScale
+                        pillScale: panel.win.pillScale
                         onClicked: panel.island.claude.answer(panel.approval.id, true)
                     }
                     // Allows this and everything else Claude asks for in this task.
                     Chip {
                         text: panel.island.tr("Allow all")
                         textColor: "#30d158"
+                        fontScale: panel.win.fontScale
+                        pillScale: panel.win.pillScale
                         onClicked: panel.island.claude.answer(panel.approval.id, "all")
                     }
                 }
@@ -160,7 +166,7 @@ Layer {
                     Layout.fillWidth: true
                     text: panel.approval ? panel.approval.detail : ""
                     color: panel.win.subtleColor
-                    font.pixelSize: 11
+                    font.pixelSize: panel.win.fs(11)
                     font.family: "monospace"
                     elide: Text.ElideMiddle
                     visible: text.length > 0
@@ -170,34 +176,42 @@ Layer {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: panel.win.sc(6)
             // What Claude is doing right now.
             PC3.Label {
                 Layout.fillWidth: true
                 text: panel.busy ? (panel.ask.step || panel.island.tr("Thinking")) + "…"
                     : panel.ask.state === "stopped" ? panel.island.tr("Stopped") : ""
                 color: panel.island.claudeColor
-                font.pixelSize: 12
+                font.pixelSize: panel.win.fs(12)
                 elide: Text.ElideRight
             }
             Chip {
                 visible: panel.busy
                 text: panel.island.tr("Stop")
                 textColor: "#ff6961"
+                fontScale: panel.win.fontScale
+                pillScale: panel.win.pillScale
                 onClicked: panel.island.claude.stopAsk()
             }
             Chip {
                 visible: !panel.busy && !!panel.ask.session
                 text: panel.island.tr("Follow up")
+                fontScale: panel.win.fontScale
+                pillScale: panel.win.pillScale
                 onClicked: panel.island.claudeOpenAsk(true)
             }
             Chip {
                 visible: !!panel.ask.session
                 text: panel.island.tr("Terminal")
+                fontScale: panel.win.fontScale
+                pillScale: panel.win.pillScale
                 onClicked: panel.island.claudeOpenTerminal()
             }
             Chip {
                 text: panel.island.tr("Close")
+                fontScale: panel.win.fontScale
+                pillScale: panel.win.pillScale
                 onClicked: panel.island.claudePanel = false
             }
         }

@@ -1,0 +1,565 @@
+# Brazilian Portuguese translation of the Dynamic Island GNOME extension.
+# Compiled to locale/<lang>/LC_MESSAGES/dynamic-island.mo by gnome/po/compile.py.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: dailyLog.js
+msgid "Take a break"
+msgstr "Faça uma pausa"
+
+#: dailyLog.js
+msgid "You've been working for %s"
+msgstr "Você está trabalhando há %s"
+
+#: dailyLog.js
+msgid "Stand up, stretch and rest your eyes for a few minutes"
+msgstr "Levante-se, alongue-se e descanse os olhos por alguns minutos"
+
+#: faces.js
+msgid "Break"
+msgstr "Pausa"
+
+#: faces.js
+msgid "Focus"
+msgstr "Foco"
+
+#: faces.js
+msgid "Skip"
+msgstr "Pular"
+
+#: faces.js
+msgid "Close"
+msgstr "Fechar"
+
+#: faces.js
+msgid "%d min"
+msgstr "%d min"
+
+#: faces.js
+msgid "Stop focus"
+msgstr "Parar foco"
+
+#: faces.js
+msgid "Cancel timer · %s"
+msgstr "Cancelar timer · %s"
+
+#: faces.js
+msgid "Morning adhkar"
+msgstr "Adhkar da manhã"
+
+#: faces.js
+msgid "Evening adhkar"
+msgstr "Adhkar da noite"
+
+#: faces.js
+msgid "Tasbeeh"
+msgstr "Tasbeeh"
+
+#: faces.js
+msgid "Dhikr"
+msgstr "Dhikr"
+
+#: faces.js
+msgid "%d of %d"
+msgstr "%d de %d"
+
+#: focus.js
+msgid "Time for a %d-minute break"
+msgstr "Hora de uma pausa de %d minutos"
+
+#: focus.js
+msgid "Back to focus for %d minutes"
+msgstr "De volta ao foco por %d minutos"
+
+#: focus.js
+msgid "While in full screen"
+msgstr "Durante a tela cheia"
+
+#: focus.js
+msgid "While you focused"
+msgstr "Enquanto você focava"
+
+#: island.js
+msgid "in %dh %dm"
+msgstr "em %dh %dm"
+
+#: island.js
+msgid "in %dm"
+msgstr "em %dm"
+
+#: logic.js
+msgid "Verse"
+msgstr "Versículo"
+
+#: logic.js
+msgid "adhkar"
+msgstr "adhkar"
+
+#: logic.js
+msgid "about 10 minutes"
+msgstr "cerca de 10 minutos"
+
+#: logic.js
+msgid "Also: Surat al-Kahf today"
+msgstr "Também: Surata al-Kahf hoje"
+
+#: logic.js
+msgid "Start"
+msgstr "Iniciar"
+
+#: logic.js
+msgid "Later"
+msgstr "Depois"
+
+#: logic.js
+msgid "Charging"
+msgstr "Carregando"
+
+#: logic.js
+msgid "On battery"
+msgstr "Na bateria"
+
+#: logic.js
+msgid "Fully charged"
+msgstr "Carga completa"
+
+#: logic.js
+msgid "You can unplug your charger"
+msgstr "Você pode desconectar o carregador"
+
+#: logic.js
+msgid "Low battery"
+msgstr "Bateria fraca"
+
+#: logic.js
+msgid "%d%% left"
+msgstr "%d%% restante"
+
+#: logic.js
+msgid "Plug in your charger"
+msgstr "Conecte o carregador"
+
+#: logic.js
+msgid "Connected"
+msgstr "Conectado"
+
+#: logic.js
+msgid "Disconnected"
+msgstr "Desconectado"
+
+#: logic.js
+msgid "%d%% battery"
+msgstr "%d%% de bateria"
+
+#: logic.js
+msgid "Offline"
+msgstr "Sem conexão"
+
+#: logic.js
+msgid "No network connection"
+msgstr "Sem conexão de rede"
+
+#: logic.js
+msgid "VPN connected"
+msgstr "VPN conectada"
+
+#: logic.js
+msgid "VPN disconnected"
+msgstr "VPN desconectada"
+
+#: logic.js
+msgid "Timer"
+msgstr "Temporizador"
+
+#: logic.js
+msgid "Time's up"
+msgstr "Tempo esgotado"
+
+#: meetings.js
+msgid "Calendar"
+msgstr "Calendário"
+
+#: meetings.js
+msgid "Your calendar link isn't working"
+msgstr "O link do seu calendário não está funcionando"
+
+#: meetings.js
+msgid "Use the calendar's secret iCal address"
+msgstr "Use o endereço iCal secreto do calendário"
+
+#: meetings.js
+msgid "%s · Click to join"
+msgstr "%s · Clique para entrar"
+
+#: meetings.js
+msgid "Starting now"
+msgstr "Começando agora"
+
+#: meetings.js
+msgid "Click to join"
+msgstr "Clique para entrar"
+
+#: panel.js
+msgid "Join now"
+msgstr "Entrar"
+
+#: panel.js
+msgid "Join"
+msgstr "Entrar"
+
+#: panel.js
+msgid "%s today"
+msgstr "%s hoje"
+
+#: prayerTimes.js
+msgid "Prayer time"
+msgstr "Hora da oração"
+
+#: prayerTimes.js
+msgid "It's time for %s"
+msgstr "Está na hora de %s"
+
+#: prayerTimes.js
+msgid "Prayer"
+msgstr "Oração"
+
+#: prayerTimes.js
+msgid "At %s"
+msgstr "Às %s"
+
+#: prefs.js
+msgid "Hijri date adjustment"
+msgstr "Ajuste da data Hijri"
+
+#: prefs.js
+msgid "Days, for local moon sighting"
+msgstr "Dias, para a observação local da lua"
+
+#: prefs.js
+msgid "Dynamic Island"
+msgstr "Dynamic Island"
+
+#: prefs.js
+msgid "Island"
+msgstr "Ilha"
+
+#: prefs.js
+msgid "Show notifications only in the island"
+msgstr "Mostrar notificações apenas na ilha"
+
+#: prefs.js
+msgid "Hides GNOME's own banners. Notifications still go to the notification list."
+msgstr "Oculta os banners do próprio GNOME. As notificações continuam indo para a lista de notificações."
+
+#: prefs.js
+msgid "Hide when nothing is happening"
+msgstr "Ocultar quando não houver atividade"
+
+#: prefs.js
+msgid "Hide in full screen (films, games)"
+msgstr "Ocultar em tela cheia (filmes, jogos)"
+
+#: prefs.js
+msgid "Calls and urgent alerts still show; other messages wait until you leave full screen"
+msgstr "Chamadas e alertas urgentes continuam aparecendo; as outras mensagens esperam você sair da tela cheia"
+
+#: prefs.js
+msgid "Distance below the top bar"
+msgstr "Distância abaixo da barra superior"
+
+#: prefs.js
+msgid "Pixels"
+msgstr "Pixels"
+
+#: prefs.js
+msgid "Font size"
+msgstr "Tamanho da fonte"
+
+#: prefs.js
+msgid "Island size"
+msgstr "Tamanho da ilha"
+
+#: prefs.js
+msgid "Percent"
+msgstr "Porcentagem"
+
+#: prefs.js
+msgid "Island transparency"
+msgstr "Transparência da ilha"
+
+#: prefs.js
+msgid "Show synced lyrics"
+msgstr "Mostrar letras sincronizadas"
+
+#: prefs.js
+msgid "Looks the playing song up on lrclib.net (only its title and artist are sent)"
+msgstr "Busca a música tocando em lrclib.net (só o título e o artista são enviados)"
+
+#: prefs.js
+msgid "Show the weather"
+msgstr "Mostrar o clima"
+
+#: prefs.js
+msgid "In the open island, from Open-Meteo for the prayer-times location"
+msgstr "Na ilha aberta, do Open-Meteo, para o local dos horários de oração"
+
+#: prefs.js
+msgid "Keep the last few copied texts"
+msgstr "Manter os últimos textos copiados"
+
+#: prefs.js
+msgid "In the open island; never passwords, and never saved to disk"
+msgstr "Na ilha aberta; nunca senhas, e nunca salvos no disco"
+
+#: prefs.js
+msgid "Minutes, 0 = off"
+msgstr "Minutos, 0 = desligado"
+
+#: prefs.js
+msgid "Calendar link"
+msgstr "Link do calendário"
+
+#: prefs.js
+msgid "Heads-up before meetings"
+msgstr "Aviso antes das reuniões"
+
+#: prefs.js
+msgid "Meetings"
+msgstr "Reuniões"
+
+#: prefs.js
+msgid "Google Calendar: Settings → your calendar → Integrate calendar → copy \"Secret address in iCal format\". The link stays on this computer."
+msgstr "Google Agenda: Configurações → seu calendário → Integrar agenda → copie o \"Endereço secreto no formato iCal\". O link fica apenas neste computador."
+
+#: prefs.js
+msgid "Today"
+msgstr "Hoje"
+
+#: prefs.js
+msgid "Glasses of water a day"
+msgstr "Copos de água por dia"
+
+#: prefs.js
+msgid "For the water counter"
+msgstr "Para o contador de água"
+
+#: prefs.js
+msgid "Suggest a break after"
+msgstr "Sugerir pausa após"
+
+#: prefs.js
+msgid "Minutes of work without a break, 0 = off"
+msgstr "Minutos de trabalho sem pausa, 0 = desligado"
+
+#: prefs.js
+msgid "Focus for"
+msgstr "Focar por"
+
+#: prefs.js
+msgid "Minutes, then a break"
+msgstr "Minutos, depois uma pausa"
+
+#: prefs.js
+msgid "Focus break"
+msgstr "Pausa do foco"
+
+#: prefs.js
+msgid "Minutes"
+msgstr "Minutos"
+
+#: prefs.js
+msgid "Drink water every"
+msgstr "Beber água a cada"
+
+#: prefs.js
+msgid "Stand up every"
+msgstr "Levantar-se a cada"
+
+#: prefs.js
+msgid "Rest eyes every"
+msgstr "Descansar os olhos a cada"
+
+#: prefs.js
+msgid "Check posture every"
+msgstr "Verificar a postura a cada"
+
+#: prefs.js
+msgid "Health reminders"
+msgstr "Lembretes de saúde"
+
+#: prefs.js
+msgid "Remind me"
+msgstr "Lembrar-me"
+
+#: prefs.js
+msgid "Paused while you're away or on a call"
+msgstr "Pausado quando você está ausente ou em chamada"
+
+#: prefs.js
+msgid "Location"
+msgstr "Localização"
+
+#: prefs.js
+msgid "Calculation"
+msgstr "Cálculo"
+
+#: prefs.js
+msgid "Show the next prayer in the island"
+msgstr "Mostrar a próxima oração na ilha"
+
+#: prefs.js
+msgid "Minutes before it, 0 = never"
+msgstr "Minutos antes, 0 = nunca"
+
+#: prefs.js
+msgid "Heads-up before prayer"
+msgstr "Aviso antes da oração"
+
+#: prefs.js
+msgid "Soft chime at prayer time"
+msgstr "Toque suave no horário da oração"
+
+#: prefs.js
+msgid "Prayer times"
+msgstr "Horários de oração"
+
+#: prefs.js
+msgid "Show Islamic prayer times"
+msgstr "Mostrar horários de oração islâmica"
+
+#: prefs.js
+msgid "A dhikr or verse every"
+msgstr "Um dhikr ou versículo a cada"
+
+#: prefs.js
+msgid "0 = only morning and evening"
+msgstr "0 = apenas manhã e noite"
+
+#: prefs.js
+msgid "Include Quran verses"
+msgstr "Incluir versículos do Alcorão"
+
+#: prefs.js
+msgid "Offer the morning and evening adhkar"
+msgstr "Sugerir os adhkar da manhã e da noite"
+
+#: prefs.js
+msgid "Needs prayer times"
+msgstr "Requer horários de oração"
+
+#: prefs.js
+msgid "Adhkar"
+msgstr "Adhkar"
+
+#: prefs.js
+msgid "Show adhkar and verses"
+msgstr "Mostrar adhkar e versículos"
+
+#: prefs.js
+msgid "%s, %s (detected automatically)"
+msgstr "%s, %s (detectado automaticamente)"
+
+#: prefs.js
+msgid "Detecting… (needs an internet connection once)"
+msgstr "Detectando… (requer conexão com a internet uma vez)"
+
+#: prefs.js
+msgid ", Hanafi Asr"
+msgstr ", Asr Hanafi"
+
+#: reminders.js
+msgid "Hydrate"
+msgstr "Hidrate-se"
+
+#: reminders.js
+msgid "Time for a glass of water"
+msgstr "Hora de beber um copo de água"
+
+#: reminders.js
+msgid "Take a few sips of water"
+msgstr "Beba alguns goles de água"
+
+#: reminders.js
+msgid "Refill your water glass"
+msgstr "Encha seu copo de água"
+
+#: reminders.js
+msgid "Staying hydrated keeps you focused"
+msgstr "Manter-se hidratado ajuda a manter o foco"
+
+#: reminders.js
+msgid "Move"
+msgstr "Mexa-se"
+
+#: reminders.js
+msgid "Stand up and stretch"
+msgstr "Levante-se e alongue-se"
+
+#: reminders.js
+msgid "Take a short walk"
+msgstr "Dê uma caminhada curta"
+
+#: reminders.js
+msgid "Get up and move for 2 minutes"
+msgstr "Levante-se e movimente-se por 2 minutos"
+
+#: reminders.js
+msgid "Your back will thank you"
+msgstr "Suas costas vão agradecer"
+
+#: reminders.js
+msgid "Rest your eyes"
+msgstr "Descanse os olhos"
+
+#: reminders.js
+msgid "Look at something far away for 20 seconds"
+msgstr "Olhe para algo distante por 20 segundos"
+
+#: reminders.js
+msgid "Blink a few times and relax your focus"
+msgstr "Pisque algumas vezes e relaxe o foco"
+
+#: reminders.js
+msgid "Posture"
+msgstr "Postura"
+
+#: reminders.js
+msgid "Check your posture"
+msgstr "Verifique sua postura"
+
+#: reminders.js
+msgid "Back straight, shoulders relaxed, screen at eye level"
+msgstr "Costas retas, ombros relaxados, tela na altura dos olhos"
+
+#: focus.js
+msgid "%d focus round done"
+msgid_plural "%d focus rounds done"
+msgstr[0] "%d ciclo de foco concluído"
+msgstr[1] "%d ciclos de foco concluídos"
+
+#: focus.js
+msgid "%d notification"
+msgid_plural "%d notifications"
+msgstr[0] "%d notificação"
+msgstr[1] "%d notificações"
+
+#: logic.js
+msgid "%d minute timer finished"
+msgid_plural "%d minute timer finished"
+msgstr[0] "Temporizador de %d minuto finalizado"
+msgstr[1] "Temporizador de %d minutos finalizado"
+
+#: meetings.js
+msgid "Meeting in %d minute"
+msgid_plural "Meeting in %d minutes"
+msgstr[0] "Reunião em %d minuto"
+msgstr[1] "Reunião em %d minutos"
+
+#: prayerTimes.js
+msgid "%s in %d minute"
+msgid_plural "%s in %d minutes"
+msgstr[0] "%s em %d minuto"
+msgstr[1] "%s em %d minutos"

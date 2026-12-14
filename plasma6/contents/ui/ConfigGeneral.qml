@@ -7,6 +7,9 @@ KCM.SimpleKCM {
     property alias cfg_hideKdePopups: form.cfg_hideKdePopups
     property alias cfg_hideWhenIdle: form.cfg_hideWhenIdle
     property alias cfg_topMargin: form.cfg_topMargin
+    property alias cfg_fontSize: form.cfg_fontSize
+    property alias cfg_islandSize: form.cfg_islandSize
+    property alias cfg_islandTransparency: form.cfg_islandTransparency
     property alias cfg_remindersEnabled: form.cfg_remindersEnabled
     property alias cfg_waterMinutes: form.cfg_waterMinutes
     property alias cfg_standMinutes: form.cfg_standMinutes

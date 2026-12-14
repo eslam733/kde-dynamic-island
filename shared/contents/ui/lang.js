@@ -6,16 +6,20 @@
  *   tr(lang, "Text with %1", [arg])            → translated text with %1… filled in
  *   trp(lang, "%1 minute", "%1 minutes", n, [more args])  → the right plural form for n
  *
- * `lang` is "ar" or anything else (= English). Keep %1, %2 placeholders exactly as in English.
+ * `lang` is "ar", "pt_BR" or anything else (= English). Keep %1, %2 placeholders exactly as in English.
  */
 
 var AR = {
+  "Language:": "اللغة:",
   "Show on every screen": "العرض على كل الشاشات",
   "Notifications:": "الإشعارات:",
   "Hide KDE's own popups (turns on Do Not Disturb)": "إخفاء النوافذ المنبثقة الخاصة بـ KDE (يفعّل وضع عدم الإزعاج)",
   "Island:": "الجزيرة:",
   "Hide when nothing is happening": "إخفاؤها عند عدم وجود نشاط",
   "Distance from top (px):": "المسافة من الأعلى (بكسل):",
+  "Font size (px):": "حجم الخط (بكسل):",
+  "Island size (%):": "حجم الجزيرة (%):",
+  "Island transparency (%):": "شفافية الجزيرة (%):",
   "Music:": "الموسيقى:",
   "Show synced lyrics (looks songs up on lrclib.net)": "عرض كلمات الأغاني المتزامنة (البحث عنها في lrclib.net)",
   "Weather:": "الطقس:",
@@ -250,6 +254,268 @@ var AR_PLURAL = {
   "%1 focus round done": ["اكتملت جولة تركيز", "اكتملتا جولتا تركيز", "اكتملت %1 جولات تركيز", "اكتملت %1 جولة تركيز"],
   "%1 minute": ["دقيقة", "دقيقتان", "%1 دقائق", "%1 دقيقة"],
 };
+var PT_BR = {
+  "Language:": "Idioma:",
+  "Show on every screen": "Mostrar em todas as telas",
+  "Notifications:": "Notificações:",
+  "Hide KDE's own popups (turns on Do Not Disturb)": "Ocultar pop-ups do próprio KDE (ativa Não Perturbe)",
+  "Island:": "Ilha:",
+  "Hide when nothing is happening": "Ocultar quando não houver atividade",
+  "Distance from top (px):": "Distância do topo (px):",
+  "Font size (px):": "Tamanho da fonte (px):",
+  "Island size (%):": "Tamanho da ilha (%):",
+  "Island transparency (%):": "Transparência da ilha (%):",
+  "Music:": "Música:",
+  "Show synced lyrics (looks songs up on lrclib.net)": "Mostrar letras sincronizadas (busca em lrclib.net)",
+  "Weather:": "Clima:",
+  "Show the weather in the open island (Open-Meteo)": "Mostrar o clima na ilha aberta (Open-Meteo)",
+  "Focus timer": "Temporizador de foco",
+  "Focus for:": "Focar por:",
+  "Then a break of:": "Depois, pausa de:",
+  "Alerts": "Alertas",
+  "Keyboard layout and Caps Lock changes": "Mudanças de layout do teclado e Caps Lock",
+  "Dots while the camera is on or the screen is recorded": "Pontos indicadores com câmera ligada ou gravação de tela",
+  "Warn when the CPU runs too hot": "Avisar quando a CPU estiver muito quente",
+  "Software updates available": "Atualizações de software disponíveis",
+  "Meetings": "Reuniões",
+  "Calendar link:": "Link do calendário:",
+  "Paste your calendar's secret iCal address": "Cole o endereço iCal secreto do seu calendário",
+  "Google Calendar: Settings → your calendar → Integrate calendar → copy \"Secret address in iCal format\". The link stays on this computer.": "Google Agenda: Configurações → seu calendário → Integrar agenda → copie o \"Endereço secreto no formato iCal\". O link fica apenas neste computador.",
+  "A short preview of what you copy (never passwords)": "Prévia curta do que você copia (nunca senhas)",
+  "My phone via KDE Connect: battery, calls, texts, Ring": "Meu celular via KDE Connect: bateria, chamadas, SMS, Tocar",
+  "Heads-up before meetings:": "Aviso antes das reuniões:",
+  "Health reminders": "Lembretes de saúde",
+  "Remind me (paused while I'm away or on a call)": "Lembrar-me (pausado quando ausente ou em chamada)",
+  "Drink water every:": "Beber água a cada:",
+  "Stand up every:": "Levantar-se a cada:",
+  "Rest eyes every:": "Descansar os olhos a cada:",
+  "Check posture every:": "Verificar a postura a cada:",
+  "Prayer times": "Horários de oração",
+  "Show Islamic prayer times": "Mostrar horários de oração islâmica",
+  "Adhkar:": "Adhkar:",
+  "Show adhkar and verses": "Mostrar adhkar e versículos",
+  "A dhikr or verse every:": "Um dhikr ou versículo a cada:",
+  "Only morning and evening": "Apenas manhã e noite",
+  "Include Quran verses": "Incluir versículos do Alcorão",
+  "Offer the morning and evening adhkar (needs prayer times)": "Sugerir os adhkar da manhã e da noite (requer horários de oração)",
+  "Dhikr": "Dhikr",
+  "Verse": "Versículo",
+  "Morning adhkar": "Adhkar da manhã",
+  "Evening adhkar": "Adhkar da noite",
+  "Tasbeeh": "Tasbeeh",
+  "Start": "Iniciar",
+  "Later": "Depois",
+  "Skip": "Pular",
+  "%1 of %2": "%1 de %2",
+  "%1 adhkar · about %2 minutes": "%1 adhkar · cerca de %2 minutos",
+  "Also: Surat al-Kahf today": "Também: Surata al-Kahf hoje",
+  "Location:": "Localização:",
+  "%1, %2 (detected automatically)": "%1, %2 (detectado automaticamente)",
+  "Detecting… (needs an internet connection once)": "Detectando… (requer conexão com a internet uma vez)",
+  "Calculation:": "Cálculo:",
+  ", Hanafi Asr": ", Asr Hanafi",
+  "Show next prayer in island:": "Mostrar próxima oração na ilha:",
+  "Never": "Nunca",
+  "Heads-up before prayer:": "Aviso antes da oração:",
+  "Hijri date adjustment:": "Ajuste da data Hijri:",
+  "None": "Nenhum",
+  "Adhan audio file:": "Arquivo de áudio do Adhan:",
+  "Optional: path to an .mp3, .ogg or .wav file": "Opcional: caminho para um arquivo .mp3, .ogg ou .wav",
+  "Play a sound at prayer time (the adhan file above, or a soft chime)": "Tocar um som no horário da oração (o arquivo acima ou um toque suave)",
+  "Iftar": "Iftar",
+  "Suhoor ends": "Fim do Suhoor",
+  "in %1h %2m": "em %1h %2m",
+  "in %1m": "em %1m",
+  "%1 in %2": "%1 em %2",
+  "Focus": "Foco",
+  "Break": "Pausa",
+  "REC": "GRAV",
+  "Join now": "Entrar",
+  "Join": "Entrar",
+  "Stop focus": "Parar foco",
+  "%1 min": "%1 min",
+  "Cancel timer · %1": "Cancelar timer · %1",
+  "Image copied": "Imagem copiada",
+  "Copied: %1": "Copiado: %1",
+  "Screenshot": "Captura de tela",
+  "Incoming call": "Chamada recebida",
+  "Phone": "Celular",
+  "Phone battery low": "Bateria do celular baixa",
+  "%1 at %2%": "%1 em %2%",
+  "Plug in your phone": "Conecte o celular ao carregador",
+  "Failed": "Falhou",
+  "Done": "Concluído",
+  "Charging": "Carregando",
+  "On battery": "Na bateria",
+  "%1%": "%1%",
+  "Fully charged": "Carga completa",
+  "You can unplug your charger": "Você pode desconectar o carregador",
+  "Low battery": "Bateria fraca",
+  "%1% left": "%1% restante",
+  "Plug in your charger": "Conecte o carregador",
+  "Connected": "Conectado",
+  "Disconnected": "Desconectado",
+  "%1% battery": "%1% de bateria",
+  "%1h %2m": "%1h %2m",
+  "%1m": "%1m",
+  "%1 %2%": "%1 %2%",
+  "VPN connected": "VPN conectada",
+  "VPN disconnected": "VPN desconectada",
+  "Offline": "Sem conexão",
+  "No network connection": "Sem conexão de rede",
+  "Timer": "Temporizador",
+  "Time's up": "Tempo esgotado",
+  "Hydrate": "Hidrate-se",
+  "Time for a glass of water": "Hora de beber um copo de água",
+  "Take a few sips of water": "Beba alguns goles de água",
+  "Refill your water glass": "Encha seu copo de água",
+  "Staying hydrated keeps you focused": "Manter-se hidratado ajuda a manter o foco",
+  "Move": "Mexa-se",
+  "Stand up and stretch": "Levante-se e alongue-se",
+  "Take a short walk": "Dê uma caminhada curta",
+  "Get up and move for 2 minutes": "Levante-se e movimente-se por 2 minutos",
+  "Your back will thank you": "Suas costas vão agradecer",
+  "Rest your eyes": "Descanse os olhos",
+  "Look at something far away for 20 seconds": "Olhe para algo distante por 20 segundos",
+  "Blink a few times and relax your focus": "Pisque algumas vezes e relaxe o foco",
+  "Posture": "Postura",
+  "Check your posture": "Verifique sua postura",
+  "Back straight, shoulders relaxed, screen at eye level": "Costas retas, ombros relaxados, tela na altura dos olhos",
+  "Prayer time": "Hora da oração",
+  "It's time for %1": "Está na hora de %1",
+  "%1 · %2": "%1 · %2",
+  "Prayer": "Oração",
+  "At %1": "Às %1",
+  "Calendar": "Calendário",
+  "Your calendar link isn't working": "O link do seu calendário não está funcionando",
+  "Use the calendar's secret iCal address": "Use o endereço iCal secreto do calendário",
+  "%1 · Click to join": "%1 · Clique para entrar",
+  "Starting now": "Começando agora",
+  "Click to join": "Clique para entrar",
+  "Caps Lock on": "Caps Lock ativado",
+  "Caps Lock off": "Caps Lock desativado",
+  "Running hot": "Aquecimento",
+  "CPU at %1 °C": "CPU a %1 °C",
+  "Close heavy apps or give the laptop some air": "Feche apps pesados ou ventile o notebook",
+  "Updates": "Atualizações",
+  "Click to open Discover": "Clique para abrir o Discover",
+  "Ring": "Tocar",
+  "While you focused": "Enquanto você focava",
+  "While in full screen": "Durante a tela cheia",
+  "Hide in full screen (films, games)": "Ocultar em tela cheia (filmes, jogos)",
+  "Time for a %1-minute break": "Hora de uma pausa de %1 minutos",
+  "Back to focus for %1 minutes": "De volta ao foco por %1 minutos",
+  "Off": "Desligado",
+  "Fajr": "Fajr",
+  "Dhuhr": "Dhuhr",
+  "Asr": "Asr",
+  "Maghrib": "Maghrib",
+  "Isha": "Isha",
+  "Calls and work": "Chamadas e trabalho",
+  "Call pill with a mute button while you're in a call": "Pílula de chamada com botão de mudo durante chamadas",
+  "Hold notifications during calls and screen sharing": "Segurar notificações durante chamadas e compartilhamento de tela",
+  "Tell me when checks on my GitHub pull requests finish (gh); click the message to open the pull request": "Avisar quando as verificações dos meus pull requests no GitHub terminarem (gh); clique para abrir o PR",
+  "Download speed during big downloads": "Velocidade de download durante downloads grandes",
+  "Keep the last few copied texts in the open island": "Manter os últimos textos copiados na ilha aberta",
+  "Daily": "Diário",
+  "Water goal (glasses):": "Meta de água (copos):",
+  "Suggest a break after:": "Sugerir pausa após:",
+  "End-of-day summary at:": "Resumo do dia às:",
+  "%1 today": "%1 hoje",
+  "Drank one": "Bebi um",
+  "Prayed": "Orei",
+  "Browser call": "Chamada no navegador",
+  "Call": "Chamada",
+  "Copied again": "Copiado novamente",
+  "Take a break": "Faça uma pausa",
+  "You've been working for %1": "Você está trabalhando há %1",
+  "Stand up, stretch and rest your eyes for a few minutes": "Levante-se, alongue-se e descanse os olhos por alguns minutos",
+  "Water: %1 of %2": "Água: %1 de %2",
+  "Your day": "Seu dia",
+  "%1 active · %2 focus rounds": "%1 ativo · %2 ciclos de foco",
+  "Water %1 of %2 · Prayers %3 of 5": "Água %1 de %2 · Orações %3 de 5",
+  "Checks passed": "Verificações aprovadas",
+  "Checks failed": "Verificações falharam",
+  "Claude needs your OK": "Claude precisa da sua permissão",
+  "Claude is done": "Claude terminou",
+  "Claude stopped with an error": "Claude parou com um erro",
+  "Claude wants to": "Claude quer",
+  "Allow": "Permitir",
+  "Deny": "Negar",
+  "Allow all": "Permitir tudo",
+  "Claude answered": "Claude respondeu",
+  "Claude stopped": "Claude parou",
+  "Claude ran into a problem": "Claude encontrou um problema",
+  "Claude usage": "Uso do Claude",
+  "%1% of your 5-hour limit used": "%1% do seu limite de 5 horas usado",
+  "Resets %1": "Reinicia %1",
+  "5h %1%": "5h %1%",
+  "week %1%": "sem %1%",
+  "Needs your OK": "Precisa de OK",
+  "%1 needs your OK": "%1 precisa de OK",
+  "Thinking": "Pensando",
+  "needs your OK": "precisa de OK",
+  "Working…": "Trabalhando…",
+  "Last answer": "Última resposta",
+  "Ask Claude": "Perguntar",
+  "Claude wants to: %1": "Claude quer: %1",
+  "%1 wants to: %2": "%1 quer: %2",
+  "Claude in %1 wants to": "Claude em %1 quer",
+  "Stopped": "Parado",
+  "Stop": "Parar",
+  "Follow up": "Continuar",
+  "Terminal": "Terminal",
+  "Close": "Fechar",
+  "Follow up…": "Continuar conversa…",
+  "Ask Claude to do something…": "Peça ao Claude para fazer algo…",
+  "Review changes": "Revisar alterações",
+  "PR description": "Descrição do PR",
+  "Explain copied": "Explicar copiado",
+  "Standup": "Resumo diário",
+  "Folder": "Pasta",
+  "Enter to send · Esc to close": "Enter para enviar · Esc para fechar",
+  "Show what Claude Code is doing, your usage, and Ask Claude": "Mostrar o que o Claude Code está fazendo, seu uso e Perguntar ao Claude",
+  "Adds hooks and a status line to ~/.claude/settings.json (a backup is kept); turning this off removes them. Questions asked from the island use your Claude login, and Claude asks you in the island before it edits files or runs commands.": "Adiciona hooks e uma barra de status em ~/.claude/settings.json (um backup é mantido); desativar remove ambos. Perguntas feitas pela ilha usam seu login do Claude, e o Claude pede permissão na ilha antes de editar arquivos ou executar comandos.",
+  "Ask in folder:": "Perguntar na pasta:",
+  "Answer every session's permission questions in the island": "Responder perguntas de permissão de todas as sessões na ilha",
+  "Then ask in Claude after (seconds):": "Depois perguntar no Claude após (segundos):",
+  "In app": "No app",
+  "Dynamic Island": "Dynamic Island",
+  "Show volume and brightness in the island?": "Mostrar volume e brilho na ilha?",
+  "KDE's own pop-up then turns off.": "O pop-up padrão do KDE será desativado.",
+  "Use the island": "Usar a ilha",
+  "You copied an error": "Você copiou um erro",
+  "Ask Claude why": "Perguntar o porquê",
+  "limit ~%1": "limite ~%1"
+};
+var PT_BR_PLURAL = {
+  "%1 minute before": ["%1 minuto antes", "%1 minutos antes"],
+  "%1 day": ["%1 dia", "%1 dias"],
+  "%1 minute timer finished": ["Temporizador de %1 minuto finalizado", "Temporizador de %1 minutos finalizado"],
+  "%2 in %1 minute": ["%2 em %1 minuto", "%2 em %1 minutos"],
+  "Meeting in %1 minute": ["Reunião em %1 minuto", "Reunião em %1 minutos"],
+  "%1 update available": ["%1 atualização disponível", "%1 atualizações disponíveis"],
+  "%1 notification": ["%1 notificação", "%1 notificações"],
+  "%1 focus round done": ["%1 ciclo de foco concluído", "%1 ciclos de foco concluídos"],
+  "%1 minute": ["%1 minuto", "%1 minutos"],
+};
+var TABLES = { ar: AR, pt_BR: PT_BR };
+var PLURAL_TABLES = { ar: AR_PLURAL, pt_BR: PT_BR_PLURAL };
+
+function resolveLanguage(setting, localeName) {
+    if (setting === "ar" || setting === "en" || setting === "pt_BR") {
+        return setting;
+    }
+    var loc = String(localeName || "").toLowerCase();
+    if (loc.indexOf("ar") === 0) {
+        return "ar";
+    }
+    if (loc.indexOf("pt") === 0) {
+        return "pt_BR";
+    }
+    return "en";
+}
+
 function fill(text, args) {
     var out = String(text);
     for (var i = 0; i < args.length; ++i) {
@@ -259,21 +525,34 @@ function fill(text, args) {
 }
 
 function tr(lang, text, args) {
-    var t = lang === "ar" && AR.hasOwnProperty(text) ? AR[text] : text;
+    var table = TABLES[lang];
+    var t = table && table.hasOwnProperty(text) ? table[text] : text;
     return fill(t, args || []);
 }
 
-// Arabic has forms for 1, 2, 3–10 and 11+; English for 1 and the rest. %1 is the count.
+// Arabic has forms for 1, 2, 3–10 and 11+; English and Portuguese use singular for 1 and plural otherwise.
 function trp(lang, singular, plural, n, args) {
     var all = [n].concat(args || []);
-    if (lang === "ar" && AR_PLURAL.hasOwnProperty(singular)) {
-        var forms = AR_PLURAL[singular];
-        var form = n === 1 ? forms[0] : n === 2 ? forms[1] : (n % 100 >= 3 && n % 100 <= 10) ? forms[2] : forms[3];
-        return fill(form, all);
+    var table = PLURAL_TABLES[lang];
+    if (table && table.hasOwnProperty(singular)) {
+        var forms = table[singular];
+        if (lang === "ar") {
+            var form = n === 1 ? forms[0] : n === 2 ? forms[1] : (n % 100 >= 3 && n % 100 <= 10) ? forms[2] : forms[3];
+            return fill(form, all);
+        }
+        return fill(Math.abs(n) === 1 ? forms[0] : forms[1], all);
     }
     return fill(n === 1 ? singular : plural, all);
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { tr: tr, trp: trp, AR: AR, AR_PLURAL: AR_PLURAL };
+    module.exports = {
+        tr: tr,
+        trp: trp,
+        resolveLanguage: resolveLanguage,
+        AR: AR,
+        AR_PLURAL: AR_PLURAL,
+        PT_BR: PT_BR,
+        PT_BR_PLURAL: PT_BR_PLURAL
+    };
 }
