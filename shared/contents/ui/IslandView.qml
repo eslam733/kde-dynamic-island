@@ -354,7 +354,10 @@ Item {
                         font.pixelSize: win.fs(11)
                     }
                     PC3.Label {
-                        Layout.maximumWidth: implicitWidth
+                        // Rounded up: the layout can round a fractional width down by a pixel,
+                        // which cut short names like "Asr" to "A…".
+                        Layout.maximumWidth: Math.ceil(implicitWidth)
+                        Layout.preferredWidth: Math.ceil(implicitWidth)
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: win.upcomingName
