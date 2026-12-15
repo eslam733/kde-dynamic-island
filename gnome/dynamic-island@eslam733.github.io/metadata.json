@@ -7,5 +7,5 @@
   "settings-schema": "org.gnome.shell.extensions.dynamic-island",
   "gettext-domain": "dynamic-island",
   "url": "https://github.com/eslam733/kde-dynamic-island",
-  "version-name": "1.5"
+  "version-name": "1.6"
 }
