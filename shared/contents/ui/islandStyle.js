@@ -75,6 +75,14 @@ function maxWindowSize(pScale, fScale) {
     };
 }
 
+// What the closed island shows on its right: the battery when the computer has one, otherwise
+// the weather, otherwise the date (a desktop PC or a virtual machine has no battery).
+function idleSideInfo(batteryPercent, weatherText) {
+    if (batteryPercent >= 0)
+        return "battery";
+    return weatherText ? "weather" : "date";
+}
+
 if (typeof module !== "undefined") {
     module.exports = {
         DEFAULT_FONT_SIZE: DEFAULT_FONT_SIZE,
@@ -96,6 +104,7 @@ if (typeof module !== "undefined") {
         compactHeight: compactHeight,
         scaledWidth: scaledWidth,
         scaledPanelHeight: scaledPanelHeight,
-        maxWindowSize: maxWindowSize
+        maxWindowSize: maxWindowSize,
+        idleSideInfo: idleSideInfo
     };
 }

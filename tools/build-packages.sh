@@ -41,7 +41,7 @@ as_module adhkar.js 'MORNING, EVENING, SHORT, TASBEEH, VERSES, CREDITS'
 as_module adhkarRules.js 'windowAt, windowKey, shouldOffer, setFor, nextHourly, tap, tapPaused, skip, fontSizeFor'
 as_module calendar.js 'meetings, parseLines, ownerFromUrl'
 as_module hijri.js 'fromDate, format'
-as_module islandStyle.js 'DEFAULT_FONT_SIZE, clampFontSize, fontScale, pillScale, pillAlpha, scalePx, scaleFont, compactHeight, scaledWidth, scaledPanelHeight'
+as_module islandStyle.js 'DEFAULT_FONT_SIZE, clampFontSize, fontScale, pillScale, pillAlpha, scalePx, scaleFont, compactHeight, scaledWidth, scaledPanelHeight, idleSideInfo'
 python3 "$HERE/gnome/po/compile.py" "$EXT"   # locale/<lang>/LC_MESSAGES/dynamic-island.mo
 EXTRA=()
 for f in "$EXT"/*; do

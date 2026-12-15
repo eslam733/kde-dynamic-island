@@ -91,6 +91,8 @@ Item {
         return m >= 60 ? island.tr("in %1h %2m", Math.floor(m / 60), m % 60) : island.tr("in %1m", m);
     }
     readonly property int idleWidth: sw(showUpcoming ? 270 : 150)
+    // Right side of the closed island: "battery", "weather" or "date" (islandStyle.js).
+    readonly property string idleSide: IslandStyle.idleSideInfo(island.batteryPercent, island.weatherText)
     readonly property int toastWidth: sw(400)
     readonly property int expandedWidth: sw(440)
     readonly property string prayerIdleText: {
@@ -369,9 +371,30 @@ Item {
                     Item { Layout.fillWidth: true }
                 }
                 Item { Layout.fillWidth: true; visible: !win.showUpcoming }
+                // No battery (a desktop PC): the weather, or the short date until there is a reading.
+                RowLayout {
+                    spacing: win.sc(4)
+                    visible: win.idleSide !== "battery"
+
+                    Text {
+                        visible: win.idleSide === "weather"
+                        text: win.island.weatherEmoji
+                        font.family: "Noto Color Emoji"
+                        font.pixelSize: win.fs(11)
+                    }
+                    PC3.Label {
+                        text: win.idleSide === "weather" ? win.island.weatherText
+                            : win.island.isArabic ? new Date(win.island.now).toLocaleDateString(Qt.locale("ar_EG"), "ddd d")
+                            : win.island.language === "pt_BR" ? new Date(win.island.now).toLocaleDateString(Qt.locale("pt_BR"), "ddd d")
+                            : Qt.formatDate(new Date(win.island.now), "ddd d")
+                        color: win.subtleColor
+                        font.pixelSize: win.fs(11)
+                        font.weight: Font.Medium
+                    }
+                }
                 RowLayout {
                     spacing: win.sc(5)
-                    visible: win.island.batteryPercent >= 0
+                    visible: win.idleSide === "battery"
 
                     PC3.Label {
                         text: win.island.batteryPercent + "%"
