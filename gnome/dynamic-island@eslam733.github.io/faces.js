@@ -11,11 +11,13 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 
 import {COLORS} from './logic.js';
 import * as AdhkarRules from './adhkarRules.js';
+import * as IslandStyle from './islandStyle.js';
 import {TodayPanel, TogglesRow} from './panel.js';
 import {
     AlbumArt, EqBars, LevelBar, Marquee, MiniBattery, ProgressRing, label, makeChip, makeIconButton, setText, spacer,
     verticalBox,
 } from './widgets.js';
+import {formatDate} from './util.js';
 
 const TIMER_MINUTES = [5, 15, 25];
 const FOCUS_COLORS = {work: '#ff6b5f', break: '#30d158'};
@@ -83,8 +85,14 @@ class IdleFace extends Face {
         this._icon = new MiniBattery();
         this._battery.add_child(this._percent);
         this._battery.add_child(this._icon);
+        // No battery (a desktop PC): the weather, or the short date until there is a reading.
+        this._side = new St.BoxLayout({style: 'spacing: 4px;'});
+        this._sideEmoji = label('island-emoji-small');
+        this._sideText = label('island-battery-text');
+        this._side.add_child(this._sideEmoji);
+        this._side.add_child(this._sideText);
         this._clock.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
-        for (const child of [this._clock, this._upcoming, this._filler, this._battery])
+        for (const child of [this._clock, this._upcoming, this._filler, this._side, this._battery])
             box.add_child(child);
         this.add_child(box);
     }
@@ -104,7 +112,17 @@ class IdleFace extends Face {
         }
         this.width = idleWidth(upcoming);
         const percent = logic.batteryPercent;
-        this._battery.visible = percent >= 0;
+        const weatherText = logic.dayInfo?.weatherText ?? '';
+        const side = IslandStyle.idleSideInfo(percent, weatherText);
+        this._battery.visible = side === 'battery';
+        this._side.visible = side !== 'battery';
+        this._sideEmoji.visible = side === 'weather';
+        if (side === 'weather') {
+            setText(this._sideEmoji, logic.dayInfo.weatherEmoji);
+            setText(this._sideText, weatherText);
+        } else if (side === 'date') {
+            setText(this._sideText, formatDate(new Date(logic.now), '%a %-d'));
+        }
         setText(this._percent, `${percent}%`);
         this._percent.style = `color: ${logic.pluggedIn ? COLORS.green : '#a1a1a6'};`;
         this._icon.setState(percent, !!logic.pluggedIn);

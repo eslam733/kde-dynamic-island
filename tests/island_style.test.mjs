@@ -79,3 +79,12 @@ test('font size scales text with a readable floor and prevents pill clipping', (
     assert.ok(win.width >= S.scaledWidth(440, p, bigF) + 56);
     assert.ok(win.height >= S.scaledPanelHeight(406, p, bigF) + 44);
 });
+
+test('idleSideInfo: battery first, then the weather, then the date', () => {
+    assert.equal(S.idleSideInfo(75, '18°'), 'battery');
+    assert.equal(S.idleSideInfo(0, '18°'), 'battery');
+    assert.equal(S.idleSideInfo(-1, '18°'), 'weather');
+    assert.equal(S.idleSideInfo(-1, ''), 'date');
+    assert.equal(S.idleSideInfo(-1, undefined), 'date');
+    assert.equal(S.idleSideInfo(undefined, '-3°'), 'weather');
+});
